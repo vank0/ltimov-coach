@@ -87,14 +87,20 @@ main{padding:calc(22px + env(safe-area-inset-top)) 18px calc(100px + env(safe-ar
 }
 
 /* punch card: one cell per session in the package */
-.punch{display:grid;grid-template-columns:repeat(auto-fill,minmax(36px,1fr));gap:5px;margin:20px 0 8px;max-width:760px}
-.punch i{display:grid;place-items:center;aspect-ratio:1;border:1.5px solid var(--rule2);border-radius:4px;font-style:normal;font-family:var(--d);font-size:17px;font-weight:700;color:var(--dim)}
+.punch{display:flex;flex-wrap:wrap;gap:6px 4px;margin:20px 0 8px}
+.punch i{display:grid;place-items:center;width:28px;height:28px;border:1.5px solid var(--rule2);border-radius:3px;font-style:normal;font-family:var(--d);font-size:15px;font-weight:700;color:var(--dim)}
+.punch i:nth-child(5n):not(:last-child){margin-right:10px}
+@media(min-width:720px){.punch{gap:8px 6px}.punch i{width:36px;height:36px;font-size:17px}.punch i:nth-child(5n):not(:last-child){margin-right:14px}}
 .punch i.u{background:var(--v);border-color:var(--v);color:#fff}
 .punch i.x{background:var(--bad);border-color:var(--bad);color:#1a0d0b}
 .pmini{display:flex;gap:2px;margin-top:9px;max-width:240px}
 .pmini i{flex:1;height:5px;background:var(--s3);border-radius:1px}
+.pmini i:nth-child(5n):not(:last-child){margin-right:4px}
 .pmini i.u{background:var(--v)}
 .pmini i.x{background:var(--bad)}
+.pmini i.n{background:repeating-linear-gradient(90deg,var(--v2) 0 3px,transparent 3px 5px)}
+@keyframes stamp{0%{transform:scale(1.8) rotate(-10deg);opacity:0}55%{transform:scale(.9);opacity:1}100%{transform:none}}
+.punch i.new,.pmini i.new{animation:stamp .4s cubic-bezier(.2,.8,.2,1) .3s both}
 
 /* status, tags, buttons */
 .st{display:inline-flex;align-items:center;gap:7px;font-size:14px;font-weight:600;white-space:nowrap}
@@ -107,7 +113,8 @@ button.chip{min-height:40px;padding:0 14px;font-size:15px}
 button.chip:hover{color:var(--ink)}
 button.chip.on{background:var(--v);border-color:var(--v);color:#fff}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border-radius:6px;border:1px solid var(--rule2);font-weight:700;font-size:15px;white-space:nowrap;transition:background .15s,border-color .15s,transform .1s}
+@media(max-width:700px){.chips.sx{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-right:-18px;padding-right:18px}.chips.sx::-webkit-scrollbar{display:none}.chips.sx>*{flex:none}}
+.btn{color:var(--ink);display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border-radius:6px;border:1px solid var(--rule2);font-weight:700;font-size:15px;white-space:nowrap;transition:background .15s,border-color .15s,transform .1s}
 .btn:hover{background:var(--s2)}
 .btn:active{transform:scale(.98)}
 .btn.pri{background:var(--v);border-color:var(--v);color:#fff}
@@ -131,7 +138,7 @@ a.lr:hover b,button.lr:hover b,button.li:hover b,a.lr-m:hover b{color:var(--v2)}
 .lr-n{text-align:right;flex:none;display:grid;line-height:1}
 .lr-n b{font-family:var(--d);font-size:36px;font-weight:700;line-height:.9}
 .lr-n small{color:var(--dim);font-size:13px;margin-top:4px}
-.av{display:grid;place-items:center;width:40px;height:40px;border-radius:6px;border:1px solid var(--rule2);color:var(--v2);font-family:var(--d);font-weight:700;font-size:19px;flex:none}
+.av{display:grid;place-items:center;width:26px;color:var(--v2);flex:none}
 
 /* timeline */
 .tl{display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--rule)}
@@ -243,7 +250,9 @@ legend{font-family:var(--d);font-weight:700;font-size:26px;color:var(--ink);marg
 .seg small{color:var(--v2);font-weight:600;font-size:13px}
 .seg.on{border-color:var(--v);background:var(--vbg)}
 .exc{border-top:1px solid var(--rule2);padding-top:14px;display:grid;gap:10px}
-.exc .ch{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.exc .ch{display:flex;align-items:flex-start;gap:12px}
+.exc .ch>div{flex:1}
+.exn{font-family:var(--d);font-weight:800;font-size:36px;line-height:.85;color:var(--v2);width:38px;flex:none}
 .exc h3{font-size:25px}
 .hint{font-size:14px;color:var(--mute)}
 .sug{display:flex;gap:8px;align-items:flex-start;font-size:14px;color:var(--v2)}
@@ -252,7 +261,10 @@ legend{font-family:var(--d);font-weight:700;font-size:26px;color:var(--ink);marg
 .sr,.sh{display:grid;grid-template-columns:30px minmax(0,1fr) minmax(0,1fr) 44px;gap:8px;align-items:center}
 .sh{font-size:13px;color:var(--dim);text-align:center}
 .sr>span{color:var(--dim);font-family:var(--d);font-size:21px;font-weight:700;text-align:center}
-.sr input{text-align:center;font-family:var(--d);font-size:25px;font-weight:700;padding:4px}
+.sr input{text-align:center;font-family:var(--d);font-size:26px;font-weight:700;padding:4px;border:0;border-bottom:2px solid var(--rule2);border-radius:4px 4px 0 0}
+.sr input:focus{border-bottom-color:var(--v)}
+.lg-sub{display:grid;gap:4px}
+.lg-sub .pmini{max-width:none;margin:0}
 .pe-r{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) 44px;gap:8px;align-items:end;padding:10px 0;border-bottom:1px solid var(--rule)}
 .pe-n{grid-column:1/-1;display:grid;text-align:left;gap:1px;min-height:40px}
 .pe-n b{font-size:17px}
@@ -332,7 +344,7 @@ dialog::backdrop{background:rgba(5,4,8,.78)}
 #toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translate(-50%,16px);opacity:0;pointer-events:none;background:var(--ink);color:var(--bg);font-weight:600;padding:12px 18px;border-radius:6px;max-width:calc(100% - 32px);z-index:50;transition:opacity .2s,transform .2s;font-size:15px}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 @media(min-width:900px){#toast{bottom:28px}}
-@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
@@ -468,7 +480,6 @@ const KEY='ltimov-coach-v1';
 let S;
 const byId=id=>S.clients.find(c=>c.id===id);
 const name=c=>c?`${c.first} ${c.last}`:'—';
-const ini=c=>(c.first[0]||'')+(c.last[0]||'');
 const cur=c=>c.subs[c.subs.length-1];
 const wOf=cid=>S.workouts.filter(w=>w.cid===cid).sort((a,b)=>b.date.localeCompare(a.date)||b.t-a.t);
 const msOf=cid=>S.measures.filter(m=>m.cid===cid).sort((a,b)=>a.date.localeCompare(b.date));
@@ -620,9 +631,10 @@ const chip=(t,cls='')=>`<span class="chip ${cls}">${t}</span>`;
 const stt=(t,c)=>`<span class="st ${c}">${t}</span>`;
 const hd=(t,r='')=>`<div class="hd"><h2>${t}</h2>${r}</div>`;
 const score=(cells,cls='s4')=>`<div class="score ${cls}">${cells.map(([v,l,c])=>`<div><b class="${c||''}">${v}</b><span>${l}</span></div>`).join('')}</div>`;
-function punch(used,total,big){
- const n=Math.max(total,used);let h='';
- for(let i=0;i<n;i++)h+=`<i class="${i<used?(i>=total?'x':'u'):''}">${big?i+1:''}</i>`;
+let stamp=null; // last saved workout: its cell stamps in for a moment
+function punch(used,total,big,o={}){
+ const n=Math.max(total,used+(o.next?1:0)),st=stamp&&stamp.cid===o.cid&&Date.now()-stamp.t<1500?stamp.i:-1;let h='';
+ for(let i=0;i<n;i++)h+=`<i class="${i<used?(i>=total?'x':'u'):o.next&&i===used?'n':''}${i===st?' new':''}">${big?i+1:''}</i>`;
  return `<div class="${big?'punch':'pmini'}" role="img" aria-label="Използвани ${used} от ${total} тренировки">${h}</div>`;
 }
 const dh=(t,s='')=>`<div class="dh"><div class="dt"><h2>${t}</h2>${s?`<small>${s}</small>`:''}</div><button class="ib" data-act="close" aria-label="Затвори" autofocus>${I('x')}</button></div>`;
@@ -689,7 +701,7 @@ function clientList(sel){
  const L=S.clients.filter(c=>(name(c)+' '+c.phone).toLowerCase().includes(q)).filter(c=>{const st=stat(c);return cf==='debt'?st.debt>0:cf==='exp'?st.state[0]!=='Активен':true}).sort((a,b)=>a.first.localeCompare(b.first,'bg'));
  if(!L.length)return empty('Няма клиенти по този филтър.');
  return `<ul class="ledger">${L.map(c=>{const st=stat(c),fl=(st.pay[0]!=='Платен'?stt(st.pay[0],st.pay[1]):'')+(st.state[0]!=='Активен'?stt(st.state[0],st.state[1]):'');
-  return `<li><a class="lr" href="#c-${c.id}" ${c.id===sel?'aria-current="page"':''}><span class="lr-m"><b>${esc(name(c))}</b><small>${esc(st.s.name)} · ${st.used} от ${st.s.total}</small>${punch(st.used,st.s.total)}${fl?`<span class="sts" style="margin-top:8px">${fl}</span>`:''}</span><span class="lr-n"><b>${Math.max(0,st.left)}</b><small>остават</small></span></a></li>`}).join('')}</ul>`;
+  return `<li><a class="lr" href="#c-${c.id}" ${c.id===sel?'aria-current="page"':''}><span class="lr-m"><b>${esc(name(c))}</b><small>${esc(st.s.name)} · ${st.used} от ${st.s.total}</small>${punch(st.used,st.s.total,false,{cid:c.id})}${fl?`<span class="sts" style="margin-top:8px">${fl}</span>`:''}</span><span class="lr-n"><b>${Math.max(0,st.left)}</b><small>остават</small></span></a></li>`}).join('')}</ul>`;
 }
 function listCol(sel){
  return `<div class="search">${I('search',18)}<input id="cq" type="search" placeholder="Търси по име или телефон" value="${esc(cq)}" aria-label="Търсене на клиент"></div><div class="chips" style="margin:12px 0 6px">${[['all','Всички'],['debt','Дължат'],['exp','Изтичащи']].map(([k,t])=>`<button class="chip ${cf===k?'on':''}" data-act="cf" data-x="${k}">${t}</button>`).join('')}</div><div id="clist">${clientList(sel)}</div>`;
@@ -707,7 +719,7 @@ function vClient(id,tab){
  const body={overview:tOverview,card:tCard,program:tProgram,history:tHistory,progress:tProgress,money:tMoney}[tab]||tOverview;
  return `<div class="split"><div class="list-col">${listCol(id)}</div><div class="prof">
  <a class="btn ghost sm back" href="#clients">${I('left',18)}Клиенти</a>
- <header class="ph"><div><h1>${esc(name(c))}</h1><p class="meta">${esc(c.card.goal)}${c.card.exp?' · '+esc(c.card.exp):''}</p><div class="sts" style="margin-top:14px">${stt(st.state[0],st.state[1])}${stt(st.pay[0],st.pay[1])}</div></div>
+ <header class="ph"><div><h1>${esc(name(c))}</h1><p class="meta">${esc(c.card.goal)}${c.card.exp?' · '+esc(c.card.exp):''}</p><div class="sts" style="margin-top:14px">${stt(st.state[0],st.state[1])}${stt(st.pay[0],st.pay[1])}</div>${tab!=='overview'&&tab!=='money'?`<div style="max-width:300px">${punch(st.used,st.s.total,false,{cid:id})}<small class="dim">${st.used} от ${st.s.total} · остават ${Math.max(0,st.left)}</small></div>`:''}</div>
  <div class="row"><a class="btn" href="tel:${esc(c.phone.replace(/\s/g,''))}">${I('phone',17)}${esc(c.phone)}</a><button class="btn pri" data-act="log" data-id="${id}">${I('play',16)}Тренировка</button></div></header>
  <nav class="tabs" aria-label="Раздели на профила">${TABS.map(([k,t])=>`<a href="#c-${id}-${k}" ${k===tab?'aria-current="page"':''}>${t}${k==='program'&&hasDraft?'<span class="dot" aria-label="има чернова"></span>':''}</a>`).join('')}</nav>
  ${body(c,st)}</div></div>`;
@@ -715,7 +727,7 @@ function vClient(id,tab){
 function subBlock(c,st){
  return `<section>${hd('Абонамент',`<span class="mute">${esc(st.s.name)}</span>`)}
  ${score([[Math.max(0,st.left),`остават от ${st.s.total}`,'v'],[money(st.paid),`платено от ${money(st.s.price)}`],[money(st.debt),'дължи',st.debt?'bad':''],[fD(st.s.end),st.daysLeft>=0?`край · след ${pl(st.daysLeft,'ден','дни')}`:'изтекъл',st.daysLeft<0?'bad':'']],'s4 flat')}
- ${punch(st.used,st.s.total,true)}
+ ${punch(st.used,st.s.total,true,{cid:c.id})}
  <p class="hint">${st.used} използвани от ${fD(st.s.start)}${st.left<0?` · ${-st.left} над пакета`:''}. Всяка записана тренировка запълва едно квадратче.</p>
  <div class="row" style="margin-top:16px"><button class="btn sm" data-act="pay" data-id="${c.id}">${I('wallet',17)}Плащане</button><button class="btn sm" data-act="renew" data-id="${c.id}">${I('repeat',17)}Подновяване</button></div></section>`;
 }
@@ -772,7 +784,7 @@ function tProgress(c){
  const ph=c.card.photos.slice().sort((a,b)=>a.date.localeCompare(b.date));
  return `<header class="top" style="margin-bottom:22px"><p class="lead" style="margin:0">${pl(ms.length,'измерване','измервания')}</p><button class="btn pri sm" data-act="measure" data-id="${c.id}">${I('plus',17)}Ново измерване</button></header>
  <div class="cols">
- <section>${hd(M[1])}<div class="chips" style="margin:14px 0 8px">${METRICS.map(([k,t])=>`<button class="chip ${k===M[0]?'on':''}" data-act="pm" data-x="${k}">${t}</button>`).join('')}</div><svg class="chart" data-c="pm" height="210" role="img" aria-label="${M[1]} във времето"></svg></section>
+ <section>${hd(M[1])}<div class="chips sx" style="margin:14px 0 8px">${METRICS.map(([k,t])=>`<button class="chip ${k===M[0]?'on':''}" data-act="pm" data-x="${k}">${t}</button>`).join('')}</div><svg class="chart" data-c="pm" height="210" role="img" aria-label="${M[1]} във времето"></svg></section>
  <section>${hd('Сила')}${lifts.length?`<label style="margin:14px 0 8px">Изчислен максимум за едно повторение<select data-sel="px">${lifts.map(n=>`<option ${n===px?'selected':''}>${esc(n)}</option>`).join('')}</select></label><svg class="chart" data-c="px" height="180" role="img" aria-label="Сила във времето"></svg>`:empty('Няма тренировки с тежести.')}</section>
  <section>${hd('Анализ',`<span class="dim">по правила</span>`)}<ul class="nx" style="margin-top:4px">${analysis(c).map(t=>`<li><span>${esc(t)}</span></li>`).join('')}</ul><p class="hint" style="margin-top:14px">За по-задълбочен анализ попитай Claude — той вижда същите данни през MCP.</p></section>
  <section>${hd('Преди и след',`<label class="btn ghost sm">${I('camera',17)}Снимка<input type="file" accept="image/*" multiple hidden data-photo="${c.id}"></label>`)}${ph.length>1?`<div class="cmp">${photo(ph[0],c.id,false)}${photo(ph[ph.length-1],c.id,false)}</div>`:empty('Нужни са поне две снимки.')}</section>
@@ -793,7 +805,7 @@ function vCal(){
  const n=of(cal.d).filter(a=>a.status!=='cancel').length;
  return `<header class="top"><div><h1>График</h1><p class="lead">${cal.m==='day'?`${cap(WDF[dd.getDay()])}, ${dd.getDate()} ${MF[dd.getMonth()]} · <b>${pl(n,'час','часа')}</b>`:`${fD(days[0])} – ${fD(days[6])}`}</p></div><div class="row"><div class="chips">${[['day','Ден'],['week','Седмица']].map(([k,t])=>`<button class="chip ${cal.m===k?'on':''}" data-act="calM" data-x="${k}">${t}</button>`).join('')}</div><button class="btn pri" data-act="newAppt">${I('plus')}Нов час</button></div></header>
  <div class="row" style="justify-content:space-between;margin-bottom:10px"><div class="row" style="gap:2px"><button class="ib" data-act="calNav" data-x="-1" aria-label="Предишна седмица">${I('left')}</button><button class="ib" data-act="calNav" data-x="1" aria-label="Следваща седмица">${I('right')}</button></div><button class="btn sm ghost" data-act="calToday">Днес</button></div>
- <div class="strip">${days.map(d=>{const k=of(d).filter(a=>a.status!=='cancel').length;return `<button class="${d===cal.d?'on':''} ${d===TODAY?'td':''}" data-act="calDay" data-x="${d}" aria-label="${fDL(d)}, ${pl(k,'час','часа')}"><small>${WD[pd(d).getDay()]}</small><b>${pd(d).getDate()}</b><i class="${k?'':'no'}"></i></button>`}).join('')}</div>
+ ${cal.m==='week'?'':`<div class="strip">${days.map(d=>{const k=of(d).filter(a=>a.status!=='cancel').length;return `<button class="${d===cal.d?'on':''} ${d===TODAY?'td':''}" data-act="calDay" data-x="${d}" aria-label="${fDL(d)}, ${pl(k,'час','часа')}"><small>${WD[pd(d).getDay()]}</small><b>${pd(d).getDate()}</b><i class="${k?'':'no'}"></i></button>`}).join('')}</div>`}
  ${cal.m==='day'?(of(cal.d).length?of(cal.d).map(a=>tlRow(a,a===nxOf(cal.d))).join(''):empty('Няма часове. Свободен ден или добави нов час.'))
  :`<div class="week">${days.map(d=>`<div class="wcol"><h3 class="${d===TODAY?'td':''}">${cap(WD[pd(d).getDay()])} ${pd(d).getDate()}</h3>${of(d).map(a=>tlRow(a,a===nxOf(d))).join('')||'<p class="dim" style="padding:10px 0">—</p>'}</div>`).join('')}</div>`}`;
 }
@@ -835,7 +847,7 @@ function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('on');c
 let confirmFn=null;
 function dConfirm(text,yes,fn){confirmFn=fn;dlgSet(`${dh('Потвърди')}<div class="db"><p>${text}</p></div><div class="df"><button class="btn" data-act="close">Отказ</button><button class="btn pri" data-act="confirmYes" data-primary>${yes}</button></div>`)}
 let pickCb=null;
-function dPickClient(title,cb){pickCb=cb;dlgSet(`${dh(title)}<div class="db"><ul class="list">${S.clients.map(c=>{const st=stat(c);return `<li><button class="li" data-act="pickC" data-id="${c.id}"><span class="av">${esc(ini(c))}</span><span class="grow"><b>${esc(name(c))}</b><small>остават ${Math.max(0,st.left)} от ${st.s.total}</small></span>${I('right')}</button></li>`}).join('')}</ul></div>`)}
+function dPickClient(title,cb){pickCb=cb;dlgSet(`${dh(title)}<div class="db"><ul class="ledger">${S.clients.map(c=>{const st=stat(c);return `<li><button class="lr" data-act="pickC" data-id="${c.id}"><span class="lr-m"><b>${esc(name(c))}</b><small>${esc(st.s.name)} · ${st.used} от ${st.s.total}</small>${punch(st.used,st.s.total)}</span><span class="lr-n"><b>${Math.max(0,st.left)}</b><small>остават</small></span></button></li>`}).join('')}</ul></div>`)}
 function dQuick(){dlgSet(`${dh('Бързо добавяне')}<div class="db"><ul class="list">${[['logPick','dumb','Запиши тренировка','От програмата или напълно нова'],['newAppt','cal','Нов час','Тренировка, масаж или консултация'],['pay','wallet','Плащане','Получена сума от клиент'],['newClient','users','Нов клиент','Профил, абонамент и картон']].map(([a,i,t,s])=>`<li><button class="li" data-act="${a}"><span class="av">${I(i)}</span><span class="grow"><b>${t}</b><small>${s}</small></span>${I('right')}</button></li>`).join('')}</ul></div>`)}
 
 function dClient(c){
@@ -896,23 +908,25 @@ function openLogger(cid,o={}){
 function fillDraft(){const c=byId(draft.cid),d=c.program?.days.find(d=>d.id===draft.dayId);draft.ex=d?d.ex.map(e=>mkEx(c,e)):[]}
 function renderLogger(){
  const c=byId(draft.cid),p=c.program,st=stat(c),i=nextIdx(c),sid=i>=0?p.days[i].id:null;
- dlgSet(`${dh('Тренировка — '+esc(name(c)),`Остават ${Math.max(0,st.left)} от ${st.s.total} в абонамента`)}<div class="db">
+ dlgSet(`${dh('Тренировка — '+esc(name(c)))}<div class="db">
+ <div class="lg-sub">${punch(st.used,st.s.total,false,{next:1})}<small class="mute">Това ще е тренировка ${st.used+1} от ${st.s.total}${st.left<=0?' — над пакета':''}</small></div>
  <label style="max-width:220px">Дата<input type="date" value="${draft.date}" data-lg="date"></label>
  <div><p class="hint" style="margin-bottom:8px">Избери ден от програмата или започни нова тренировка</p><div class="segs">${p?p.days.map(d=>`<button class="seg ${draft.dayId===d.id?'on':''}" data-act="lgDay" data-x="${d.id}">${esc(d.name)}${d.id===sid?'<small>предложен</small>':''}</button>`).join(''):''}<button class="seg ${!draft.dayId?'on':''}" data-act="lgDay" data-x="">Нова тренировка<small style="color:var(--mute)">за днешния ден</small></button></div></div>
  ${c.card.limits?`<div class="warnbox">${I('alert',18)}<span>${esc(c.card.limits)}</span></div>`:''}
- ${draft.ex.map((e,i)=>{const u=parseReps(e.target).unit;return `<article class="exc"><div class="ch"><div><h3>${esc(e.n)}</h3><small class="mute">${esc(e.g)}${e.target?' · цел '+esc(e.target):''}</small></div><button class="ib" data-act="lgDel" data-x="${i}" aria-label="Премахни ${esc(e.n)}">${I('trash',18)}</button></div>
+ ${draft.ex.map((e,i)=>{const u=parseReps(e.target).unit;return `<article class="exc"><div class="ch"><span class="exn">${pad(i+1)}</span><div><h3>${esc(e.n)}</h3><small class="mute">${esc(e.g)}${e.target?' · цел '+esc(e.target):''}</small></div><button class="ib" data-act="lgDel" data-x="${i}" aria-label="Премахни ${esc(e.n)}">${I('trash',18)}</button></div>
   ${e.last?`<p class="hint">Миналия път: ${esc(e.last)}</p>`:''}${e.why?`<p class="sug">${I('spark',16)}${esc(e.why)}</p>`:''}
   <div class="sets"><div class="sh"><span>№</span><span>кг</span><span>${u}</span><span></span></div>${e.sets.map((s,j)=>`<div class="sr"><span>${j+1}</span><input inputmode="decimal" value="${s.kg||''}" placeholder="—" data-lg="${i}.${j}.kg" aria-label="Тежест, серия ${j+1}"><input inputmode="numeric" value="${s.r}" data-lg="${i}.${j}.r" aria-label="${u}, серия ${j+1}"><button class="ib" data-act="lgDelSet" data-x="${i}.${j}" aria-label="Премахни серия ${j+1}">${I('x',16)}</button></div>`).join('')}</div>
   <button class="btn ghost sm" data-act="lgAddSet" data-x="${i}" style="justify-self:start">${I('plus',16)}Серия</button></article>`}).join('')||empty('Добави упражненията за днешната тренировка.')}
  <button class="btn wide" data-act="lgAdd">${I('plus')}Добави упражнение</button>
  <label>Бележки от треньора<textarea rows="3" data-lg="note" placeholder="Как мина, какво да следим следващия път">${esc(draft.note)}</textarea></label></div>
- <div class="df"><span class="mute">Ще отчете 1 посещение · ${st.left-1>=0?`остават ${st.left-1}`:'над пакета'}</span><button class="btn pri" data-act="lgSave" data-primary>${I('check',18)}Запиши тренировката</button></div>`,'wide full','lg');
+ <div class="df"><button class="btn pri" data-act="lgSave" data-primary>${I('check',18)}Запиши тренировката</button></div>`,'wide full','lg');
 }
 function saveLogger(){
  const c=byId(draft.cid),ex=draft.ex.map(e=>({n:e.n,g:e.g,target:e.target,sets:e.sets.filter(s=>pnum(s.r)>0).map(s=>({kg:pnum(s.kg),r:pnum(s.r)}))})).filter(e=>e.sets.length);
  if(!ex.length){toast('Добави поне едно упражнение със серия.');return}
  const d=c.program?.days.find(d=>d.id===draft.dayId),s=cur(c);
  S.workouts.push({id:uid(),cid:c.id,date:draft.date,t:Date.now(),day:d?d.name:'Свободна тренировка',dayId:d?.id||null,ex,note:draft.note.trim(),sub:s.id});
+ stamp={cid:c.id,i:S.workouts.filter(w=>w.sub===s.id).length-1,t:Date.now()};
  const ap=draft.apptId?S.appts.find(a=>a.id===draft.apptId):S.appts.find(a=>a.cid===c.id&&a.date===draft.date&&a.kind==='Тренировка'&&a.status==='planned');
  if(ap)ap.status='done';
  save();dlg.close();const st=stat(c);
