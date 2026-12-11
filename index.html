@@ -4,302 +4,340 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>L.TIMOV Coach App</title>
-<meta name="claude:search" content="Концепция на мобилно и настолно приложение за личен треньор: клиенти, абонаменти с автоматично отчитане на тренировките, клиентски картон, тренировъчни програми, история, измервания с графики, плащания и седмичен график. Тъмна тема с лилави акценти, долна навигация на телефон и странична на компютър. Програми, предложени от Claude през MCP сървър, чакат одобрение от треньора. Прилича на CRM и тренировъчен дневник.">
-<meta name="theme-color" content="#0e0b14">
+<meta name="claude:search" content="Концепция на мобилно и настолно приложение за личен треньор: клиенти, абонаменти с автоматично отчитане на тренировките, клиентски картон, тренировъчни програми, история, измервания с графики, плащания и седмичен график. Тъмен графитен дизайн като тренировъчен дневник: тесен български шрифт, тънки линии, лилави отметки, абонаментът е перфокарта с квадратче за всяка тренировка. Долна навигация на телефон и странична на компютър. Програми, предложени от Claude през MCP сървър, чакат одобрение от треньора. Прилича на CRM и тренировъчен дневник.">
+<meta name="theme-color" content="#111013">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Extra+Condensed:wght@600;700;800&family=Sofia+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#0e0b14;--s1:#16121f;--s2:#1f1a2b;--s3:#2b2439;--line:#2a2338;--ink:#f4f1fa;--mute:#a69eb9;--dim:#7d7592;--acc:#9a68ff;--acc2:#c9b2ff;--accbg:#271c43;--ok:#4cc99f;--warn:#efb24f;--bad:#ff6d84;--r:18px;--hf:Inter,system-ui,sans-serif}
+:root{color-scheme:dark;--bg:#111013;--s1:#18171b;--s2:#211f25;--s3:#2e2b33;--rule:#29272d;--rule2:#3b3842;--ink:#efece6;--mute:#a39eaa;--dim:#88838f;--v:#8457ff;--v2:#c6b3ff;--vbg:#1e1830;--ok:#86d3a6;--warn:#e9b44c;--bad:#ff8270;--d:'Sofia Sans Extra Condensed','Arial Narrow',sans-serif;--t:'Sofia Sans',system-ui,sans-serif}
 *{box-sizing:border-box;min-width:0}
-html{scroll-padding-top:72px}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
-h1,h2,h3{font-family:var(--hf);margin:0;line-height:1.1;letter-spacing:-.02em}
-h1{font-size:clamp(28px,4.2vw,40px);font-weight:700}
-h2{font-size:18px;font-weight:600}
-h3{font-size:16px;font-weight:600}
+html{scroll-padding-top:72px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--t);overflow-x:clip;-webkit-tap-highlight-color:transparent;font-variant-numeric:tabular-nums}
+h1,h2,h3{margin:0;font-family:var(--d);font-weight:800;line-height:.95}
+h1{font-size:clamp(46px,7vw,76px)}
+h2{font-size:clamp(26px,3vw,30px);font-weight:700}
+h3{font-size:22px;font-weight:700}
 p{margin:0}
-small{font-size:13px}
+small{font-size:14px}
 button,input,select,textarea{font:inherit;color:inherit}
-button{cursor:pointer;background:none;border:0;padding:0}
-a{color:var(--acc2);text-decoration:none}
-:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button{cursor:pointer;background:none;border:0;padding:0;touch-action:manipulation}
+a{color:var(--v2);text-decoration:none}
+:focus-visible{outline:2px solid var(--v2);outline-offset:2px}
 .i{flex:none}
 .mute{color:var(--mute)}
 .dim{color:var(--dim)}
-pre,.scroll{overflow-x:auto}
+.scroll{overflow-x:auto}
+.empty{padding:22px 0;color:var(--dim)}
+.fine{font-size:14px;color:var(--dim);margin-top:48px;padding-top:16px;border-top:1px solid var(--rule)}
+.fine button{color:var(--v2);text-decoration:underline;text-underline-offset:3px;min-height:36px}
 
-/* shell */
-#nav{position:fixed;inset:auto 0 0 0;z-index:20;display:flex;justify-content:space-around;align-items:center;background:rgba(14,11,20,.94);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
-#nav a{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;font-weight:500;color:var(--mute);padding:6px 4px;min-width:62px;min-height:48px;border-radius:12px}
-#nav a[aria-current=page]{color:var(--acc2)}
-#nav .fab{display:grid;place-items:center;width:54px;height:54px;border-radius:18px;background:var(--acc);color:#fff;margin-top:-22px;box-shadow:0 0 0 5px var(--bg),0 8px 18px -6px rgba(0,0,0,.7)}
+/* navigation */
+#nav{position:fixed;inset:auto 0 0;z-index:20;display:flex;justify-content:space-around;align-items:stretch;background:var(--bg);border-top:1px solid var(--rule2);padding:0 4px env(safe-area-inset-bottom)}
+#nav a{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:13px;font-weight:600;color:var(--dim);min-width:64px;min-height:60px}
+#nav a[aria-current=page]{color:var(--ink)}
+#nav a[aria-current=page]::before{content:'';position:absolute;top:-1px;left:16px;right:16px;height:3px;background:var(--v)}
+#nav .fab{align-self:center;display:grid;place-items:center;width:52px;height:44px;border-radius:8px;background:var(--v);color:#fff}
 #nav .fab span,#nav .brand,#nav .side{display:none}
-main{padding:calc(18px + env(safe-area-inset-top)) 16px calc(104px + env(safe-area-inset-bottom));max-width:1240px;margin:0 auto}
+main{padding:calc(22px + env(safe-area-inset-top)) 18px calc(100px + env(safe-area-inset-bottom));max-width:1200px;margin:0 auto}
 @media(min-width:900px){
- body{display:grid;grid-template-columns:240px minmax(0,1fr)}
- #nav{position:sticky;top:0;height:100dvh;flex-direction:column;justify-content:flex-start;align-items:stretch;gap:4px;padding:22px 14px;border:0;border-right:1px solid var(--line);background:var(--s1)}
- #nav a{flex-direction:row;gap:12px;font-size:15px;padding:10px 12px;min-height:46px}
- #nav a[aria-current=page]{background:var(--accbg)}
- #nav .brand{display:flex;align-items:center;gap:10px;margin:0 6px 22px;color:var(--ink)}
- #nav .fab{order:9;width:auto;height:48px;margin:auto 0 0;border-radius:14px;display:flex;gap:8px;justify-content:center;font-weight:600;font-size:15px}
+ body{display:grid;grid-template-columns:224px minmax(0,1fr)}
+ #nav{position:sticky;top:0;height:100dvh;flex-direction:column;justify-content:flex-start;gap:2px;padding:28px 0 22px;border:0;border-right:1px solid var(--rule)}
+ #nav a{flex-direction:row;justify-content:flex-start;gap:12px;font-size:16px;padding:0 24px;min-height:46px;color:var(--mute)}
+ #nav a:hover{color:var(--ink)}
+ #nav a[aria-current=page]::before{top:9px;bottom:9px;left:0;right:auto;width:3px;height:auto}
+ #nav .brand{display:flex;align-items:center;gap:12px;padding:0 24px 34px;color:var(--ink)}
+ #nav .fab{order:9;margin:auto 20px 0;width:auto;height:46px;display:flex;gap:8px;justify-content:center;font-weight:700;font-size:15px}
  #nav .fab span{display:inline}
- #nav .side{display:block;order:10;margin-top:12px;font-size:13px;color:var(--dim);padding:0 6px}
- main{padding:30px 36px 56px;width:100%}
+ #nav .side{display:block;order:10;margin:14px 24px 0;font-size:13px;color:var(--dim)}
+ main{padding:40px 48px 64px;width:100%}
 }
-.brand b{font-family:var(--hf);font-size:17px;letter-spacing:.02em}
-.mbrand{display:flex;align-items:center;gap:10px;margin-bottom:18px}
-.mbrand svg{width:22px;height:28px}
+.brand b{font-family:var(--d);font-size:30px;font-weight:800;line-height:1;letter-spacing:.01em}
+.mbrand{display:flex;align-items:center;gap:10px;margin-bottom:26px}
+.mbrand svg{width:20px;height:25px}
+.mbrand b{font-size:24px}
 @media(min-width:900px){.mbrand{display:none}}
-.brand small{display:block;color:var(--dim);font-size:13px;line-height:1.2}
 
-/* common */
-.vh{display:flex;align-items:flex-end;justify-content:space-between;gap:12px 16px;flex-wrap:wrap;margin-bottom:22px}
-.vh .sub{color:var(--mute);font-size:15px;margin-bottom:6px}
-.card{background:var(--s1);border:1px solid var(--line);border-radius:var(--r);padding:18px}
-.ch{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
-.ch h2,.ch h3{display:flex;align-items:center;gap:8px}
-.stack{display:grid;gap:14px}
-.cols{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));align-items:start}
+/* page structure */
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;flex-wrap:wrap;margin-bottom:30px}
+.lead{font-size:clamp(17px,1.8vw,20px);color:var(--mute);margin-top:12px;max-width:60ch}
+.lead b{color:var(--ink);font-weight:600}
+.hd{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding-bottom:10px;border-bottom:1px solid var(--rule2)}
+.sec{margin-top:44px}
+.grid2{display:grid;gap:0 56px;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));align-items:start}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border-radius:13px;background:var(--s2);border:1px solid var(--line);font-weight:600;font-size:15px;white-space:nowrap}
-.btn:hover{border-color:var(--s3);background:var(--s3)}
-.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
-.btn.pri:hover{background:#8a55f5}
-.btn.ghost{background:none;border-color:transparent;color:var(--acc2);padding:0 10px}
+
+/* scoreboard */
+.score{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 0;padding:20px 0;border-top:1px solid var(--rule2);border-bottom:1px solid var(--rule2)}
+.score>div{display:grid;gap:6px;align-content:start;padding:0 18px;border-left:1px solid var(--rule)}
+.score>div:nth-child(odd){border-left:0;padding-left:0}
+.score b{font-family:var(--d);font-weight:700;font-size:clamp(40px,5vw,56px);line-height:.85;white-space:nowrap}
+.score span{color:var(--mute);font-size:14px;line-height:1.3}
+.score b.v{color:var(--v2)}
+.score b.bad{color:var(--bad)}
+.score.sm b{font-size:36px}
+.score.flat{border-top:0}
+@media(min-width:720px){
+ .score.s4{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .score.s3{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .score.s3>div:nth-child(odd),.score.s4>div:nth-child(odd){border-left:1px solid var(--rule);padding-left:18px}
+ .score>div:first-child{border-left:0!important;padding-left:0!important}
+}
+
+/* punch card: one cell per session in the package */
+.punch{display:grid;grid-template-columns:repeat(auto-fill,minmax(36px,1fr));gap:5px;margin:20px 0 8px;max-width:760px}
+.punch i{display:grid;place-items:center;aspect-ratio:1;border:1.5px solid var(--rule2);border-radius:4px;font-style:normal;font-family:var(--d);font-size:17px;font-weight:700;color:var(--dim)}
+.punch i.u{background:var(--v);border-color:var(--v);color:#fff}
+.punch i.x{background:var(--bad);border-color:var(--bad);color:#1a0d0b}
+.pmini{display:flex;gap:2px;margin-top:9px;max-width:240px}
+.pmini i{flex:1;height:5px;background:var(--s3);border-radius:1px}
+.pmini i.u{background:var(--v)}
+.pmini i.x{background:var(--bad)}
+
+/* status, tags, buttons */
+.st{display:inline-flex;align-items:center;gap:7px;font-size:14px;font-weight:600;white-space:nowrap}
+.st::before{content:'';width:8px;height:8px;border-radius:1px;background:currentColor;flex:none}
+.st.ok{color:var(--ok)}.st.warn{color:var(--warn)}.st.bad{color:var(--bad)}.st.v{color:var(--v2)}.st.n{color:var(--mute)}
+.sts{display:flex;gap:6px 18px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:2px 8px;border-radius:4px;border:1px solid var(--rule2);color:var(--mute);font-size:13px;font-weight:600;white-space:nowrap}
+.chip.acc{border-color:#4b3a85;color:var(--v2);background:var(--vbg)}
+button.chip{min-height:40px;padding:0 14px;font-size:15px}
+button.chip:hover{color:var(--ink)}
+button.chip.on{background:var(--v);border-color:var(--v);color:#fff}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border-radius:6px;border:1px solid var(--rule2);font-weight:700;font-size:15px;white-space:nowrap;transition:background .15s,border-color .15s,transform .1s}
+.btn:hover{background:var(--s2)}
+.btn:active{transform:scale(.98)}
+.btn.pri{background:var(--v);border-color:var(--v);color:#fff}
+.btn.pri:hover{background:#7443f6;border-color:#7443f6}
+.btn.ghost{border-color:transparent;color:var(--v2);padding:0 8px}
+.btn.ghost:hover{background:var(--vbg)}
 .btn.sm{min-height:40px;padding:0 12px;font-size:14px}
 .btn.wide{width:100%}
 .btn.danger{color:var(--bad)}
-.ib{display:grid;place-items:center;width:44px;height:44px;border-radius:12px;color:var(--mute);flex:none}
+.ib{display:grid;place-items:center;width:44px;height:44px;border-radius:6px;color:var(--mute);flex:none}
 .ib:hover{background:var(--s2);color:var(--ink)}
-.chip{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:99px;background:var(--s2);color:var(--mute);font-size:13px;font-weight:500;white-space:nowrap}
-.chip.acc{background:var(--accbg);color:var(--acc2)}
-.chip.ok{background:rgba(76,201,159,.13);color:var(--ok)}
-.chip.warn{background:rgba(239,178,79,.13);color:var(--warn)}
-.chip.bad{background:rgba(255,109,132,.13);color:var(--bad)}
-button.chip{min-height:36px;padding:0 14px;border:1px solid var(--line)}
-button.chip.on{background:var(--accbg);color:var(--acc2);border-color:#4a3780}
-.chips{display:flex;gap:8px;flex-wrap:wrap}
-.empty{padding:22px 8px;text-align:center;color:var(--dim)}
-.fine{font-size:13px;color:var(--dim);margin-top:28px}
-.fine button{color:var(--acc2);text-decoration:underline;min-height:32px}
-.kpis{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));margin-bottom:14px}
-.kpi{background:var(--s1);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px}
-.kpi span{color:var(--mute);font-size:14px}
-.kpi b{display:block;font-family:var(--hf);font-size:clamp(22px,3vw,30px);font-weight:600;line-height:1.2;margin:4px 0 2px;white-space:nowrap}
-.kpi small{color:var(--dim)}
-.kpi.bad b{color:var(--bad)}
-.kpi.hi{background:var(--accbg);border-color:#3c2b66}
-.warnbox,.aibox{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:14px;font-size:15px}
-.warnbox{background:rgba(239,178,79,.09);color:#f6d29a;border:1px solid rgba(239,178,79,.22)}
-.aibox{background:var(--accbg);color:var(--acc2);border:1px solid #3c2b66}
-.warnbox .i,.aibox .i{margin-top:2px}
 
-/* lists */
-.list{display:grid;gap:2px;margin:0 -8px;padding:0;list-style:none}
-.li{display:flex;align-items:center;gap:12px;padding:10px 8px;border-radius:14px;color:var(--ink);text-align:left;width:100%;min-height:56px}
-a.li:hover,button.li:hover{background:var(--s2)}
-.li[aria-current=page]{background:var(--accbg)}
-.li .grow{flex:1;display:grid;gap:3px}
-.li .grow small{color:var(--mute)}
-.av{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--accbg);color:var(--acc2);font-family:var(--hf);font-weight:600;font-size:15px;flex:none}
-.av.lg{width:64px;height:64px;font-size:22px}
-.bar{height:6px;background:var(--s3);border-radius:9px;overflow:hidden}
-.bar i{display:block;height:100%;background:var(--acc);border-radius:9px}
-.left{text-align:right;flex:none}
-.left b{display:block;font-family:var(--hf);font-size:20px;line-height:1}
-.left small{color:var(--dim)}
-.search{position:relative}
-.search .i{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--dim)}
-.search input{padding-left:44px}
+/* ledgers and lists */
+.ledger,.list{list-style:none;margin:0;padding:0}
+.lr,.li{display:flex;align-items:center;gap:14px;padding:14px 0;border-bottom:1px solid var(--rule);color:var(--ink);width:100%;text-align:left;min-height:60px}
+a.lr:hover b,button.lr:hover b,button.li:hover b,a.lr-m:hover b{color:var(--v2)}
+.lr[aria-current=page]{background:var(--vbg);box-shadow:inset 3px 0 0 var(--v);padding-left:14px;padding-right:10px}
+.lr-m,.li .grow{flex:1;display:grid;gap:2px;color:var(--ink)}
+.lr-m b,.li .grow b{font-size:17px;font-weight:700}
+.lr-m small,.li .grow small{color:var(--mute)}
+.lr-n{text-align:right;flex:none;display:grid;line-height:1}
+.lr-n b{font-family:var(--d);font-size:36px;font-weight:700;line-height:.9}
+.lr-n small{color:var(--dim);font-size:13px;margin-top:4px}
+.av{display:grid;place-items:center;width:40px;height:40px;border-radius:6px;border:1px solid var(--rule2);color:var(--v2);font-family:var(--d);font-weight:700;font-size:19px;flex:none}
 
-/* forms */
-label{display:grid;gap:6px;font-size:14px;color:var(--mute)}
-input,select,textarea{width:100%;font-size:16px;background:var(--s2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:44px;color:var(--ink)}
-textarea{resize:vertical;line-height:1.45}
-input:focus,select:focus,textarea:focus{border-color:var(--acc);outline:none}
-.fg{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))}
-.tog{display:flex;align-items:center;gap:10px;color:var(--ink);font-size:15px;min-height:44px}
-.tog input{width:22px;height:22px;min-height:0;accent-color:var(--acc)}
-fieldset{border:0;padding:0;margin:0;display:grid;gap:12px}
-legend{font-family:var(--hf);font-weight:600;font-size:16px;color:var(--ink);margin-bottom:12px;padding:0}
+/* timeline */
+.tl{display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--rule)}
+.tl-b{flex:1;display:flex;align-items:center;gap:16px;padding:14px 0;text-align:left;min-height:66px}
+.tl-t{display:grid;width:62px;flex:none}
+.tl-t b{font-family:var(--d);font-size:30px;font-weight:700;line-height:.9}
+.tl-t small{color:var(--dim);font-size:13px;margin-top:3px}
+.tl-c{display:grid;gap:2px}
+.tl-c b{font-size:17px;font-weight:700}
+.tl-c small{color:var(--mute)}
+.tl.done .tl-t b,.tl.done .tl-c b{color:var(--mute)}
+.tl.cancel .tl-t b,.tl.cancel .tl-c b{color:var(--dim)}
+.tl.cancel .tl-c b{text-decoration:line-through}
+.tl.next{background:var(--vbg);box-shadow:inset 3px 0 0 var(--v);padding-right:10px}
+.tl.next .tl-b{padding-left:14px}
+.tl.next .tl-c small{color:var(--v2)}
+.tl.mas .tl-c small{color:#a9cfff}
+.tl-ok{color:var(--ok);padding-right:2px;display:grid}
 
-/* client */
-.split{display:grid;gap:20px}
+/* profile */
+.prof{container-type:inline-size}
+.back{margin:-10px 0 16px -8px}
+.ph{display:grid;gap:18px;margin-bottom:26px}
+.ph h1{font-size:clamp(48px,11cqi,84px)}
+.ph .meta{color:var(--mute);font-size:18px;margin-top:10px}
+@container (min-width:720px){.ph{grid-template-columns:minmax(0,1fr) auto;align-items:end}}
+.tabs{display:flex;gap:26px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--rule2);margin:0 -18px 30px;padding:0 18px}
+.tabs::-webkit-scrollbar{display:none}
+.tabs a{flex:none;padding:12px 0 13px;color:var(--mute);font-weight:700;font-size:16px;box-shadow:inset 0 -3px 0 transparent}
+.tabs a:hover{color:var(--ink)}
+.tabs a[aria-current=page]{color:var(--ink);box-shadow:inset 0 -3px 0 var(--v)}
+.tabs .dot{display:inline-block;width:7px;height:7px;border-radius:1px;background:var(--v2);margin-left:6px;vertical-align:middle}
+@container (min-width:620px){.tabs{margin:0 0 32px;padding:0}}
+.cols{display:grid;gap:44px 56px;grid-template-columns:minmax(0,1fr)}
+@container (min-width:780px){.cols{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.split{display:grid;gap:28px}
 .split>.list-col{display:none}
 @media(min-width:1100px){
- .split{grid-template-columns:330px minmax(0,1fr);align-items:start}
- .split>.list-col{display:block;position:sticky;top:24px;max-height:calc(100dvh - 48px);overflow:auto}
+ .split{grid-template-columns:320px minmax(0,1fr);gap:0;margin:-40px 0 -64px}
+ .split>.list-col{display:block;position:sticky;top:0;max-height:100dvh;overflow:auto;padding:40px 28px 28px 0;border-right:1px solid var(--rule)}
+ .split>.prof{padding:40px 0 64px 44px}
  .split .back{display:none}
 }
-.prof{container-type:inline-size}
-.ph-head{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px 16px;align-items:center;margin-bottom:18px}
-.ph-head h1{font-size:clamp(26px,3.6vw,34px)}
-.ph-head .acts{grid-column:1/-1}
-@container (min-width:720px){.ph-head{grid-template-columns:auto minmax(0,1fr) auto}.ph-head .acts{grid-column:auto}}
-@container (min-width:700px){.tabs{flex-wrap:wrap;overflow:visible;margin:0 0 18px;padding:0}}
-@container (min-width:720px){.prof .cols{display:block;columns:2;column-gap:14px}.prof .cols>*{break-inside:avoid;margin-bottom:14px}.prof .cols>.warnbox{display:flex}}
-.tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -16px 18px;padding:2px 16px 4px}
-.tabs::-webkit-scrollbar{display:none}
-.tabs a{flex:none;padding:9px 16px;border-radius:99px;color:var(--mute);font-weight:500;font-size:15px;min-height:42px;border:1px solid var(--line)}
-.tabs a[aria-current=page]{background:var(--acc);color:#fff;border-color:var(--acc)}
-.tabs a[aria-current=page] .dot{background:#fff}
-.tabs a .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--acc);margin-left:6px;vertical-align:middle}
-.subcard{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
-.ringw{position:relative;flex:none}
-.ringw div{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
-.ringw b{font-family:var(--hf);font-size:30px;line-height:1}
-.ringw small{color:var(--mute)}
-.dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:12px 16px;margin:0}
-.dl div{display:grid;gap:2px}
+.nx{list-style:none;margin:0;padding:0}
+.nx li{display:flex;justify-content:space-between;align-items:baseline;gap:14px;padding:11px 0;border-bottom:1px solid var(--rule)}
+.nx span{display:grid;gap:1px}
+.nx small{color:var(--dim);font-size:13px}
+.nx b{font-family:var(--d);font-size:23px;font-weight:700;white-space:nowrap;line-height:1.1}
+.note,.warnbox,.aibox{display:flex;gap:12px;align-items:flex-start;padding:10px 0 10px 14px;border-left:3px solid var(--warn);color:#f0d6a0;font-size:15px}
+.note.v,.aibox{border-color:var(--v);color:var(--v2)}
+.note .i,.warnbox .i,.aibox .i{margin-top:2px}
+.dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:14px 22px;margin:0}
+.dl div{display:grid;gap:2px;padding-top:10px;border-top:1px solid var(--rule)}
 .dl dt{color:var(--dim);font-size:13px}
-.dl dd{margin:0;font-weight:500}
-.ex{width:100%;border-collapse:collapse;font-size:15px}
-.ex td{padding:9px 0;border-top:1px solid var(--line);vertical-align:top}
-.ex tr:first-child td{border-top:0}
-.ex td+td{text-align:right;padding-left:10px;white-space:nowrap;color:var(--mute)}
-.ex small{display:block;color:var(--dim)}
-.nx{display:grid;gap:8px}
-.nx div{display:flex;justify-content:space-between;gap:12px;font-size:15px}
-.nx b{font-weight:600;white-space:nowrap}
-.nx small{display:block;color:var(--dim)}
-.wk summary{list-style:none;cursor:pointer;display:flex;gap:12px;align-items:center;min-height:44px}
+.dl dd{margin:0;font-weight:600;font-size:17px}
+.ex,table.t{width:100%;border-collapse:collapse;font-size:16px}
+.ex td{padding:11px 0;border-bottom:1px solid var(--rule);vertical-align:baseline}
+.ex td+td{text-align:right;padding-left:14px;white-space:nowrap;font-family:var(--d);font-size:21px;font-weight:700}
+.ex td.m{color:var(--mute)}
+.ex small{display:block;color:var(--dim);font-size:13px}
+table.t th{text-align:left;font-weight:600;color:var(--dim);font-size:13px;padding:10px 12px 8px 0;border-bottom:1px solid var(--rule2)}
+table.t td{padding:12px 12px 12px 0;border-bottom:1px solid var(--rule)}
+table.t .n{text-align:right;white-space:nowrap}
+table.t td.n b{font-family:var(--d);font-size:21px;font-weight:700}
+.wk{border-bottom:1px solid var(--rule)}
+.wk summary{list-style:none;cursor:pointer;display:flex;gap:16px;align-items:center;padding:14px 0;min-height:66px}
 .wk summary::-webkit-details-marker{display:none}
-.wk summary .grow{flex:1;display:grid;gap:4px}
-.wk .date{display:grid;place-items:center;width:52px;height:52px;border-radius:14px;background:var(--s2);flex:none;line-height:1.05;text-align:center}
-.wk .date b{font-family:var(--hf);font-size:19px}
-.wk .date small{color:var(--mute);font-size:13px}
-.wk[open] summary{margin-bottom:12px}
-.wk summary>.i:last-child{transition:transform .2s;color:var(--dim)}
+.wk summary:hover b{color:var(--v2)}
+.wk .date{display:grid;width:46px;flex:none;line-height:1}
+.wk .date b{font-family:var(--d);font-size:36px;font-weight:700}
+.wk .date small{color:var(--dim);font-size:13px;margin-top:2px}
+.wk .grow{flex:1;display:grid;gap:2px}
+.wk .grow b{font-size:17px}
+.wk .grow small{color:var(--mute)}
+.wk summary>.i:last-child{color:var(--dim);transition:transform .2s}
 .wk[open] summary>.i:last-child{transform:rotate(90deg)}
-.lines{display:grid;gap:8px;font-size:15px}
-.lines div{display:grid;gap:1px}
-.lines span{color:var(--mute)}
-.month{font-family:var(--hf);font-size:15px;color:var(--dim);margin:18px 2px 8px}
+.wk .body{padding:0 0 18px 62px;display:grid;gap:12px}
+@media(max-width:520px){.wk .body{padding-left:0}}
+.lines{display:grid;gap:9px}
+.lines div{display:flex;justify-content:space-between;gap:4px 14px;flex-wrap:wrap}
+.lines span{color:var(--mute);font-family:var(--d);font-size:20px;font-weight:600}
+.month{font-family:var(--d);font-weight:700;font-size:24px;color:var(--mute);margin:30px 0 2px}
+.chart{width:100%;display:block}
+.photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px}
+.pho{position:relative;display:grid;gap:6px;margin:0;font-size:13px;color:var(--mute)}
+.pho .pic{aspect-ratio:3/4;border-radius:4px;overflow:hidden;background:var(--s1)}
+.pho .pic img,.pho .pic svg{width:100%;height:100%;object-fit:cover;display:block}
+.pho .ib{position:absolute;top:4px;right:4px;background:rgba(17,16,19,.75);width:36px;height:36px}
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:520px;margin-top:16px}
+.cmp .pho{font-size:14px}
 
-/* logger & editor */
-.segs{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
-.seg{flex:none;display:grid;text-align:left;padding:8px 14px;border-radius:14px;border:1px solid var(--line);background:var(--s2);min-height:48px;font-size:14px;font-weight:600;max-width:240px}
-.seg small{color:var(--acc2);font-weight:500}
-.seg.on{border-color:var(--acc);background:var(--accbg)}
-.exc{background:var(--s2);border-radius:16px;padding:14px;display:grid;gap:10px}
-.exc .ch{margin:0}
-.exc h3{font-size:16px}
+/* forms */
+label{display:grid;gap:6px;font-size:14px;color:var(--mute);font-weight:500}
+input,select,textarea{width:100%;font-size:16px;background:var(--s1);border:1px solid var(--rule2);border-radius:6px;padding:10px 12px;min-height:44px;color:var(--ink)}
+textarea{resize:vertical;line-height:1.45}
+input:focus,select:focus,textarea:focus{border-color:var(--v2);outline:none}
+.fg{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))}
+.tog{display:flex;align-items:center;gap:10px;color:var(--ink);font-size:15px;min-height:44px}
+.tog input{width:20px;height:20px;min-height:0;accent-color:var(--v)}
+fieldset{border:0;padding:0;margin:0;display:grid;gap:12px}
+legend{font-family:var(--d);font-weight:700;font-size:26px;color:var(--ink);margin-bottom:10px;padding:0}
+.search{position:relative}
+.search .i{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--dim)}
+.search input{padding-left:40px}
+
+/* logger and editor */
+.segs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.seg{flex:none;display:grid;text-align:left;padding:8px 14px;border-radius:6px;border:1px solid var(--rule2);min-height:52px;font-size:15px;font-weight:700;max-width:240px}
+.seg small{color:var(--v2);font-weight:600;font-size:13px}
+.seg.on{border-color:var(--v);background:var(--vbg)}
+.exc{border-top:1px solid var(--rule2);padding-top:14px;display:grid;gap:10px}
+.exc .ch{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.exc h3{font-size:25px}
 .hint{font-size:14px;color:var(--mute)}
-.sug{display:flex;gap:8px;align-items:flex-start;font-size:14px;color:var(--acc2)}
+.sug{display:flex;gap:8px;align-items:flex-start;font-size:14px;color:var(--v2)}
 .sug .i{margin-top:2px}
 .sets{display:grid;gap:6px}
-.sr{display:grid;grid-template-columns:28px minmax(0,1fr) minmax(0,1fr) 44px;gap:8px;align-items:center}
-.sr>span{color:var(--dim);font-size:14px;text-align:center}
-.sr input{background:var(--s1);text-align:center}
-.sh{display:grid;grid-template-columns:28px minmax(0,1fr) minmax(0,1fr) 44px;gap:8px;font-size:13px;color:var(--dim);text-align:center}
-.pe-r{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) 44px;gap:8px;align-items:end;padding-top:10px;border-top:1px solid var(--line)}
+.sr,.sh{display:grid;grid-template-columns:30px minmax(0,1fr) minmax(0,1fr) 44px;gap:8px;align-items:center}
+.sh{font-size:13px;color:var(--dim);text-align:center}
+.sr>span{color:var(--dim);font-family:var(--d);font-size:21px;font-weight:700;text-align:center}
+.sr input{text-align:center;font-family:var(--d);font-size:25px;font-weight:700;padding:4px}
+.pe-r{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) 44px;gap:8px;align-items:end;padding:10px 0;border-bottom:1px solid var(--rule)}
 .pe-n{grid-column:1/-1;display:grid;text-align:left;gap:1px;min-height:40px}
+.pe-n b{font-size:17px}
 .pe-n small{color:var(--dim)}
+.pe-n:hover b{color:var(--v2)}
 .pe-r label{font-size:13px;gap:3px}
-.pe-r input{background:var(--s1);text-align:center;min-height:40px;padding:6px}
-@media(min-width:700px){.pe-r{grid-template-columns:minmax(0,1fr) 70px 86px 76px 44px}.pe-n{grid-column:auto}}
-.dn{font-family:var(--hf);font-weight:600;background:transparent;border-color:transparent;padding-left:4px}
-.dn:hover{border-color:var(--line)}
+.pe-r input{text-align:center;min-height:40px;padding:6px;font-family:var(--d);font-size:21px;font-weight:700}
+@media(min-width:700px){.pe-r{grid-template-columns:minmax(0,1fr) 70px 92px 78px 44px}.pe-n{grid-column:auto}}
+.dn{font-family:var(--d);font-weight:700;font-size:25px;background:transparent;border-color:transparent;padding-left:0}
+.dn:hover{border-color:var(--rule2)}
 
 /* calendar */
-.strip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-bottom:16px}
-.strip button{display:grid;justify-items:center;gap:1px;padding:8px 0;border-radius:14px;background:var(--s1);border:1px solid var(--line);min-height:62px}
-.strip small{color:var(--mute);font-size:13px}
-.strip b{font-family:var(--hf);font-size:18px}
-.strip i{width:6px;height:6px;border-radius:50%;background:var(--acc)}
+.strip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-top:1px solid var(--rule2);border-bottom:1px solid var(--rule2);margin-bottom:10px}
+.strip button{display:grid;justify-items:center;padding:10px 0 8px;min-height:70px}
+.strip button:hover b{color:var(--v2)}
+.strip small{color:var(--dim);font-size:13px;font-weight:600}
+.strip b{font-family:var(--d);font-size:32px;font-weight:700;line-height:1}
+.strip i{width:5px;height:5px;border-radius:1px;background:var(--v2);margin-top:4px}
 .strip i.no{background:transparent}
-.strip .on{background:var(--acc);border-color:var(--acc);color:#fff}
-.strip .on small{color:#efe6ff}
+.strip .td b{color:var(--v2)}
+.strip .on{background:var(--v);color:#fff}
+.strip .on b,.strip .on:hover b{color:#fff}
+.strip .on small{color:#e7ddff}
 .strip .on i{background:#fff}
-.strip .td b{text-decoration:underline;text-underline-offset:4px}
-.agenda{display:grid;gap:8px}
-.ap{display:flex;align-items:center;gap:8px;background:var(--s2);border-radius:14px;padding:6px 8px 6px 6px;border-left:4px solid var(--acc)}
-.ap.done{border-left-color:var(--ok);background:transparent;box-shadow:inset 0 0 0 1px var(--line)}
-.ap.done .ap-c b{color:var(--mute)}
-.ap.next{background:var(--accbg);box-shadow:inset 0 0 0 1px #4a3780}
-.ap.cancel{border-left-color:var(--bad);opacity:.7}
-.ap.cancel .ap-c b{text-decoration:line-through}
-.ap.k-masaj{border-left-color:#5ab4ff}
-.ap-b{flex:1;display:flex;align-items:center;gap:12px;text-align:left;padding:6px;min-height:48px;border-radius:10px}
-.ap-t{display:grid;width:52px;flex:none}
-.ap-t b{font-family:var(--hf);font-size:16px}
-.ap-t small{color:var(--dim)}
-.ap-c{display:grid;gap:1px}
-.ap-c small{color:var(--mute);display:flex;gap:6px;align-items:center}
-.week{display:grid;grid-template-columns:repeat(7,minmax(128px,1fr));gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px}
-.wcol{scroll-snap-align:start;display:grid;align-content:start;gap:8px}
-.wcol h3{font-size:15px;padding:6px 4px;color:var(--mute)}
-.wcol h3.td{color:var(--acc2)}
-.wcol .ap{flex-direction:column;align-items:stretch;padding:4px}
-.wcol .ap-b{padding:6px;flex-direction:column;align-items:flex-start;gap:2px}
-.wcol .ap-t{display:flex;gap:6px;width:auto;align-items:baseline}
-.wcol .ap-t b{font-size:15px}
-.wcol .ap .btn{margin:0 4px 4px}
+.week{display:grid;grid-template-columns:repeat(7,minmax(136px,1fr));overflow-x:auto;scroll-snap-type:x mandatory;border-top:1px solid var(--rule2)}
+.wcol{scroll-snap-align:start;padding:12px 10px 0;border-left:1px solid var(--rule);display:grid;align-content:start}
+.wcol:first-child{border-left:0;padding-left:0}
+.wcol h3{font-size:21px;padding-bottom:6px;color:var(--mute)}
+.wcol h3.td{color:var(--v2)}
+.wcol .tl{flex-direction:column;align-items:stretch;gap:0}
+.wcol .tl-b{flex-direction:column;align-items:flex-start;gap:3px;padding:10px 0;min-height:0}
+.wcol .tl-t{display:flex;gap:6px;align-items:baseline;width:auto}
+.wcol .tl-t b{font-size:23px}
+.wcol .tl.next .tl-b{padding-left:10px}
+.wcol .tl .btn{margin:0 0 10px}
+.wcol .tl-ok{display:none}
 
 /* finance */
-.bars{display:grid;gap:10px}
-.bars div{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;font-size:14px}
-.bars span{color:var(--mute)}
-.bars em{display:block;height:24px;background:var(--s3);border-radius:8px;overflow:hidden}
-.bars em i{display:block;height:100%;background:var(--acc);border-radius:8px}
-.bars .cur em i{background:var(--acc2)}
-.bars b{font-weight:600;white-space:nowrap}
-table.t{width:100%;border-collapse:collapse;font-size:15px}
-table.t th{text-align:left;font-weight:500;color:var(--dim);font-size:13px;padding:0 10px 8px 0}
-table.t td{padding:10px 10px 10px 0;border-top:1px solid var(--line)}
-table.t td.n,table.t th.n{text-align:right;white-space:nowrap}
+.bars{display:grid;gap:10px;margin-top:16px}
+.bars div{display:grid;grid-template-columns:40px minmax(0,1fr) 96px;gap:12px;align-items:center}
+.bars span{color:var(--mute);font-size:14px;font-weight:600}
+.bars em{display:block;height:24px;background:var(--s1)}
+.bars em i{display:block;height:100%;background:var(--s3)}
+.bars .cur em i{background:var(--v)}
+.bars b{font-family:var(--d);font-size:21px;font-weight:700;text-align:right}
 
-/* progress */
-.chart{width:100%;display:block}
-.photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px}
-.ph{position:relative;display:grid;gap:4px;font-size:13px;color:var(--mute)}
-.ph .pic{aspect-ratio:3/4;border-radius:12px;overflow:hidden;background:var(--s2)}
-.ph .pic img,.ph .pic svg{width:100%;height:100%;object-fit:cover;display:block}
-.ph .ib{position:absolute;top:4px;right:4px;background:rgba(14,11,20,.7);width:36px;height:36px}
-.cmp{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:520px}
-.cmp .ph{font-size:14px}
-
-/* mcp */
-.tools{display:grid;gap:8px}
-.tools div{display:grid;gap:2px;padding:10px 12px;border-radius:12px;background:var(--s2)}
-.tools code{font-size:14px;color:var(--acc2)}
+/* MCP */
+.tools{display:grid}
+.tools div{display:grid;gap:2px;padding:10px 0;border-bottom:1px solid var(--rule)}
+.tools code{font-size:14px;color:var(--v2)}
 .tools span{font-size:14px;color:var(--mute)}
 .tools .w code{color:var(--warn)}
-.flow{display:grid;gap:10px;counter-reset:f;margin:0;padding:0;list-style:none}
-.flow li{display:grid;grid-template-columns:30px 1fr;gap:10px;font-size:15px}
-.flow li::before{counter-increment:f;content:counter(f);display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--accbg);color:var(--acc2);font-weight:600;font-size:14px}
-.quote{background:var(--s2);border-radius:14px;padding:12px 14px;font-size:15px}
+.flow{display:grid;gap:12px;counter-reset:f;margin:0;padding:0;list-style:none}
+.flow li{display:grid;grid-template-columns:34px 1fr;gap:10px;font-size:15px}
+.flow li::before{counter-increment:f;content:counter(f);font-family:var(--d);font-size:28px;font-weight:700;color:var(--v2);line-height:1}
+.quote{border-left:3px solid var(--rule2);padding:4px 0 4px 14px;font-size:15px}
 .copy{display:flex;gap:8px;align-items:center}
-.copy code{flex:1;background:var(--s2);border-radius:12px;padding:11px 12px;font-size:14px;overflow-wrap:anywhere}
+.copy code{flex:1;background:var(--s1);border:1px solid var(--rule2);border-radius:6px;padding:11px 12px;font-size:14px;overflow-wrap:anywhere}
 
 /* dialog */
-dialog{padding:0;border:0;background:var(--s1);color:var(--ink);width:min(620px,calc(100% - 32px));max-height:min(90dvh,920px);border-radius:22px;flex-direction:column;overflow:hidden}
+dialog{padding:0;border:1px solid var(--rule2);background:var(--bg);color:var(--ink);width:min(620px,calc(100% - 32px));max-height:min(90dvh,920px);border-radius:12px;flex-direction:column;overflow:hidden}
 dialog[open]{display:flex}
 dialog.wide{width:min(880px,calc(100% - 32px))}
-dialog::backdrop{background:rgba(6,4,12,.72)}
-.dh{display:flex;align-items:center;gap:8px;padding:12px 10px 12px 18px;border-bottom:1px solid var(--line)}
-.dh .dt{flex:1;display:grid;gap:2px}
+dialog::backdrop{background:rgba(5,4,8,.78)}
+.dh{display:flex;align-items:center;gap:8px;padding:16px 10px 14px 20px;border-bottom:1px solid var(--rule2)}
+.dh .dt{flex:1;display:grid;gap:5px}
+.dh h2{font-size:32px}
 .dh small{color:var(--mute)}
-.db{overflow:auto;padding:16px 18px;flex:1;display:grid;gap:14px;align-content:start}
-.df{display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap;padding:12px 18px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+.db{overflow:auto;padding:18px 20px;flex:1;display:grid;gap:16px;align-content:start}
+.db h3{font-size:24px}
+.df{display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap;padding:12px 20px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--rule2)}
 .df .mute{flex:1;font-size:14px}
 @media(max-width:640px){
- dialog,dialog.wide{width:100%;max-width:100%;margin:auto 0 0;border-radius:22px 22px 0 0;max-height:94dvh}
+ dialog,dialog.wide{width:100%;max-width:100%;margin:auto 0 0;border-radius:12px 12px 0 0;border-width:1px 0 0;max-height:94dvh}
  dialog.full{height:100dvh;max-height:100dvh;border-radius:0}
 }
-#toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;pointer-events:none;background:var(--ink);color:var(--bg);font-weight:500;padding:12px 18px;border-radius:14px;max-width:calc(100% - 32px);z-index:50;transition:.25s;font-size:15px}
+#toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translate(-50%,16px);opacity:0;pointer-events:none;background:var(--ink);color:var(--bg);font-weight:600;padding:12px 18px;border-radius:6px;max-width:calc(100% - 32px);z-index:50;transition:opacity .2s,transform .2s;font-size:15px}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 @media(min-width:900px){#toast{bottom:28px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
-@media(max-width:600px){table.t{font-size:14px}}
 </style>
 </head>
 <body>
 <nav id="nav" aria-label="Основна навигация">
- <div class="brand"><svg width="30" height="38" viewBox="0 0 32 40" aria-hidden="true"><path d="M13 1h6l-1 6h-4z" fill="#9a68ff"/><path fill="#9a68ff" fill-rule="evenodd" d="M16 7C8 7 4 13 4 21v10l6 7h4V24H8v-5h16v5h-6v14h4l6-7V21c0-8-4-14-12-14z"/></svg><div><b>L.TIMOV</b><small>Coach App</small></div></div>
+ <div class="brand"><svg width="26" height="33" viewBox="0 0 32 40" aria-hidden="true"><path d="M13 1h6l-1 6h-4z" fill="#8457ff"/><path fill="#8457ff" fill-rule="evenodd" d="M16 7C8 7 4 13 4 21v10l6 7h4V24H8v-5h16v5h-6v14h4l6-7V21c0-8-4-14-12-14z"/></svg><b>L.TIMOV</b></div>
  <a href="#today" data-v="today"></a>
  <a href="#clients" data-v="clients"></a>
  <button class="fab" data-act="quick" aria-label="Бързо добавяне"></button>
@@ -575,17 +613,27 @@ function analysis(c){
 }
 
 /* ---------- small UI pieces ---------- */
+const HELM='<svg width="26" height="33" viewBox="0 0 32 40" aria-hidden="true"><path d="M13 1h6l-1 6h-4z" fill="#8457ff"/><path fill="#8457ff" fill-rule="evenodd" d="M16 7C8 7 4 13 4 21v10l6 7h4V24H8v-5h16v5h-6v14h4l6-7V21c0-8-4-14-12-14z"/></svg>';
+const cap=s=>s[0].toUpperCase()+s.slice(1);
 const empty=t=>`<p class="empty">${t}</p>`;
 const chip=(t,cls='')=>`<span class="chip ${cls}">${t}</span>`;
-const kpi=(l,v,s='',cls='')=>`<div class="kpi ${cls}"><span>${l}</span><b>${v}</b>${s?`<small>${s}</small>`:''}</div>`;
-const dh=(t,s='')=>`<div class="dh"><div class="dt"><h2>${t}</h2>${s?`<small>${s}</small>`:''}</div><button class="ib" data-act="close" aria-label="Затвори" autofocus>${I('x')}</button></div>`;
-function ring(v,t,size=104){const r=size/2-7,C=2*Math.PI*r,f=Math.max(0,Math.min(1,t?v/t:0)),h=size/2;return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" aria-hidden="true"><circle cx="${h}" cy="${h}" r="${r}" stroke="var(--s3)" stroke-width="8" fill="none"/><circle cx="${h}" cy="${h}" r="${r}" stroke="var(--acc)" stroke-width="8" fill="none" stroke-linecap="round" stroke-dasharray="${(C*f).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 ${h} ${h})"/></svg>`}
-function demoSVG(k){k=+k||1;const sh=34*k,wa=24*k,hi=30*k,a=7*k;return `<svg viewBox="0 0 120 160" role="img" aria-label="Примерна снимка"><rect width="120" height="160" fill="#1d1729"/><circle cx="60" cy="30" r="12" fill="#45395e"/><path d="M${60-sh/2} 48Q60 44 ${60+sh/2} 48L${60+wa/2} 92L${60+hi/2} 104L${60+hi/2-4} 150H64L60 112L56 150H${60-hi/2+4}L${60-hi/2} 104L${60-wa/2} 92Z" fill="#45395e"/><path d="M${60-sh/2+2} 52L${60-sh/2-7} 98M${60+sh/2-2} 52L${60+sh/2+7} 98" stroke="#45395e" stroke-width="${a}" stroke-linecap="round"/></svg>`}
-const photo=(p,cid,del=true)=>`<figure class="ph" style="margin:0"><div class="pic">${p.src.startsWith('demo:')?demoSVG(p.src.slice(5)):`<img src="${esc(p.src)}" alt="${esc(p.label)}">`}</div><figcaption>${esc(p.label)} · ${fD(p.date)}</figcaption>${del?`<button class="ib" data-act="delPhoto" data-id="${cid}" data-x="${p.id}" aria-label="Изтрий снимката">${I('x',16)}</button>`:''}</figure>`;
-function apRow(a,next){
- const c=byId(a.cid),end=fromMin(toMin(a.time)+a.dur),k=a.kind==='Масаж'?'k-masaj':'';
- return `<div class="ap ${a.status} ${k} ${next?'next':''}"><button class="ap-b" data-act="appt" data-id="${a.id}"><span class="ap-t"><b>${a.time}</b><small>${end}</small></span><span class="ap-c"><b>${esc(name(c))}</b><small>${I(a.kind==='Масаж'?'hand':a.kind==='Консултация'?'note':'dumb',15)}${a.kind}${a.status!=='planned'?' · '+ST[a.status]:next?' · следващ':''}</small></span></button>${a.status==='planned'&&a.kind==='Тренировка'?`<button class="btn sm pri" data-act="logAppt" data-id="${a.id}">${I('play',15)}Започни</button>`:''}</div>`;
+const stt=(t,c)=>`<span class="st ${c}">${t}</span>`;
+const hd=(t,r='')=>`<div class="hd"><h2>${t}</h2>${r}</div>`;
+const score=(cells,cls='s4')=>`<div class="score ${cls}">${cells.map(([v,l,c])=>`<div><b class="${c||''}">${v}</b><span>${l}</span></div>`).join('')}</div>`;
+function punch(used,total,big){
+ const n=Math.max(total,used);let h='';
+ for(let i=0;i<n;i++)h+=`<i class="${i<used?(i>=total?'x':'u'):''}">${big?i+1:''}</i>`;
+ return `<div class="${big?'punch':'pmini'}" role="img" aria-label="Използвани ${used} от ${total} тренировки">${h}</div>`;
 }
+const dh=(t,s='')=>`<div class="dh"><div class="dt"><h2>${t}</h2>${s?`<small>${s}</small>`:''}</div><button class="ib" data-act="close" aria-label="Затвори" autofocus>${I('x')}</button></div>`;
+function demoSVG(k){k=+k||1;const sh=34*k,wa=24*k,hi=30*k,a=7*k;return `<svg viewBox="0 0 120 160" role="img" aria-label="Примерна снимка"><rect width="120" height="160" fill="#1b1a1f"/><circle cx="60" cy="30" r="12" fill="#3a3742"/><path d="M${60-sh/2} 48Q60 44 ${60+sh/2} 48L${60+wa/2} 92L${60+hi/2} 104L${60+hi/2-4} 150H64L60 112L56 150H${60-hi/2+4}L${60-hi/2} 104L${60-wa/2} 92Z" fill="#3a3742"/><path d="M${60-sh/2+2} 52L${60-sh/2-7} 98M${60+sh/2-2} 52L${60+sh/2+7} 98" stroke="#3a3742" stroke-width="${a}" stroke-linecap="round"/></svg>`}
+const photo=(p,cid,del=true)=>`<figure class="pho"><div class="pic">${p.src.startsWith('demo:')?demoSVG(p.src.slice(5)):`<img src="${esc(p.src)}" alt="${esc(p.label)}">`}</div><figcaption>${esc(p.label)} · ${fD(p.date)}</figcaption>${del?`<button class="ib" data-act="delPhoto" data-id="${cid}" data-x="${p.id}" aria-label="Изтрий снимката">${I('x',16)}</button>`:''}</figure>`;
+function tlRow(a,next){
+ const c=byId(a.cid),end=fromMin(toMin(a.time)+a.dur);
+ const sub=a.kind+(a.status==='done'?' · проведен':a.status==='cancel'?' · отменен':next?' · следващ':'');
+ return `<div class="tl ${a.status}${next?' next':''}${a.kind==='Масаж'?' mas':''}"><button class="tl-b" data-act="appt" data-id="${a.id}"><span class="tl-t"><b>${a.time}</b><small>до ${end}</small></span><span class="tl-c"><b>${esc(name(c))}</b><small>${sub}</small></span></button>${a.status==='planned'&&a.kind==='Тренировка'?`<button class="btn sm${next?' pri':''}" data-act="logAppt" data-id="${a.id}">${I('play',15)}Започни</button>`:a.status==='done'?`<span class="tl-ok" aria-hidden="true">${I('check',18)}</span>`:''}</div>`;
+}
+const apRow=tlRow;
 function alerts(){
  const out=[];
  for(const c of S.clients){const st=stat(c),t=[];let lv='warn',act='renew',btn='Поднови';
@@ -594,7 +642,7 @@ function alerts(){
   else if(st.daysLeft<0){t.push('абонаментът е изтекъл');lv='bad'}
   else if(st.left<=2)t.push(`${st.left===1?'остава':'остават'} ${pl(st.left,'тренировка','тренировки')}`);
   else if(st.daysLeft<=5)t.push(`изтича след ${pl(st.daysLeft,'ден','дни')}`);
-  if(t.length){t[0]=t[0][0].toUpperCase()+t[0].slice(1);out.push([lv,c,t.join(' · '),act,btn])}
+  if(t.length){t[0]=cap(t[0]);out.push([lv,c,t.join(' · '),act,btn])}
  }
  return out.sort((a,b)=>(a[0]==='bad'?0:1)-(b[0]==='bad'?0:1));
 }
@@ -603,15 +651,15 @@ function alerts(){
 const CH={};
 function drawCharts(){document.querySelectorAll('svg[data-c]').forEach(svg=>{const o=CH[svg.dataset.c];if(o)svg.innerHTML=lineSVG(svg.clientWidth||320,+svg.getAttribute('height'),o.pts,o.unit)})}
 function lineSVG(W,H,pts,unit){
- if(pts.length<2)return `<text x="8" y="${H/2}" fill="var(--dim)" font-size="14">Нужни са поне две стойности</text>`;
- const pl=6,pr=6,pt=26,pb=24,xs=pts.map(p=>pd(p.d).getTime()),ys=pts.map(p=>p.v);
+ if(pts.length<2)return `<text x="0" y="${H/2}" fill="var(--dim)" font-size="15">Нужни са поне две стойности</text>`;
+ const pl=2,pr=2,pt=30,pb=26,xs=pts.map(p=>pd(p.d).getTime()),ys=pts.map(p=>p.v);
  const x0=Math.min(...xs),x1=Math.max(...xs);let y0=Math.min(...ys),y1=Math.max(...ys);const py=(y1-y0)*.18||1;y0-=py;y1+=py;
  const X=t=>pl+(t-x0)/(x1-x0||1)*(W-pl-pr),Y=v=>pt+(1-(v-y0)/(y1-y0))*(H-pt-pb);
  const d=pts.map((p,i)=>`${i?'L':'M'}${X(xs[i]).toFixed(1)},${Y(p.v).toFixed(1)}`).join('');
- const f=pts[0],l=pts[pts.length-1];
- return `<path d="${d}L${X(x1)},${H-pb}L${X(x0)},${H-pb}Z" fill="var(--acc)" opacity=".13"/><path d="${d}" fill="none" stroke="var(--acc)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>${pts.length<40?pts.map((p,i)=>`<circle cx="${X(xs[i]).toFixed(1)}" cy="${Y(p.v).toFixed(1)}" r="3" fill="var(--bg)" stroke="var(--acc)" stroke-width="2"/>`).join(''):''}
- <text x="${pl}" y="${H-5}" font-size="13" fill="var(--dim)">${fD(f.d)}</text><text x="${W-pr}" y="${H-5}" font-size="13" fill="var(--dim)" text-anchor="end">${fD(l.d)}</text>
- <text x="${X(xs[0])}" y="${Y(f.v)-10}" font-size="13" fill="var(--mute)">${num(f.v)}</text><text x="${W-pr}" y="${Math.max(16,Y(l.v)-10)}" font-size="14" font-weight="600" fill="var(--ink)" text-anchor="end">${num(l.v)} ${unit}</text>`;
+ const f=pts[0],l=pts[pts.length-1],grid=[0,1,2,3].map(k=>{const y=pt+k*(H-pt-pb)/3;return `<line x1="0" x2="${W}" y1="${y}" y2="${y}" stroke="var(--rule)" stroke-width="1"/>`}).join('');
+ return `${grid}<path d="${d}" fill="none" stroke="var(--v)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>${pts.length<40?pts.map((p,i)=>`<rect x="${(X(xs[i])-3).toFixed(1)}" y="${(Y(p.v)-3).toFixed(1)}" width="6" height="6" fill="var(--bg)" stroke="var(--v)" stroke-width="2"/>`).join(''):''}
+ <text x="0" y="${H-6}" font-size="13" fill="var(--dim)">${fD(f.d)}</text><text x="${W}" y="${H-6}" font-size="13" fill="var(--dim)" text-anchor="end">${fD(l.d)}</text>
+ <text x="${Math.max(0,X(xs[0]))}" y="${Y(f.v)-12}" font-size="14" fill="var(--mute)">${num(f.v)}</text><text x="${W-pr}" y="${Math.max(20,Y(l.v)-12)}" font-size="22" font-weight="700" fill="var(--ink)" text-anchor="end" font-family="Sofia Sans Extra Condensed,sans-serif">${num(l.v)} ${unit}</text>`;
 }
 
 /* ---------- views ---------- */
@@ -620,17 +668,19 @@ const wide=matchMedia('(min-width:1100px)');
 
 function vToday(){
  const ap=S.appts.filter(a=>a.date===TODAY).sort(byTime),act=ap.filter(a=>a.status!=='cancel');
- const sum=f=>S.payments.filter(f).reduce((a,p)=>a+p.amount,0),m=TODAY.slice(0,7);
- const debt=S.clients.reduce((a,c)=>a+stat(c).debt,0),al=alerts(),h=new Date().getHours();
- const wkN=S.workouts.filter(w=>diffD(w.date,TODAY)<7&&w.date<=TODAY).length,nowT=fromMin(new Date().getHours()*60+new Date().getMinutes()),nx=ap.find(a=>a.status==='planned'&&toMin(a.time)+a.dur>toMin(nowT))||ap.find(a=>a.status==='planned');
- return `<div class="mbrand brand"><svg width="30" height="38" viewBox="0 0 32 40" aria-hidden="true"><path d="M13 1h6l-1 6h-4z" fill="#9a68ff"/><path fill="#9a68ff" fill-rule="evenodd" d="M16 7C8 7 4 13 4 21v10l6 7h4V24H8v-5h16v5h-6v14h4l6-7V21c0-8-4-14-12-14z"/></svg><b>L.TIMOV</b></div><header class="vh"><div><p class="sub">${fDL(TODAY)}</p><h1>${h<11?'Добро утро':h<18?'Добър ден':'Добър вечер'}</h1></div><button class="btn pri" data-act="logPick">${I('dumb')}Запиши тренировка</button></header>
- <section class="kpis">${kpi('Днес',pl(act.length,'час','часа'),`${ap.filter(a=>a.status==='done').length} проведени`,'hi')}${kpi('Приход днес',money(sum(p=>p.date===TODAY)))}${kpi('Приход за '+MF[+m.slice(5)-1],money(sum(p=>p.date.slice(0,7)===m)))}${kpi('Неплатени',money(debt),`${S.clients.filter(c=>stat(c).debt>0).length} клиента`,debt?'bad':'')}</section>
- ${S.drafts.length?`<section class="card" style="margin-bottom:14px;border-color:#3c2b66"><div class="ch"><h2>${I('spark')}Чака одобрение</h2>${chip('Claude · MCP','acc')}</div><ul class="list">${S.drafts.map(d=>{const c=byId(d.cid);return `<li><button class="li" data-act="draft" data-id="${d.id}"><span class="av">${esc(ini(c))}</span><span class="grow"><b>${esc(d.prog.name)}</b><small>${esc(name(c))} · ${pl(d.prog.days.length,'ден','дни')} · ${fD(d.at)}</small></span>${I('right')}</button></li>`}).join('')}</ul></section>`:''}
- <div class="cols">
-  <section class="card"><div class="ch"><h2>График днес</h2><a class="btn ghost sm" href="#calendar">Седмицата</a></div>${ap.length?`<div class="agenda">${ap.map(a=>apRow(a,a===nx)).join('')}</div>`:empty('Няма часове днес.')}</section>
-  <section class="card"><div class="ch"><h2>Внимание</h2>${chip(al.length,al.length?'warn':'')}</div>${al.length?`<ul class="list">${al.map(([lv,c,t,a,b])=>`<li class="li"><span class="av">${esc(ini(c))}</span><a class="grow" href="#c-${c.id}" style="color:inherit"><b>${esc(name(c))}</b><small style="color:var(--${lv})">${t}</small></a><button class="btn sm" data-act="${a}" data-id="${c.id}">${b}</button></li>`).join('')}</ul>`:empty('Всичко е наред.')}</section>
+ const sum=f=>S.payments.filter(f).reduce((a,p)=>a+p.amount,0),m=TODAY.slice(0,7),d=pd(TODAY);
+ const debt=S.clients.reduce((a,c)=>a+stat(c).debt,0),debtN=S.clients.filter(c=>stat(c).debt>0).length,al=alerts();
+ const nowM=new Date().getHours()*60+new Date().getMinutes(),nx=ap.find(a=>a.status==='planned'&&toMin(a.time)+a.dur>nowM)||ap.find(a=>a.status==='planned');
+ const lead=nx?`Следващ час: <b>${esc(name(byId(nx.cid)))}</b> в ${nx.time}.`:act.length?`Всички ${pl(act.length,'час','часа')} за днес са минали.`:'Днес няма записани часове.';
+ return `<div class="mbrand brand">${HELM}<b>L.TIMOV</b></div>
+ <header class="top"><div><h1>${cap(WDF[d.getDay()])}, ${d.getDate()} ${MF[d.getMonth()]}</h1><p class="lead">${lead}</p></div><button class="btn pri" data-act="logPick">${I('dumb')}Запиши тренировка</button></header>
+ ${score([[act.length,act.length===1?'час днес':'часа днес'],[money(sum(p=>p.date===TODAY)),'приход днес'],[money(sum(p=>p.date.slice(0,7)===m)),'приход за '+MF[d.getMonth()]],[money(debt),`неплатени · ${pl(debtN,'клиент','клиента')}`,debt?'bad':'']])}
+ ${S.drafts.length?`<section class="sec">${hd('Чака одобрение',chip('Claude · MCP','acc'))}<ul class="ledger">${S.drafts.map(dr=>{const c=byId(dr.cid);return `<li><button class="lr" data-act="draft" data-id="${dr.id}"><span class="lr-m"><b>${esc(dr.prog.name)}</b><small>${esc(name(c))} · ${pl(dr.prog.days.length,'ден','дни')} · предложена ${fD(dr.at)}</small></span><span class="btn sm">Прегледай</span></button></li>`}).join('')}</ul></section>`:''}
+ <div class="grid2">
+  <section class="sec">${hd('График днес','<a class="btn ghost sm" href="#calendar">Седмицата</a>')}${ap.length?ap.map(a=>tlRow(a,a===nx)).join(''):empty('Няма часове днес.')}</section>
+  <section class="sec">${hd('Внимание',`<span class="dim">${al.length||''}</span>`)}${al.length?`<ul class="ledger">${al.map(([lv,c,t,a,b])=>`<li class="lr"><a class="lr-m" href="#c-${c.id}"><b>${esc(name(c))}</b><span class="st ${lv}">${t}</span></a><button class="btn sm" data-act="${a}" data-id="${c.id}">${b}</button></li>`).join('')}</ul>`:empty('Всичко е наред.')}</section>
  </div>
- <section class="card" style="margin-top:14px"><div class="ch"><h2>${I('plug')}Claude през MCP</h2>${chip(S.mcp.on?'Свързан':'Изключен',S.mcp.on?'ok':'')}</div><p class="mute" style="margin-bottom:12px">Питаш Claude за всеки клиент и искаш програми с обикновен текст. Claude чете данните оттук, а програмите идват като чернови — записват се само след твоето одобрение. ${wkN} тренировки тази седмица са достъпни за анализ.</p><button class="btn" data-act="mcp">Как работи и настройки</button></section>
+ <section class="sec">${hd('Claude през MCP',stt(S.mcp.on?'свързан':'изключен',S.mcp.on?'ok':'n'))}<p class="mute" style="max-width:62ch;margin:14px 0 16px">Питаш Claude за всеки клиент и искаш програми с обикновен текст. Claude чете данните оттук, а програмите идват като чернови и се записват само след твоето одобрение.</p><button class="btn" data-act="mcp">${I('plug',18)}Как работи</button></section>
  <p class="fine">Примерни данни за концепцията. Промените се пазят само в този браузър. <button data-act="reset">Върни примерните данни</button></p>`;
 }
 
@@ -638,14 +688,16 @@ function clientList(sel){
  const q=cq.trim().toLowerCase();
  const L=S.clients.filter(c=>(name(c)+' '+c.phone).toLowerCase().includes(q)).filter(c=>{const st=stat(c);return cf==='debt'?st.debt>0:cf==='exp'?st.state[0]!=='Активен':true}).sort((a,b)=>a.first.localeCompare(b.first,'bg'));
  if(!L.length)return empty('Няма клиенти по този филтър.');
- return `<ul class="list">${L.map(c=>{const st=stat(c);return `<li><a class="li" href="#c-${c.id}" ${c.id===sel?'aria-current="page"':''}><span class="av">${esc(ini(c))}</span><span class="grow"><b>${esc(name(c))}</b><small>${esc(st.s.name)} · ${st.used}/${st.s.total}</small><span class="bar"><i style="width:${Math.min(100,st.used/st.s.total*100)}%"></i></span>${st.pay[0]!=='Платен'||st.state[0]!=='Активен'?`<span class="row" style="gap:6px">${st.pay[0]!=='Платен'?chip(st.pay[0],st.pay[1]):''}${st.state[0]!=='Активен'?chip(st.state[0],st.state[1]):''}</span>`:''}</span><span class="left"><b>${Math.max(0,st.left)}</b><small>остават</small></span></a></li>`}).join('')}</ul>`;
+ return `<ul class="ledger">${L.map(c=>{const st=stat(c),fl=(st.pay[0]!=='Платен'?stt(st.pay[0],st.pay[1]):'')+(st.state[0]!=='Активен'?stt(st.state[0],st.state[1]):'');
+  return `<li><a class="lr" href="#c-${c.id}" ${c.id===sel?'aria-current="page"':''}><span class="lr-m"><b>${esc(name(c))}</b><small>${esc(st.s.name)} · ${st.used} от ${st.s.total}</small>${punch(st.used,st.s.total)}${fl?`<span class="sts" style="margin-top:8px">${fl}</span>`:''}</span><span class="lr-n"><b>${Math.max(0,st.left)}</b><small>остават</small></span></a></li>`}).join('')}</ul>`;
 }
 function listCol(sel){
- return `<div class="stack"><div class="search">${I('search',18)}<input id="cq" type="search" placeholder="Търси по име или телефон" value="${esc(cq)}" aria-label="Търсене на клиент"></div><div class="chips">${[['all','Всички'],['debt','Дължат'],['exp','Изтичащи']].map(([k,t])=>`<button class="chip ${cf===k?'on':''}" data-act="cf" data-x="${k}">${t}</button>`).join('')}</div><div id="clist">${clientList(sel)}</div></div>`;
+ return `<div class="search">${I('search',18)}<input id="cq" type="search" placeholder="Търси по име или телефон" value="${esc(cq)}" aria-label="Търсене на клиент"></div><div class="chips" style="margin:12px 0 6px">${[['all','Всички'],['debt','Дължат'],['exp','Изтичащи']].map(([k,t])=>`<button class="chip ${cf===k?'on':''}" data-act="cf" data-x="${k}">${t}</button>`).join('')}</div><div id="clist">${clientList(sel)}</div>`;
 }
 function vClients(){
- return `<header class="vh"><div><p class="sub">${pl(S.clients.length,'клиент','клиента')}</p><h1>Клиенти</h1></div><button class="btn pri" data-act="newClient">${I('plus')}Нов клиент</button></header>
- ${wide.matches?`<div class="split"><div class="list-col" style="display:block">${listCol()}</div><div class="card">${empty('Избери клиент от списъка.')}</div></div>`:`<div class="card">${listCol()}</div>`}`;
+ const debtN=S.clients.filter(c=>stat(c).debt>0).length;
+ const head=`<header class="top"><div><h1>Клиенти</h1><p class="lead">${pl(S.clients.length,'клиент','клиента')}${debtN?` · <b>${debtN}</b> с неплатен абонамент`:''}</p></div><button class="btn pri" data-act="newClient">${I('plus')}Нов клиент</button></header>`;
+ return wide.matches?`<div class="split"><div class="list-col">${listCol()}</div><div class="prof">${head}<p class="mute">Избери клиент от списъка вляво.</p></div></div>`:head+listCol();
 }
 
 const TABS=[['overview','Преглед'],['card','Картон'],['program','Програма'],['history','История'],['progress','Прогрес'],['money','Плащания']];
@@ -653,58 +705,64 @@ function vClient(id,tab){
  const c=byId(id);if(!c)return empty('Няма такъв клиент.');
  const st=stat(c),hasDraft=S.drafts.some(d=>d.cid===id);
  const body={overview:tOverview,card:tCard,program:tProgram,history:tHistory,progress:tProgress,money:tMoney}[tab]||tOverview;
- return `<div class="split"><div class="list-col card">${listCol(id)}</div><div class="prof">
- <a class="btn ghost sm back" href="#clients" style="margin:-6px 0 8px -10px">${I('left',18)}Клиенти</a>
- <header class="ph-head"><span class="av lg">${esc(ini(c))}</span><div><h1>${esc(name(c))}</h1><div class="row" style="margin-top:8px">${chip(esc(c.card.goal),'acc')}${chip(st.state[0],st.state[1])}${chip(st.pay[0],st.pay[1])}</div></div>
- <div class="row acts"><a class="btn sm" href="tel:${esc(c.phone.replace(/\s/g,''))}">${I('phone',17)}${esc(c.phone)}</a><button class="btn sm pri" data-act="log" data-id="${id}">${I('play',16)}Тренировка</button></div></header>
+ return `<div class="split"><div class="list-col">${listCol(id)}</div><div class="prof">
+ <a class="btn ghost sm back" href="#clients">${I('left',18)}Клиенти</a>
+ <header class="ph"><div><h1>${esc(name(c))}</h1><p class="meta">${esc(c.card.goal)}${c.card.exp?' · '+esc(c.card.exp):''}</p><div class="sts" style="margin-top:14px">${stt(st.state[0],st.state[1])}${stt(st.pay[0],st.pay[1])}</div></div>
+ <div class="row"><a class="btn" href="tel:${esc(c.phone.replace(/\s/g,''))}">${I('phone',17)}${esc(c.phone)}</a><button class="btn pri" data-act="log" data-id="${id}">${I('play',16)}Тренировка</button></div></header>
  <nav class="tabs" aria-label="Раздели на профила">${TABS.map(([k,t])=>`<a href="#c-${id}-${k}" ${k===tab?'aria-current="page"':''}>${t}${k==='program'&&hasDraft?'<span class="dot" aria-label="има чернова"></span>':''}</a>`).join('')}</nav>
  ${body(c,st)}</div></div>`;
 }
-function subCard(c,st){
- return `<section class="card"><div class="ch"><h2>Абонамент</h2>${chip(st.pay[0],st.pay[1])}</div>
- <div class="subcard"><div class="ringw">${ring(st.used,st.s.total)}<div><b>${Math.max(0,st.left)}</b><small>остават</small></div></div>
- <dl class="dl" style="flex:1"><div><dt>Вид</dt><dd>${esc(st.s.name)}</dd></div><div><dt>Използвани</dt><dd>${st.used} от ${st.s.total}${st.left<0?` (+${-st.left} над пакета)`:''}</dd></div><div><dt>Цена</dt><dd>${money(st.s.price)}${st.debt?` · дължи <span style="color:var(--bad)">${money(st.debt)}</span>`:''}</dd></div><div><dt>Период</dt><dd>${fD(st.s.start)} – ${fD(st.s.end)}</dd></div><div><dt>Статус</dt><dd style="color:var(--${st.state[1]})">${st.state[0]}${st.daysLeft>=0?` · ${pl(st.daysLeft,'ден','дни')}`:''}</dd></div></dl></div>
- <div class="row" style="margin-top:14px"><button class="btn sm" data-act="pay" data-id="${c.id}">${I('wallet',17)}Плащане</button><button class="btn sm" data-act="renew" data-id="${c.id}">${I('repeat',17)}Подновяване</button></div></section>`;
+function subBlock(c,st){
+ return `<section>${hd('Абонамент',`<span class="mute">${esc(st.s.name)}</span>`)}
+ ${score([[Math.max(0,st.left),`остават от ${st.s.total}`,'v'],[money(st.paid),`платено от ${money(st.s.price)}`],[money(st.debt),'дължи',st.debt?'bad':''],[fD(st.s.end),st.daysLeft>=0?`край · след ${pl(st.daysLeft,'ден','дни')}`:'изтекъл',st.daysLeft<0?'bad':'']],'s4 flat')}
+ ${punch(st.used,st.s.total,true)}
+ <p class="hint">${st.used} използвани от ${fD(st.s.start)}${st.left<0?` · ${-st.left} над пакета`:''}. Всяка записана тренировка запълва едно квадратче.</p>
+ <div class="row" style="margin-top:16px"><button class="btn sm" data-act="pay" data-id="${c.id}">${I('wallet',17)}Плащане</button><button class="btn sm" data-act="renew" data-id="${c.id}">${I('repeat',17)}Подновяване</button></div></section>`;
 }
 function tOverview(c,st){
  const i=nextIdx(c),day=i>=0?c.program.days[i]:null,ms=msOf(c.id),w0=ms[0],w1=ms[ms.length-1];
  const nextAp=S.appts.filter(a=>a.cid===c.id&&a.status==='planned'&&a.date>=TODAY).sort(byDT)[0],lastW=wOf(c.id)[0];
  const w4=S.workouts.filter(w=>w.cid===c.id&&diffD(w.date,TODAY)<28).length;
  CH.ov={pts:ms.map(m=>({d:m.date,v:m.w})),unit:'кг'};
- return `<div class="cols">${subCard(c,st)}
- ${day?`<section class="card"><div class="ch"><h2>Следваща тренировка</h2>${chip(esc(day.name),'acc')}</div><div class="nx">${day.ex.map(e=>{const s=suggest(c,e),u=parseReps(e.reps).unit;return `<div><span>${esc(e.n)}<small>${esc(s.why)}</small></span><b>${u==='повт.'?(s.kg?`${num(s.kg)} кг × ${s.r}`:`${s.r} повт.`):`${s.r} ${u}`}</b></div>`}).join('')}</div><button class="btn pri wide" style="margin-top:14px" data-act="logDay" data-id="${c.id}" data-x="${day.id}">${I('play',17)}Започни по предложението</button></section>`:`<section class="card"><h2>Няма програма</h2><p class="mute" style="margin:8px 0 14px">Без програма предложенията за следваща тренировка не работят.</p><a class="btn" href="#c-${c.id}-program">Създай програма</a></section>`}
- ${c.card.limits?`<div class="warnbox">${I('alert',18)}<span><b>Ограничения:</b> ${esc(c.card.limits)}</span></div>`:''}
- <section class="card"><div class="ch"><h2>Прогрес</h2><a class="btn ghost sm" href="#c-${c.id}-progress">Подробно</a></div>
- <dl class="dl"><div><dt>Тегло</dt><dd>${w1?`${num(w1.w)} кг (${sign(w1.w-w0.w)})`:'—'}</dd></div><div><dt>Мазнини</dt><dd>${w1?.fat?`${num(w1.fat)}% (${sign(w1.fat-w0.fat)})`:'—'}</dd></div><div><dt>За 4 седмици</dt><dd>${pl(w4,'тренировка','тренировки')}</dd></div></dl>
- <svg class="chart" data-c="ov" height="130" style="margin-top:12px"></svg></section>
- <section class="card"><h2 style="margin-bottom:12px">Накратко</h2><dl class="dl"><div><dt>Следващ час</dt><dd>${nextAp?`${fD(nextAp.date)}, ${nextAp.time}`:'—'}</dd></div><div><dt>Последна тренировка</dt><dd>${lastW?`${fD(lastW.date)} · ${esc(lastW.day)}`:'—'}</dd></div><div><dt>Клиент от</dt><dd>${fD(c.subs[0].start)}</dd></div></dl></section></div>`;
+ return `${subBlock(c,st)}
+ ${c.card.limits?`<div class="note sec" style="margin-top:34px">${I('alert',18)}<span><b>Ограничения.</b> ${esc(c.card.limits)}</span></div>`:''}
+ <div class="cols sec">
+ <section>${day?`${hd('Следваща тренировка',`<span class="mute">${esc(day.name)}</span>`)}<ul class="nx">${day.ex.map(e=>{const s=suggest(c,e),u=parseReps(e.reps).unit;return `<li><span>${esc(e.n)}<small>${esc(s.why)}</small></span><b>${u==='повт.'?(s.kg?`${num(s.kg)} кг × ${s.r}`:`${s.r} повт.`):`${s.r} ${u}`}</b></li>`}).join('')}</ul><button class="btn pri wide" style="margin-top:18px" data-act="logDay" data-id="${c.id}" data-x="${day.id}">${I('play',17)}Започни по предложението</button>`
+  :`${hd('Няма програма')}<p class="mute" style="margin:14px 0 16px">Без програма предложенията за следваща тренировка не работят.</p><a class="btn" href="#c-${c.id}-program">Създай програма</a>`}</section>
+ <section>${hd('Прогрес',`<a class="btn ghost sm" href="#c-${c.id}-progress">Подробно</a>`)}
+ ${score([[w1?num(w1.w):'—',w1?`кг · ${sign(w1.w-w0.w)} от началото`:'тегло'],[w1?.fat?num(w1.fat)+'%':'—',w1?.fat?`мазнини · ${sign(w1.fat-w0.fat)}`:'мазнини'],[w4,'тренировки за 4 седмици']],'s3 sm flat')}
+ <svg class="chart" data-c="ov" height="140" style="margin-top:6px" role="img" aria-label="Тегло във времето"></svg>
+ <dl class="dl" style="margin-top:20px"><div><dt>Следващ час</dt><dd>${nextAp?`${fD(nextAp.date)}, ${nextAp.time}`:'—'}</dd></div><div><dt>Последна тренировка</dt><dd>${lastW?`${fD(lastW.date)} · ${esc(lastW.day)}`:'—'}</dd></div><div><dt>Клиент от</dt><dd>${fD(c.subs[0].start)}</dd></div></dl></section>
+ </div>`;
 }
 function tCard(c){
- const k=c.card,m=msOf(c.id)[0];
- return `<div class="cols"><section class="card"><div class="ch"><h2>Клиентски картон</h2><button class="btn sm" data-act="editClient" data-id="${c.id}">${I('edit',17)}Редактирай</button></div>
- <dl class="dl"><div><dt>Възраст</dt><dd>${k&&c.age?c.age+' г.':'—'}</dd></div><div><dt>Пол</dt><dd>${c.sex==='ж'?'Жена':c.sex==='м'?'Мъж':'—'}</dd></div><div><dt>Ръст</dt><dd>${k.height?k.height+' см':'—'}</dd></div><div><dt>Начално тегло</dt><dd>${k.weight?num(k.weight)+' кг':'—'}</dd></div><div><dt>Основна цел</dt><dd>${esc(k.goal)||'—'}</dd></div><div><dt>Тренировъчен опит</dt><dd>${esc(k.exp)||'—'}</dd></div><div><dt>Телефон</dt><dd>${esc(c.phone)||'—'}</dd></div><div><dt>Имейл</dt><dd>${esc(c.email)||'—'}</dd></div></dl></section>
- <section class="card"><h2 style="margin-bottom:12px">Ограничения, травми и бележки</h2>${k.limits?`<div class="warnbox">${I('alert',18)}<span>${esc(k.limits)}</span></div>`:'<p class="mute">Няма ограничения.</p>'}${risks(k.limits).length?`<p class="hint" style="margin-top:10px">Приложението сменя рисковите упражнения в готовите програми: ${risks(k.limits).map(r=>RN[r]).join(', ')}.</p>`:''}<h3 style="margin:16px 0 6px">Бележки от треньора</h3><p style="white-space:pre-wrap">${esc(k.notes)||'<span class="mute">—</span>'}</p></section>
- <section class="card"><div class="ch"><h2>Начални измервания</h2>${m?chip(fD(m.date)):''}</div>${m?`<dl class="dl">${[['Тегло',m.w,'кг'],['Мазнини',m.fat,'%'],['Мускулна маса',m.muscle,'кг'],['Гърди',m.chest,'см'],['Талия',m.waist,'см'],['Ханш',m.hips,'см'],['Бедро',m.thigh,'см'],['Ръка',m.arm,'см']].map(([l,v,u])=>`<div><dt>${l}</dt><dd>${v!=null?num(v)+' '+u:'—'}</dd></div>`).join('')}</dl>`:empty('Няма измервания.')}</section>
- <section class="card"><div class="ch"><h2>Снимки за прогреса</h2><label class="btn sm">${I('camera',17)}Добави<input type="file" accept="image/*" multiple hidden data-photo="${c.id}"></label></div>${k.photos.length?`<div class="photos">${k.photos.map(p=>photo(p,c.id)).join('')}</div>`:empty('Добави начални снимки отпред, отстрани и отзад.')}</section></div>`;
+ const k=c.card,m=msOf(c.id)[0],rs=risks(k.limits);
+ return `<div class="cols">
+ <section>${hd('Клиентски картон',`<button class="btn ghost sm" data-act="editClient" data-id="${c.id}">${I('edit',17)}Редактирай</button>`)}
+ <dl class="dl" style="margin-top:14px"><div><dt>Възраст</dt><dd>${c.age?c.age+' г.':'—'}</dd></div><div><dt>Пол</dt><dd>${c.sex==='ж'?'Жена':c.sex==='м'?'Мъж':'—'}</dd></div><div><dt>Ръст</dt><dd>${k.height?k.height+' см':'—'}</dd></div><div><dt>Начално тегло</dt><dd>${k.weight?num(k.weight)+' кг':'—'}</dd></div><div><dt>Основна цел</dt><dd>${esc(k.goal)||'—'}</dd></div><div><dt>Тренировъчен опит</dt><dd>${esc(k.exp)||'—'}</dd></div><div><dt>Телефон</dt><dd>${esc(c.phone)||'—'}</dd></div><div><dt>Имейл</dt><dd>${esc(c.email)||'—'}</dd></div></dl></section>
+ <section>${hd('Ограничения и бележки')}<div style="margin-top:16px;display:grid;gap:16px">${k.limits?`<div class="note">${I('alert',18)}<span>${esc(k.limits)}</span></div>`:'<p class="mute">Няма ограничения.</p>'}${rs.length?`<p class="hint">При готова програма приложението сменя рисковите упражнения: ${rs.map(r=>RN[r]).join(', ')}.</p>`:''}<div><p class="dim" style="font-size:13px;margin-bottom:4px">Бележки от треньора</p><p style="white-space:pre-wrap">${esc(k.notes)||'—'}</p></div></div></section>
+ <section>${hd('Начални измервания',m?`<span class="mute">${fD(m.date)}</span>`:'')}${m?`<dl class="dl" style="margin-top:14px">${[['Тегло',m.w,'кг'],['Мазнини',m.fat,'%'],['Мускулна маса',m.muscle,'кг'],['Гърди',m.chest,'см'],['Талия',m.waist,'см'],['Ханш',m.hips,'см'],['Бедро',m.thigh,'см'],['Ръка',m.arm,'см']].map(([l,v,u])=>`<div><dt>${l}</dt><dd>${v!=null?num(v)+' '+u:'—'}</dd></div>`).join('')}</dl>`:empty('Няма измервания.')}</section>
+ <section>${hd('Снимки',`<label class="btn ghost sm">${I('camera',17)}Добави<input type="file" accept="image/*" multiple hidden data-photo="${c.id}"></label>`)}${k.photos.length?`<div class="photos" style="margin-top:16px">${k.photos.map(p=>photo(p,c.id)).join('')}</div>`:empty('Добави начални снимки отпред, отстрани и отзад.')}</section>
+ </div>`;
 }
 function progView(c,p,draft){
- return p.days.map(d=>`<article class="card"><div class="ch"><h3>${esc(d.name)}</h3>${d.wd!=null?chip(WDF[d.wd],'acc'):''}</div><table class="ex"><tbody>${d.ex.map(e=>`<tr><td>${esc(e.n)}<small>${esc(e.g)}${e.note?' · '+esc(e.note):''}</small></td><td>${e.sets}×${esc(e.reps)}</td><td>${e.kg?num(e.kg)+' кг':'—'}</td></tr>`).join('')}</tbody></table>${draft?'':`<button class="btn sm" style="margin-top:12px" data-act="logDay" data-id="${c.id}" data-x="${d.id}">${I('play',15)}Започни този ден</button>`}</article>`).join('');
+ return p.days.map(d=>`<section>${hd(esc(d.name),d.wd!=null?`<span class="mute">${WDF[d.wd]}</span>`:'')}<table class="ex"><tbody>${d.ex.map(e=>`<tr><td>${esc(e.n)}<small>${esc(e.g)}${e.note?' · '+esc(e.note):''}</small></td><td>${e.sets}×${esc(e.reps)}</td><td class="m">${e.kg?num(e.kg)+' кг':'—'}</td></tr>`).join('')}</tbody></table>${draft?'':`<button class="btn sm" style="margin-top:14px" data-act="logDay" data-id="${c.id}" data-x="${d.id}">${I('play',15)}Започни този ден</button>`}</section>`).join('');
 }
 function tProgram(c){
  const p=c.program,dr=S.drafts.filter(d=>d.cid===c.id);
- const drafts=dr.map(d=>`<div class="aibox">${I('spark',18)}<span style="flex:1"><b>Claude предложи „${esc(d.prog.name)}“.</b> Нищо не е записано, докато не одобриш.</span><button class="btn sm pri" data-act="draft" data-id="${d.id}">Прегледай</button></div>`).join('');
- if(!p)return `<div class="stack">${drafts}<section class="card"><h2>Няма програма</h2><p class="mute" style="margin:8px 0 16px">Започни от готова програма, от нулата, или поискай от Claude през MCP.</p><div class="row"><button class="btn pri" data-act="tplPick" data-id="${c.id}">Готова програма</button><button class="btn" data-act="newProg" data-id="${c.id}">От нулата</button></div></section></div>`;
- return `<div class="stack">${drafts}<header class="row" style="justify-content:space-between"><div><h2>${esc(p.name)}</h2><p class="mute" style="margin-top:4px">${pl(p.days.length,'ден','дни')}${p.repeat?' · повтаря се всяка седмица':''}</p></div><div class="row"><button class="btn sm" data-act="editProg" data-id="${c.id}">${I('edit',17)}Редактирай</button><button class="btn sm" data-act="tplPick" data-id="${c.id}">Готова програма</button><button class="btn sm ghost" data-act="saveTpl" data-id="${c.id}">Запази като готова</button></div></header>
- <div class="cols">${progView(c,p)}</div></div>`;
+ const drafts=dr.map(d=>`<div class="note v" style="margin-bottom:28px;align-items:center">${I('spark',18)}<span style="flex:1"><b>Claude предложи „${esc(d.prog.name)}“.</b> Нищо не е записано, докато не одобриш.</span><button class="btn sm pri" data-act="draft" data-id="${d.id}">Прегледай</button></div>`).join('');
+ if(!p)return `${drafts}${hd('Няма програма')}<p class="mute" style="margin:14px 0 18px">Започни от готова програма, от нулата или поискай от Claude през MCP.</p><div class="row"><button class="btn pri" data-act="tplPick" data-id="${c.id}">Готова програма</button><button class="btn" data-act="newProg" data-id="${c.id}">От нулата</button></div>`;
+ return `${drafts}<header class="top" style="margin-bottom:26px"><div><h2 style="font-size:clamp(32px,4vw,42px)">${esc(p.name)}</h2><p class="mute" style="margin-top:8px">${pl(p.days.length,'ден','дни')} в седмицата${p.repeat?' · повтаря се всяка седмица':''}</p></div><div class="row"><button class="btn sm" data-act="editProg" data-id="${c.id}">${I('edit',17)}Редактирай</button><button class="btn sm" data-act="tplPick" data-id="${c.id}">Готова програма</button><button class="btn sm ghost" data-act="saveTpl" data-id="${c.id}">Запази като готова</button></div></header>
+ <div class="cols">${progView(c,p)}</div>`;
 }
 function tHistory(c){
  const ws=wOf(c.id);let lastM='';
- return `<div class="stack"><header class="row" style="justify-content:space-between"><p class="mute">${pl(ws.length,'тренировка','тренировки')} общо</p><button class="btn pri sm" data-act="log" data-id="${c.id}">${I('plus',17)}Нова тренировка</button></header>
- ${ws.length?ws.map((w,i)=>{const d=pd(w.date),m=MF[d.getMonth()]+' '+d.getFullYear(),head=m!==lastM?`<h3 class="month">${m}</h3>`:'';lastM=m;const sub=c.subs.find(s=>s.id===w.sub);
-  return head+`<details class="card wk" ${i===0?'open':''}><summary><span class="date"><b>${d.getDate()}</b><small>${WD[d.getDay()]}</small></span><span class="grow"><b>${esc(w.day)}</b><span class="row" style="gap:6px">${[...new Set(w.ex.map(e=>e.g))].map(g=>chip(esc(g))).join('')}</span></span>${I('right',18)}</summary>
-  <div class="lines">${w.ex.map(e=>`<div><b>${esc(e.n)}</b><span>${e.sets.map(s=>fmtSet(s,parseReps(e.target).unit)).join(' · ')}</span></div>`).join('')}</div>
-  ${w.note?`<p class="quote" style="margin-top:12px">${I('note',16)} ${esc(w.note)}</p>`:''}
-  <div class="row" style="margin-top:12px;justify-content:space-between"><small class="dim">${w.dayId?'По програмата':'Свободна тренировка'}${sub?' · '+esc(sub.name):''}</small><button class="btn sm ghost danger" data-act="delW" data-id="${w.id}">${I('trash',16)}Изтрий</button></div></details>`}).join(''):`<div class="card">${empty('Още няма тренировки.')}</div>`}</div>`;
+ return `<header class="top" style="margin-bottom:6px"><p class="lead" style="margin:0">${pl(ws.length,'тренировка','тренировки')} в историята</p><button class="btn pri sm" data-act="log" data-id="${c.id}">${I('plus',17)}Нова тренировка</button></header>
+ ${ws.length?ws.map((w,i)=>{const d=pd(w.date),m=cap(MF[d.getMonth()])+' '+d.getFullYear(),head=m!==lastM?`<h3 class="month">${m}</h3>`:'';lastM=m;const sub=c.subs.find(s=>s.id===w.sub);
+  return head+`<details class="wk" ${i===0?'open':''}><summary><span class="date"><b>${d.getDate()}</b><small>${WD[d.getDay()]}</small></span><span class="grow"><b>${esc(w.day)}</b><small>${[...new Set(w.ex.map(e=>e.g))].map(esc).join(' · ')}</small></span>${I('right',18)}</summary>
+  <div class="body"><div class="lines">${w.ex.map(e=>`<div><b>${esc(e.n)}</b><span>${e.sets.map(s=>fmtSet(s,parseReps(e.target).unit)).join('  ·  ')}</span></div>`).join('')}</div>
+  ${w.note?`<p class="quote">${esc(w.note)}</p>`:''}
+  <div class="row" style="justify-content:space-between"><small class="dim">${w.dayId?'По програмата':'Свободна тренировка'}${sub?' · '+esc(sub.name):''}</small><button class="btn sm ghost danger" data-act="delW" data-id="${w.id}">${I('trash',16)}Изтрий</button></div></div></details>`}).join(''):empty('Още няма тренировки.')}`;
 }
 const METRICS=[['w','Тегло','кг'],['fat','Мазнини','%'],['muscle','Мускулна маса','кг'],['waist','Талия','см'],['chest','Гърди','см'],['hips','Ханш','см'],['thigh','Бедро','см'],['arm','Ръка','см']];
 function tProgress(c){
@@ -712,42 +770,45 @@ function tProgress(c){
  CH.pm={pts:ms.filter(m=>m[M[0]]!=null).map(m=>({d:m.date,v:m[M[0]]})),unit:M[2]};
  CH.px={pts:px?liftSeries(c,px):[],unit:'кг'};
  const ph=c.card.photos.slice().sort((a,b)=>a.date.localeCompare(b.date));
- return `<div class="stack"><header class="row" style="justify-content:space-between"><p class="mute">${pl(ms.length,'измерване','измервания')}</p><button class="btn pri sm" data-act="measure" data-id="${c.id}">${I('plus',17)}Ново измерване</button></header>
- <div class="cols"><section class="card"><div class="ch"><h2>${M[1]}</h2></div><div class="chips" style="margin-bottom:12px">${METRICS.map(([k,t])=>`<button class="chip ${k===M[0]?'on':''}" data-act="pm" data-x="${k}">${t}</button>`).join('')}</div><svg class="chart" data-c="pm" height="200"></svg></section>
- <section class="card"><div class="ch"><h2>Сила</h2></div>${lifts.length?`<label style="margin-bottom:10px">Упражнение — изчислен максимум за 1 повторение<select data-sel="px">${lifts.map(n=>`<option ${n===px?'selected':''}>${esc(n)}</option>`).join('')}</select></label><svg class="chart" data-c="px" height="180"></svg>`:empty('Няма тренировки с тежести.')}</section>
- <section class="card"><div class="ch"><h2>Анализ</h2>${chip('по правила, без AI')}</div><ul style="margin:0;padding-left:18px;display:grid;gap:6px">${analysis(c).map(t=>`<li>${esc(t)}</li>`).join('')}</ul><p class="hint" style="margin-top:12px">За по-задълбочен анализ попитай Claude — той вижда същите данни през MCP.</p></section>
- <section class="card"><div class="ch"><h2>Преди и след</h2><label class="btn sm">${I('camera',17)}Снимка<input type="file" accept="image/*" multiple hidden data-photo="${c.id}"></label></div>${ph.length>1?`<div class="cmp">${photo(ph[0],c.id,false)}${photo(ph[ph.length-1],c.id,false)}</div>`:empty('Нужни са поне две снимки.')}</section></div>
- <section class="card"><h2 style="margin-bottom:12px">Всички измервания</h2><div class="scroll"><table class="t" style="min-width:640px"><thead><tr><th>Дата</th>${METRICS.map(m=>`<th class="n">${m[1]}</th>`).join('')}</tr></thead><tbody>${ms.slice().reverse().map(m=>`<tr><td>${fD(m.date)}</td>${METRICS.map(([k])=>`<td class="n">${m[k]!=null?num(m[k]):'—'}</td>`).join('')}</tr>`).join('')}</tbody></table></div></section></div>`;
+ return `<header class="top" style="margin-bottom:22px"><p class="lead" style="margin:0">${pl(ms.length,'измерване','измервания')}</p><button class="btn pri sm" data-act="measure" data-id="${c.id}">${I('plus',17)}Ново измерване</button></header>
+ <div class="cols">
+ <section>${hd(M[1])}<div class="chips" style="margin:14px 0 8px">${METRICS.map(([k,t])=>`<button class="chip ${k===M[0]?'on':''}" data-act="pm" data-x="${k}">${t}</button>`).join('')}</div><svg class="chart" data-c="pm" height="210" role="img" aria-label="${M[1]} във времето"></svg></section>
+ <section>${hd('Сила')}${lifts.length?`<label style="margin:14px 0 8px">Изчислен максимум за едно повторение<select data-sel="px">${lifts.map(n=>`<option ${n===px?'selected':''}>${esc(n)}</option>`).join('')}</select></label><svg class="chart" data-c="px" height="180" role="img" aria-label="Сила във времето"></svg>`:empty('Няма тренировки с тежести.')}</section>
+ <section>${hd('Анализ',`<span class="dim">по правила</span>`)}<ul class="nx" style="margin-top:4px">${analysis(c).map(t=>`<li><span>${esc(t)}</span></li>`).join('')}</ul><p class="hint" style="margin-top:14px">За по-задълбочен анализ попитай Claude — той вижда същите данни през MCP.</p></section>
+ <section>${hd('Преди и след',`<label class="btn ghost sm">${I('camera',17)}Снимка<input type="file" accept="image/*" multiple hidden data-photo="${c.id}"></label>`)}${ph.length>1?`<div class="cmp">${photo(ph[0],c.id,false)}${photo(ph[ph.length-1],c.id,false)}</div>`:empty('Нужни са поне две снимки.')}</section>
+ </div>
+ <section class="sec">${hd('Всички измервания')}<div class="scroll"><table class="t" style="min-width:640px"><thead><tr><th>Дата</th>${METRICS.map(m=>`<th class="n">${m[1]}</th>`).join('')}</tr></thead><tbody>${ms.slice().reverse().map(m=>`<tr><td>${fD(m.date)}</td>${METRICS.map(([k])=>`<td class="n">${m[k]!=null?num(m[k]):'—'}</td>`).join('')}</tr>`).join('')}</tbody></table></div></section>`;
 }
 function tMoney(c,st){
  const ps=S.payments.filter(p=>p.cid===c.id).sort((a,b)=>b.date.localeCompare(a.date));
- return `<div class="cols">${subCard(c,st)}
- <section class="card"><div class="ch"><h2>История на плащанията</h2>${chip(money(ps.reduce((a,p)=>a+p.amount,0))+' общо')}</div>${ps.length?`<table class="t"><tbody>${ps.map(p=>`<tr><td>${fD(p.date)}<br><small class="dim">${esc(p.method)}</small></td><td>${esc(p.note)}</td><td class="n"><b>${money(p.amount)}</b></td></tr>`).join('')}</tbody></table>`:empty('Няма плащания.')}</section>
- <section class="card"><h2 style="margin-bottom:12px">Абонаменти</h2><ul class="list">${c.subs.slice().reverse().map(s=>{const u=S.workouts.filter(w=>w.sub===s.id).length,p=S.payments.filter(x=>x.sub===s.id).reduce((a,x)=>a+x.amount,0);return `<li class="li"><span class="grow"><b>${esc(s.name)}</b><small>${fD(s.start)} – ${fD(s.end)} · ${u}/${s.total} тренировки</small></span><span class="left"><b style="font-size:16px">${money(p)}</b><small>от ${money(s.price)}</small></span></li>`}).join('')}</ul></section></div>`;
+ return `${subBlock(c,st)}<div class="cols sec">
+ <section>${hd('Плащания',`<span class="mute">${money(ps.reduce((a,p)=>a+p.amount,0))} общо</span>`)}${ps.length?`<table class="t"><tbody>${ps.map(p=>`<tr><td>${fD(p.date)}<br><small class="dim">${esc(p.method)}</small></td><td>${esc(p.note)}</td><td class="n"><b>${money(p.amount)}</b></td></tr>`).join('')}</tbody></table>`:empty('Няма плащания.')}</section>
+ <section>${hd('Абонаменти')}<ul class="ledger">${c.subs.slice().reverse().map(s=>{const u=S.workouts.filter(w=>w.sub===s.id).length,p=S.payments.filter(x=>x.sub===s.id).reduce((a,x)=>a+x.amount,0);return `<li class="lr"><span class="lr-m"><b>${esc(s.name)}</b><small>${fD(s.start)} – ${fD(s.end)} · ${u} от ${s.total} тренировки</small>${punch(u,s.total)}</span><span class="lr-n"><b style="font-size:26px">${money(p)}</b><small>от ${money(s.price)}</small></span></li>`}).join('')}</ul></section></div>`;
 }
 
 function vCal(){
  const ws=addD(cal.d,-((pd(cal.d).getDay()+6)%7)),days=[...Array(7)].map((_,i)=>addD(ws,i));
- const of=d=>S.appts.filter(a=>a.date===d).sort(byTime);
- const label=cal.m==='day'?fDL(cal.d):`${fD(days[0])} – ${fD(days[6])}`;
- return `<header class="vh"><div><p class="sub">${label}</p><h1>График</h1></div><div class="row"><div class="chips">${[['day','Ден'],['week','Седмица']].map(([k,t])=>`<button class="chip ${cal.m===k?'on':''}" data-act="calM" data-x="${k}">${t}</button>`).join('')}</div><button class="btn pri" data-act="newAppt">${I('plus')}Нов час</button></div></header>
- <div class="row" style="justify-content:space-between;margin-bottom:12px"><div class="row"><button class="ib" data-act="calNav" data-x="-1" aria-label="Предишна седмица">${I('left')}</button><button class="ib" data-act="calNav" data-x="1" aria-label="Следваща седмица">${I('right')}</button></div><button class="btn sm" data-act="calToday">Днес</button></div>
- <div class="strip">${days.map(d=>{const n=of(d).filter(a=>a.status!=='cancel').length;return `<button class="${d===cal.d?'on':''} ${d===TODAY?'td':''}" data-act="calDay" data-x="${d}" aria-label="${fDL(d)}, ${pl(n,'час','часа')}"><small>${WD[pd(d).getDay()]}</small><b>${pd(d).getDate()}</b><i class="${n?'':'no'}"></i></button>`}).join('')}</div>
- ${cal.m==='day'?`<section class="card">${of(cal.d).length?`<div class="agenda">${of(cal.d).map(apRow).join('')}</div>`:empty('Няма часове. Свободен ден или добави нов час.')}</section>`
- :`<div class="week">${days.map(d=>`<div class="wcol"><h3 class="${d===TODAY?'td':''}">${WD[pd(d).getDay()]}, ${fD(d)}</h3>${of(d).map(apRow).join('')||'<p class="dim" style="font-size:14px;padding:4px">—</p>'}</div>`).join('')}</div>`}`;
+ const of=d=>S.appts.filter(a=>a.date===d).sort(byTime),dd=pd(cal.d);
+ const nowM=new Date().getHours()*60+new Date().getMinutes(),nxOf=d=>d===TODAY?of(d).find(a=>a.status==='planned'&&toMin(a.time)+a.dur>nowM):null;
+ const n=of(cal.d).filter(a=>a.status!=='cancel').length;
+ return `<header class="top"><div><h1>График</h1><p class="lead">${cal.m==='day'?`${cap(WDF[dd.getDay()])}, ${dd.getDate()} ${MF[dd.getMonth()]} · <b>${pl(n,'час','часа')}</b>`:`${fD(days[0])} – ${fD(days[6])}`}</p></div><div class="row"><div class="chips">${[['day','Ден'],['week','Седмица']].map(([k,t])=>`<button class="chip ${cal.m===k?'on':''}" data-act="calM" data-x="${k}">${t}</button>`).join('')}</div><button class="btn pri" data-act="newAppt">${I('plus')}Нов час</button></div></header>
+ <div class="row" style="justify-content:space-between;margin-bottom:10px"><div class="row" style="gap:2px"><button class="ib" data-act="calNav" data-x="-1" aria-label="Предишна седмица">${I('left')}</button><button class="ib" data-act="calNav" data-x="1" aria-label="Следваща седмица">${I('right')}</button></div><button class="btn sm ghost" data-act="calToday">Днес</button></div>
+ <div class="strip">${days.map(d=>{const k=of(d).filter(a=>a.status!=='cancel').length;return `<button class="${d===cal.d?'on':''} ${d===TODAY?'td':''}" data-act="calDay" data-x="${d}" aria-label="${fDL(d)}, ${pl(k,'час','часа')}"><small>${WD[pd(d).getDay()]}</small><b>${pd(d).getDate()}</b><i class="${k?'':'no'}"></i></button>`}).join('')}</div>
+ ${cal.m==='day'?(of(cal.d).length?of(cal.d).map(a=>tlRow(a,a===nxOf(cal.d))).join(''):empty('Няма часове. Свободен ден или добави нов час.'))
+ :`<div class="week">${days.map(d=>`<div class="wcol"><h3 class="${d===TODAY?'td':''}">${cap(WD[pd(d).getDay()])} ${pd(d).getDate()}</h3>${of(d).map(a=>tlRow(a,a===nxOf(d))).join('')||'<p class="dim" style="padding:10px 0">—</p>'}</div>`).join('')}</div>`}`;
 }
 
 function vMoney(){
  const sum=f=>S.payments.filter(f).reduce((a,p)=>a+p.amount,0),m=TODAY.slice(0,7),lm=addM(m+'-01',-1).slice(0,7);
- const tm=sum(p=>p.date.slice(0,7)===m),lmv=sum(p=>p.date.slice(0,7)===lm);
+ const tm=sum(p=>p.date.slice(0,7)===m),lmv=sum(p=>p.date.slice(0,7)===lm),mi=+m.slice(5)-1,lmi=+lm.slice(5)-1;
  const first=S.payments.reduce((a,p)=>p.date<a?p.date:a,TODAY).slice(0,7),months=[...Array(6)].map((_,i)=>addM(m+'-01',i-5).slice(0,7)).filter(k=>k>=first),vals=months.map(k=>sum(p=>p.date.slice(0,7)===k)),mx=Math.max(...vals,1);
- const debtors=S.clients.map(c=>[c,stat(c)]).filter(([,s])=>s.debt>0);
+ const debtors=S.clients.map(c=>[c,stat(c)]).filter(([,s])=>s.debt>0),debt=debtors.reduce((a,[,s])=>a+s.debt,0);
  const ps=S.payments.slice().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,25);
- return `<header class="vh"><div><p class="sub">${MF[+m.slice(5)-1]} ${m.slice(0,4)}</p><h1>Финанси</h1></div><button class="btn pri" data-act="pay">${I('plus')}Запиши плащане</button></header>
- <section class="kpis">${kpi('Днес',money(sum(p=>p.date===TODAY)))}${kpi('Този месец',money(tm),lmv?`${sign((tm/lmv-1)*100,0)}% спрямо ${MF[+lm.slice(5)-1]}`:'','hi')}${kpi('Миналия месец',money(lmv))}${kpi('Неплатени',money(debtors.reduce((a,[,s])=>a+s.debt,0)),pl(debtors.length,'клиент','клиента'),debtors.length?'bad':'')}</section>
- <div class="cols"><section class="card"><h2 style="margin-bottom:14px">Приходи по месеци</h2><div class="bars">${months.map((k,i)=>`<div class="${k===m?'cur':''}"><span>${MS[+k.slice(5)-1]}</span><em><i style="width:${vals[i]/mx*100}%"></i></em><b>${money(vals[i])}</b></div>`).join('')}</div></section>
- <section class="card"><div class="ch"><h2>Кой дължи</h2>${chip(debtors.length,debtors.length?'bad':'ok')}</div>${debtors.length?`<ul class="list">${debtors.map(([c,s])=>`<li class="li"><span class="av">${esc(ini(c))}</span><a class="grow" href="#c-${c.id}-money" style="color:inherit"><b>${esc(name(c))}</b><small>${esc(s.s.name)} · платено ${money(s.paid)} от ${money(s.s.price)}</small></a><button class="btn sm" data-act="pay" data-id="${c.id}">${money(s.debt)}</button></li>`).join('')}</ul>`:empty('Всички са платили.')}</section></div>
- <section class="card" style="margin-top:14px"><h2 style="margin-bottom:12px">Последни плащания</h2><table class="t"><thead><tr><th>Дата</th><th>Клиент</th><th class="n">Сума</th></tr></thead><tbody>${ps.map(p=>`<tr><td>${fD(p.date)}</td><td><a href="#c-${p.cid}-money">${esc(name(byId(p.cid)))}</a><br><small class="dim">${esc(p.note)} · ${esc(p.method)}</small></td><td class="n"><b>${money(p.amount)}</b></td></tr>`).join('')}</tbody></table></section>`;
+ return `<header class="top"><div><h1>Финанси</h1><p class="lead">${cap(MF[mi])} досега: <b>${money(tm)}</b>. ${cap(MF[lmi])} завърши с ${money(lmv)}.${debt?` Неплатени: <b>${money(debt)}</b>.`:''}</p></div><button class="btn pri" data-act="pay">${I('plus')}Запиши плащане</button></header>
+ ${score([[money(sum(p=>p.date===TODAY)),'днес'],[money(tm),MF[mi]+' досега','v'],[money(lmv),MF[lmi]],[money(debt),`неплатени · ${pl(debtors.length,'клиент','клиента')}`,debt?'bad':'']])}
+ <div class="grid2"><section class="sec">${hd('По месеци')}<div class="bars">${months.map((k,i)=>`<div class="${k===m?'cur':''}"><span>${MS[+k.slice(5)-1]}</span><em><i style="width:${vals[i]/mx*100}%"></i></em><b>${money(vals[i])}</b></div>`).join('')}</div></section>
+ <section class="sec">${hd('Кой дължи',`<span class="dim">${debtors.length||''}</span>`)}${debtors.length?`<ul class="ledger">${debtors.map(([c,s])=>`<li class="lr"><a class="lr-m" href="#c-${c.id}-money"><b>${esc(name(c))}</b><small>${esc(s.s.name)} · платено ${money(s.paid)} от ${money(s.s.price)}</small></a><button class="btn sm" data-act="pay" data-id="${c.id}">${money(s.debt)}</button></li>`).join('')}</ul>`:empty('Всички са платили.')}</section></div>
+ <section class="sec">${hd('Последни плащания')}<table class="t"><thead><tr><th>Дата</th><th>Клиент</th><th class="n">Сума</th></tr></thead><tbody>${ps.map(p=>`<tr><td>${fD(p.date)}</td><td><a href="#c-${p.cid}-money">${esc(name(byId(p.cid)))}</a><br><small class="dim">${esc(p.note)} · ${esc(p.method)}</small></td><td class="n"><b>${money(p.amount)}</b></td></tr>`).join('')}</tbody></table></section>`;
 }
 
 /* ---------- routing & render ---------- */
