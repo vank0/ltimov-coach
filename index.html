@@ -294,18 +294,37 @@ legend{font-family:var(--d);font-weight:700;font-size:26px;color:var(--ink);marg
 .strip .on b,.strip .on:hover b{color:#fff}
 .strip .on small{color:#fff}
 .strip .on i{background:#fff}
-.week{display:grid;grid-template-columns:repeat(7,minmax(136px,1fr));overflow-x:auto;scroll-snap-type:x mandatory;border-top:1px solid var(--rule2)}
-.wcol{scroll-snap-align:start;padding:12px 10px 0;border-left:1px solid var(--rule);display:grid;align-content:start}
-.wcol:first-child{border-left:0;padding-left:0}
-.wcol h3{font-size:21px;padding-bottom:6px;color:var(--mute)}
-.wcol h3.td{color:var(--v2)}
-.wcol .tl{flex-direction:column;align-items:stretch;gap:0}
-.wcol .tl-b{flex-direction:column;align-items:flex-start;gap:3px;padding:10px 0;min-height:0}
-.wcol .tl-t{display:flex;gap:6px;align-items:baseline;width:auto}
-.wcol .tl-t b{font-size:23px}
-.wcol .tl.next .tl-b{padding-left:10px}
-.wcol .tl .btn{margin:0 0 10px}
-.wcol .tl-ok{display:none}
+/* time grid: blocks sit at their real time, overlaps share the width */
+.cg{--h:52px;--g:44px;border-top:1px solid var(--rule2)}
+.cg.dy{--h:64px}
+@media(min-width:900px){.cg{--h:60px;--g:58px}.cg.dy{--h:72px}}
+.cg-head,.cg-body{display:grid;grid-template-columns:var(--g) repeat(var(--n),minmax(0,1fr))}
+.cg-head{position:sticky;top:0;z-index:4;background:var(--bg);border-bottom:1px solid var(--rule2)}
+.cg-d{display:grid;justify-items:center;padding:8px 0 6px;min-height:56px}
+.cg-d small{color:var(--dim);font-size:13px;font-weight:600}
+.cg-d b{font-family:var(--d);font-size:28px;font-weight:700;line-height:1}
+.cg-d:hover b,.cg-d.td b{color:var(--v2)}
+.cg-body{height:calc(var(--h)*var(--rows) + 1px)}
+.cg-hrs{position:relative}
+.cg-hrs span{position:absolute;right:8px;transform:translateY(-50%);font-size:12px;color:var(--dim)}
+.cg-hrs span:first-child{transform:translateY(2px)}
+.cg-col{position:relative;border-left:1px solid var(--rule);cursor:cell;background-image:linear-gradient(var(--rule) 1px,transparent 1px),linear-gradient(#1c1b20 1px,transparent 1px);background-size:100% var(--h),100% calc(var(--h)/2)}
+.cg-col.td{background-color:#16141d}
+.ev{position:absolute;display:flex;flex-direction:column;align-items:flex-start;padding:3px 5px;border-radius:4px;border:1px solid #574096;background:#261d42;color:#ebe4ff;font-size:12px;font-weight:600;line-height:1.25;text-align:left;overflow:hidden;z-index:1;cursor:pointer}
+.ev:hover{border-color:var(--v2)}
+.ev b{font-family:var(--d);font-size:16px;font-weight:700;line-height:1.1}
+.ev small{font-size:11px;font-weight:500;opacity:.8}
+.ev .x{text-decoration:line-through;opacity:.65}
+.ev.m{border-color:#2f5578;background:#15263a;color:#d4e6ff}
+.ev.c{border-color:#6b5320;background:#2b2312;color:#f3e0b5}
+.ev.done{opacity:.6}
+.ev.cancel{background:var(--bg);border-style:dashed;border-color:var(--rule2);color:var(--dim)}
+.ev.next{background:var(--v);border-color:var(--v);color:#fff;z-index:2}
+.dy .ev{font-size:15px;padding:6px 10px}
+.dy .ev small{font-size:13px}
+.cg-now{position:absolute;left:0;right:0;height:2px;background:var(--bad);z-index:3;pointer-events:none}
+.cg-now::before{content:'';position:absolute;left:-1px;top:-3px;width:8px;height:8px;border-radius:1px;background:var(--bad)}
+button.lr-m{text-align:left}
 
 /* finance */
 .bars{display:grid;gap:10px;margin-top:16px}
@@ -518,8 +537,8 @@ const SEED=[
  ['Мария','Петрова','0888 100 201','ж',29,165,68,'Отслабване','Начинаещ (6 месеца)','Леко дразнене в лявото коляно при дълбок клек.','Работи на смени — предпочита сутрин. Мотивира се от снимките.',0.45,'t3','p12',[1,3,5],'07:30',9,'paid',7,1.18],
  ['Георги','Иванов','0877 100 202','м',34,182,78,'Покачване на мускулна маса','Средно напреднал (2 години)','','Иска 85 кг до лятото. Хранене около 3000 ккал.',1,'t1','p16',[1,2,4,5],'18:00',12,'partial',9,0.95],
  ['Елена','Димитрова','0899 100 203','ж',41,170,74,'Отслабване и здрав гръб','Начинаещ','Дискова херния L5–S1 — без аксиално натоварване на гръбначния стълб.','Физиотерапевтът разрешава машини и леки дъмбели.',0.4,'t2','p8',[2,4],'10:00',8,'unpaid',3,0],
- ['Николай','Стоянов','0886 100 204','м',27,178,85,'Сила','Напреднал (6 години)','Стара травма на дясното рамо — внимание при преси над глава.','Състезание по пауърлифтинг през април.',1.3,'t4','p12',[1,3,5],'19:30',10,'paid',11,0],
- ['Десислава','Колева','0894 100 205','ж',23,160,52,'Тонус и форма','Начинаещ','','Студентка — иска по-стегнато седалище и по-добра стойка.',0.35,'t2','p8',[2,4],'17:00',6,'paid',8,0],
+ ['Николай','Стоянов','0886 100 204','м',27,178,85,'Сила','Напреднал (6 години)','Стара травма на дясното рамо — внимание при преси над глава.','Състезание по пауърлифтинг през април.',1.3,'t4','p12',[1,3,5],'18:30',10,'paid',11,0],
+ ['Десислава','Колева','0894 100 205','ж',23,160,52,'Тонус и форма','Начинаещ','','Студентка — иска по-стегнато седалище и по-добра стойка.',0.35,'t2','p8',[2,4],'10:00',6,'paid',8,0],
  ['Петър','Георгиев','0878 100 206','м',52,175,92,'Здраве и подвижност','Начинаещ','Високо кръвно — без задържане на дъха. Схванат кръст сутрин.','Масаж всеки петък след работа.',0.6,'t2','p8',[1,3],'09:00',7,'paid',4,0],
  ['Ива','Николова','0887 100 207','ж',31,168,61,'Покачване на мускулна маса','Средно напреднал (1 година)','','Вегетарианка — следим протеина.',0.5,'t2','p12',[1,2,4,5],'12:00',6,'paid',6,0],
  ['Стефан','Маринов','0895 100 208','м',38,186,101,'Отслабване','Средно напреднал','Болки в лакътя при сгъване с щанга.','Цел: −12 кг за 6 месеца.',0.9,'t3','m20',[1,2,3,4,5],'06:30',11,'partial',18,1.15]
@@ -803,16 +822,36 @@ function tMoney(c,st){
  <section>${hd('Абонаменти')}<ul class="ledger">${c.subs.slice().reverse().map(s=>{const u=S.workouts.filter(w=>w.sub===s.id).length,p=S.payments.filter(x=>x.sub===s.id).reduce((a,x)=>a+x.amount,0);return `<li class="lr"><span class="lr-m"><b>${esc(s.name)}</b><small>${fD(s.start)} – ${fD(s.end)} · ${u} от ${s.total} тренировки</small>${punch(u,s.total)}</span><span class="lr-n"><b style="font-size:26px">${money(p)}</b><small>от ${money(s.price)}</small></span></li>`}).join('')}</ul></section></div>`;
 }
 
+// group same-slot clients into one block, then give overlapping blocks side-by-side columns
+function lay(list){
+ const g={};for(const a of list)(g[a.time+'|'+a.dur+'|'+a.kind]??=[]).push(a);
+ const ev=Object.values(g).map(as=>({as,s:toMin(as[0].time),e:toMin(as[0].time)+as[0].dur})).sort((a,b)=>a.s-b.s||b.e-a.e);
+ let cl=[],ends=[],end=-1;
+ const close=()=>{for(const x of cl)x.n=ends.length;cl=[];ends=[]};
+ for(const x of ev){if(x.s>=end)close();let c=ends.findIndex(t=>t<=x.s);if(c<0)c=ends.length;ends[c]=x.e;x.c=c;cl.push(x);end=Math.max(end,x.e)}
+ close();return ev;
+}
+function grid(days,wk){
+ const all=S.appts.filter(a=>days.includes(a.date));
+ const h0=Math.max(0,Math.min(8,...all.map(a=>Math.floor(toMin(a.time)/60)))),h1=Math.min(24,Math.max(20,...all.map(a=>Math.ceil((toMin(a.time)+a.dur)/60))));
+ const now=new Date(),nowM=now.getHours()*60+now.getMinutes(),T=m=>`calc(var(--h)*${(m/60-h0).toFixed(3)})`;
+ const nx=S.appts.filter(a=>a.date===TODAY&&a.status==='planned'&&toMin(a.time)+a.dur>nowM).sort(byTime)[0];
+ const ev=x=>{const as=x.as,a0=as[0],end=fromMin(x.e),st=as.some(a=>a.status==='planned')?'planned':as.some(a=>a.status==='done')?'done':'cancel';
+  const nn=as.map(a=>{const c=byId(a.cid);return `<span class="${a.status==='cancel'?'x':''}">${esc(wk?c.first:name(c))}</span>`}),nm=wk?nn.join(''):`<span>${nn.join(', ')}</span>`; // week: stacked first names; day: full names in one wrapping line
+  const lbl=`${a0.time} до ${end}, ${a0.kind}, ${as.map(a=>name(byId(a.cid))+(a.status==='planned'?'':' ('+ST[a.status].toLowerCase()+')')).join(', ')}`;
+  return `<button class="ev ${st}${a0.kind==='Масаж'?' m':a0.kind==='Консултация'?' c':''}${as.includes(nx)?' next':''}" style="top:${T(x.s)};height:calc(var(--h)*${(x.e-x.s)/60} - 2px);left:calc(${x.c/x.n*100}% + 2px);width:calc(${100/x.n}% - 4px)" data-act="ev" data-id="${as.map(a=>a.id).join(',')}" aria-label="${esc(lbl)}">${wk?nm+`<small>${a0.time}</small>`:`<b>${a0.time} – ${end}</b>${nm}${a0.kind!=='Тренировка'?`<small>${a0.kind}</small>`:''}`}</button>`};
+ return `<div class="cg ${wk?'wk':'dy'}" style="--n:${days.length};--rows:${h1-h0}">
+ ${wk?`<div class="cg-head"><span></span>${days.map(d=>`<button class="cg-d${d===TODAY?' td':''}" data-act="calDay" data-x="${d}" aria-label="${fDL(d)}"><small>${WD[pd(d).getDay()]}</small><b>${pd(d).getDate()}</b></button>`).join('')}</div>`:''}
+ <div class="cg-body"><div class="cg-hrs">${[...Array(h1-h0)].map((_,i)=>`<span style="top:calc(var(--h)*${i})">${pad(h0+i)}:00</span>`).join('')}</div>${days.map(d=>`<div class="cg-col${d===TODAY?' td':''}" data-act="slot" data-x="${d}" data-h="${h0},${h1}">${lay(S.appts.filter(a=>a.date===d)).map(ev).join('')}${d===TODAY&&nowM>=h0*60&&nowM<=h1*60?`<i class="cg-now" style="top:${T(nowM)}"></i>`:''}</div>`).join('')}</div></div>`;
+}
 function vCal(){
  const ws=addD(cal.d,-((pd(cal.d).getDay()+6)%7)),days=[...Array(7)].map((_,i)=>addD(ws,i));
- const of=d=>S.appts.filter(a=>a.date===d).sort(byTime),dd=pd(cal.d);
- const nowM=new Date().getHours()*60+new Date().getMinutes(),nxOf=d=>d===TODAY?of(d).find(a=>a.status==='planned'&&toMin(a.time)+a.dur>nowM):null;
- const n=of(cal.d).filter(a=>a.status!=='cancel').length;
- return `<header class="top"><div><h1>График</h1><p class="lead">${cal.m==='day'?`${cap(WDF[dd.getDay()])}, ${dd.getDate()} ${MF[dd.getMonth()]} · <b>${pl(n,'час','часа')}</b>`:`${fD(days[0])} – ${fD(days[6])}`}</p></div><div class="row"><div class="chips">${[['day','Ден'],['week','Седмица']].map(([k,t])=>`<button class="chip ${cal.m===k?'on':''}" data-act="calM" data-x="${k}">${t}</button>`).join('')}</div><button class="btn pri" data-act="newAppt">${I('plus')}Нов час</button></div></header>
+ const of=d=>S.appts.filter(a=>a.date===d&&a.status!=='cancel'),dd=pd(cal.d),n=of(cal.d).length,wn=days.reduce((t,d)=>t+of(d).length,0);
+ return `<header class="top"><div><h1>График</h1><p class="lead">${cal.m==='day'?`${cap(WDF[dd.getDay()])}, ${dd.getDate()} ${MF[dd.getMonth()]} · <b>${pl(n,'час','часа')}</b>`:`${fD(days[0])} – ${fD(days[6])} · <b>${pl(wn,'час','часа')}</b>`}</p></div><div class="row"><div class="chips">${[['day','Ден'],['week','Седмица']].map(([k,t])=>`<button class="chip ${cal.m===k?'on':''}" data-act="calM" data-x="${k}">${t}</button>`).join('')}</div><button class="btn pri" data-act="newAppt">${I('plus')}Нов час</button></div></header>
  <div class="row" style="justify-content:space-between;margin-bottom:10px"><div class="row" style="gap:2px"><button class="ib" data-act="calNav" data-x="-1" aria-label="Предишна седмица">${I('left')}</button><button class="ib" data-act="calNav" data-x="1" aria-label="Следваща седмица">${I('right')}</button></div><button class="btn sm ghost" data-act="calToday">Днес</button></div>
- ${cal.m==='week'?'':`<div class="strip">${days.map(d=>{const k=of(d).filter(a=>a.status!=='cancel').length;return `<button class="${d===cal.d?'on':''} ${d===TODAY?'td':''}" data-act="calDay" data-x="${d}" aria-label="${fDL(d)}, ${pl(k,'час','часа')}"><small>${WD[pd(d).getDay()]}</small><b>${pd(d).getDate()}</b><i class="${k?'':'no'}"></i></button>`}).join('')}</div>`}
- ${cal.m==='day'?(of(cal.d).length?of(cal.d).map(a=>tlRow(a,a===nxOf(cal.d))).join(''):empty('Няма часове. Свободен ден или добави нов час.'))
- :`<div class="week">${days.map(d=>`<div class="wcol"><h3 class="${d===TODAY?'td':''}">${cap(WD[pd(d).getDay()])} ${pd(d).getDate()}</h3>${of(d).map(a=>tlRow(a,a===nxOf(d))).join('')||'<p class="dim" style="padding:10px 0">—</p>'}</div>`).join('')}</div>`}`;
+ ${cal.m==='week'?'':`<div class="strip">${days.map(d=>{const k=of(d).length;return `<button class="${d===cal.d?'on':''} ${d===TODAY?'td':''}" data-act="calDay" data-x="${d}" aria-label="${fDL(d)}, ${pl(k,'час','часа')}"><small>${WD[pd(d).getDay()]}</small><b>${pd(d).getDate()}</b><i class="${k?'':'no'}"></i></button>`}).join('')}</div>`}
+ ${grid(cal.m==='week'?days:[cal.d],cal.m==='week')}
+ <p class="hint" style="margin-top:14px">Докосни празно място, за да запишеш час там. Клиенти в един и същи час са в общ блок, а застъпените часове стоят един до друг.</p>`;
 }
 
 function vMoney(){
@@ -886,10 +925,15 @@ function dMeasure(cid){
  const c=byId(cid),l=msOf(cid).pop()||{};
  dlgSet(`${dh('Ново измерване',esc(name(c)))}<form id="df" class="db"><div class="fg"><label>Дата<input type="date" name="date" value="${TODAY}"></label>${METRICS.map(([k,t,u])=>`<label>${t} (${u})<input name="${k}" inputmode="decimal" placeholder="${l[k]!=null?num(l[k]):''}"></label>`).join('')}</div><p class="hint">Сивите стойности са от последното измерване. Празно поле — не е мерено.</p></form><div class="df"><button class="btn" data-act="close">Отказ</button><button class="btn pri" data-act="saveMeasure" data-id="${cid}" data-primary>Запиши</button></div>`);
 }
+const cOpts=v=>S.clients.map(c=>`<option value="${c.id}" ${c.id===v?'selected':''}>${esc(name(c))}</option>`).join('');
 function dAppt(a,def={}){
- const n=!a;a=a||{cid:def.cid||S.clients[0].id,date:def.date||cal.d,time:'10:00',dur:60,kind:'Тренировка',status:'planned',note:''};
- dlgSet(`${dh(n?'Нов час':'Час',n?'':`${ST[a.status]} · ${fDL(a.date)}`)}<form id="df" class="db"><div class="fg"><label style="grid-column:1/-1">Клиент<select name="cid">${S.clients.map(c=>`<option value="${c.id}" ${c.id===a.cid?'selected':''}>${esc(name(c))}</option>`).join('')}</select></label><label>Вид<select name="kind">${KINDS.map(k=>`<option ${k===a.kind?'selected':''}>${k}</option>`).join('')}</select></label><label>Дата<input type="date" name="date" value="${a.date}"></label><label>Час<input type="time" name="time" value="${a.time}" step="300"></label><label>Продължителност<select name="dur">${[30,45,50,60,90].map(d=>`<option value="${d}" ${d===a.dur?'selected':''}>${d} мин</option>`).join('')}</select></label></div><label>Бележка<input name="note" value="${esc(a.note)}"></label></form>
- <div class="df">${n?'':a.status==='planned'?`<button class="btn danger" data-act="apSet" data-id="${a.id}" data-x="cancel">Отмени часа</button><button class="btn" data-act="apDone" data-id="${a.id}">${I('check',17)}Проведен</button>`:`<button class="btn" data-act="apSet" data-id="${a.id}" data-x="planned">Върни като планиран</button>`}<button class="btn pri" data-act="saveAppt" data-id="${a.id||''}" data-primary>${n?'Запази':'Запази промените'}</button></div>`);
+ const n=!a;a=a||{cid:def.cid||S.clients[0].id,date:def.date||cal.d,time:def.time||'10:00',dur:def.dur||60,kind:def.kind||'Тренировка',status:'planned',note:''};
+ dlgSet(`${dh(n?'Нов час':'Час',n?'':`${ST[a.status]} · ${fDL(a.date)}`)}<form id="df" class="db"><div class="fg"><div id="cids" style="grid-column:1/-1;display:grid;gap:8px"><label>${n?'Клиенти':'Клиент'}<select name="cid">${cOpts(a.cid)}</select></label></div>${n?`<button type="button" class="btn ghost sm" data-act="apAddC" style="grid-column:1/-1;justify-self:start">${I('plus',16)}Още един клиент в същия час</button>`:''}<label>Вид<select name="kind">${KINDS.map(k=>`<option ${k===a.kind?'selected':''}>${k}</option>`).join('')}</select></label><label>Дата<input type="date" name="date" value="${a.date}"></label><label>Час<input type="time" name="time" value="${a.time}" step="300"></label><label>Продължителност<select name="dur">${[30,45,50,60,90].map(d=>`<option value="${d}" ${d===a.dur?'selected':''}>${d} мин</option>`).join('')}</select></label></div><label>Бележка<input name="note" value="${esc(a.note)}"></label></form>
+ <div class="df">${n?'':a.status==='planned'?`<button class="btn danger" data-act="apSet" data-id="${a.id}" data-x="cancel">Отмени часа</button><button class="btn" data-act="apDone" data-id="${a.id}">${a.kind==='Тренировка'?`${I('play',16)}Започни`:`${I('check',17)}Проведен`}</button>`:`<button class="btn" data-act="apSet" data-id="${a.id}" data-x="planned">Върни като планиран</button>`}<button class="btn pri" data-act="saveAppt" data-id="${a.id||''}" data-primary>${n?'Запази':'Запази промените'}</button></div>`);
+}
+function dSlot(ids){
+ const as=ids.map(id=>S.appts.find(a=>a.id===id)),a0=as[0];
+ dlgSet(`${dh(`${a0.time} – ${fromMin(toMin(a0.time)+a0.dur)}`,`${a0.kind} · ${fDL(a0.date)} · ${pl(as.length,'клиент','клиента')}`)}<div class="db"><ul class="ledger">${as.map(a=>`<li class="lr"><button class="lr-m" data-act="appt" data-id="${a.id}"><b>${esc(name(byId(a.cid)))}</b>${stt(ST[a.status],a.status==='done'?'ok':a.status==='cancel'?'bad':'n')}</button>${a.status==='planned'&&a.kind==='Тренировка'?`<button class="btn sm" data-act="logAppt" data-id="${a.id}">${I('play',15)}Започни</button>`:''}</li>`).join('')}</ul><button class="btn ghost sm" data-act="slotAdd" data-id="${a0.id}" style="justify-self:start">${I('plus',16)}Добави клиент към часа</button></div>`);
 }
 function dTplPick(cid){dlgSet(`${dh('Готова програма','Повтаря се всяка седмица; рисковите упражнения се сменят според картона')}<div class="db"><ul class="list">${S.templates.map(t=>`<li><button class="li" data-act="useTpl" data-id="${cid}" data-x="${t.id}"><span class="av">${I('repeat')}</span><span class="grow"><b>${esc(t.name)}</b><small>${t.days.map(d=>esc(d.name)).join(' · ')}</small></span>${I('right')}</button></li>`).join('')}</ul></div>`)}
 
@@ -1033,9 +1077,16 @@ const A={
   S.measures.push(m);save();dlg.close();toast('Измерването е записано.');render()},
  appt:id=>dAppt(S.appts.find(a=>a.id===id)),
  newAppt:id=>{const r=route();dAppt(null,{cid:id||(r.v==='client'?r.id:undefined)})},
- saveAppt(id){const f=form(),a=id?S.appts.find(a=>a.id===id):{id:uid(),status:'planned'};Object.assign(a,{cid:f.cid,kind:f.kind,date:f.date,time:f.time,dur:+f.dur,note:f.note.trim()});if(!id)S.appts.push(a);
-  const st=toMin(a.time),clash=S.appts.find(b=>b!==a&&b.date===a.date&&b.status!=='cancel'&&toMin(b.time)<st+a.dur&&st<toMin(b.time)+b.dur);
-  save();dlg.close();toast(clash?`Записано, но се застъпва с ${name(byId(clash.cid))} в ${clash.time}.`:id?'Часът е променен.':'Часът е записан.');cal.d=a.date;render()},
+ saveAppt(id){const f=form(),ids=id?[f.cid]:[...new Set(new FormData($('#df')).getAll('cid'))],mine=[];
+  for(const cid of ids){const a=id?S.appts.find(a=>a.id===id):{id:uid(),status:'planned'};Object.assign(a,{cid,kind:f.kind,date:f.date,time:f.time,dur:+f.dur,note:f.note.trim()});if(!id)S.appts.push(a);mine.push(a)}
+  // overlaps are allowed (group work): just say who else is there
+  const a=mine[0],st=toMin(a.time),also=S.appts.filter(b=>!mine.includes(b)&&b.date===a.date&&b.status!=='cancel'&&toMin(b.time)<st+a.dur&&st<toMin(b.time)+b.dur);
+  save();dlg.close();toast((id?'Часът е променен.':mine.length>1?`Записани ${mine.length} клиента в ${a.time}.`:'Часът е записан.')+(also.length?` По същото време: ${also.map(b=>byId(b.cid).first).join(', ')}.`:''));cal.d=a.date;render()},
+ apAddC(){const used=new FormData($('#df')).getAll('cid'),free=S.clients.find(c=>!used.includes(c.id));$('#cids').insertAdjacentHTML('beforeend',`<div class="row" style="flex-wrap:nowrap"><select name="cid" aria-label="Още един клиент">${cOpts(free?.id)}</select><button type="button" class="ib" data-act="apDelC" aria-label="Махни клиента">${I('x',16)}</button></div>`)},
+ apDelC:(_,__,b)=>b.parentElement.remove(),
+ ev:id=>{const ids=id.split(',');ids.length>1?dSlot(ids):dAppt(S.appts.find(a=>a.id===ids[0]))},
+ slot(_,x,b,e){const[h0,h1]=b.dataset.h.split(',').map(Number),r=b.getBoundingClientRect(),m=h0*60+Math.floor((e.clientY-r.top)/r.height*(h1-h0)*2)*30;dAppt(null,{date:x,time:fromMin(Math.min(m,23*60))})},
+ slotAdd:id=>{const a=S.appts.find(a=>a.id===id);dAppt(null,{date:a.date,time:a.time,dur:a.dur,kind:a.kind})},
  apSet(id,x){const a=S.appts.find(a=>a.id===id);a.status=x;save();dlg.close();toast(x==='cancel'?'Часът е отменен — посещението не се отчита.':'Часът е планиран отново.');render()},
  apDone(id){const a=S.appts.find(a=>a.id===id);if(a.kind==='Тренировка'){openLogger(a.cid,{apptId:id,date:a.date});return}a.status='done';save();dlg.close();toast('Отбелязан като проведен.');render()},
  calM:(_,x)=>{cal.m=x;render()},
@@ -1063,7 +1114,7 @@ const A={
 };
 
 /* ---------- events ---------- */
-document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;e.preventDefault();A[b.dataset.act]?.(b.dataset.id,b.dataset.x,b)});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;e.preventDefault();A[b.dataset.act]?.(b.dataset.id,b.dataset.x,b,e)});
 document.addEventListener('submit',e=>{e.preventDefault();e.target.closest('dialog')?.querySelector('[data-primary]')?.click()});
 document.addEventListener('input',e=>{
  const t=e.target;
