@@ -533,7 +533,7 @@ function sExport(){
 function sGeneral(){
  const t=localStorage.getItem('theme')||'system';
  return `<section>${hd('Тема')}<div class="chips" style="margin:14px 0 0">${[['system','Като системата'],['light','Светла'],['dark','Тъмна']].map(([k,l])=>`<button class="chip ${t===k?'on':''}" data-act="theme" data-x="${k}">${l}</button>`).join('')}</div></section>
- <section class="sec">${hd('Профил')}<p class="mute" style="margin:14px 0 16px">Влязъл като ${esc(me?.email?.replace(/@ltimov\.eu$/,''))}.</p><button class="btn" data-act="logout">${I('out',18)}Изход</button></section>`;
+ <section class="sec">${hd('Профил')}<p class="mute" style="margin:14px 0 16px">Влязъл като ${esc(me?.email?.replace(/@ltimov\.eu$/,''))}.</p><div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn" data-act="dPass">Смени паролата</button><button class="btn" data-act="logout">${I('out',18)}Изход</button></div></section>`;
 }
 function setTheme(t){
  if(t==='system')localStorage.removeItem('theme');else localStorage.setItem('theme',t);
@@ -798,6 +798,14 @@ const A={
   render.err='';me=data.user;await start();
  },
  retry:()=>start(),
+ // no email involved: the current password proves it's him, then auth.updateUser sets the new one
+ dPass:()=>dlgSet(`${dh('Смени паролата')}<form id="df" class="db"><div class="fg"><label style="grid-column:1/-1">Сегашна парола<input name="old" type="password" required autocomplete="current-password"></label><label>Нова парола<input name="pw" type="password" required minlength="8" autocomplete="new-password"></label><label>Новата още веднъж<input name="pw2" type="password" required autocomplete="new-password"></label></div></form><div class="df"><button class="btn" data-act="close">Отказ</button><button class="btn pri" data-act="savePass" data-primary>Смени</button></div>`),
+ async savePass(){const f=$('#df');if(!valid())return;if(f.pw2.value!==f.pw.value){f.pw2.setCustomValidity('Паролите не съвпадат.');f.reportValidity();return}
+  const{error:e1}=await sb.auth.signInWithPassword({email:me.email,password:f.old.value});
+  if(e1){f.old.setCustomValidity(/invalid/i.test(e1.message)?'Сегашната парола е грешна.':'Проверката не успя — провери връзката.');f.reportValidity();return}
+  const{error}=await sb.auth.updateUser({password:f.pw.value});
+  if(error){toast(/same|different/i.test(error.message)?'Новата парола трябва да е различна от сегашната.':'Паролата не беше сменена — опитай пак.');return}
+  dlg.close();toast('Паролата е сменена.')},
  logout:()=>dConfirm('Да изляза ли от профила на това устройство?','Изход',async()=>{await sb.auth.signOut();S=null;me=null;location.hash='';render()}),
  theme:(_,x)=>{setTheme(x);render()},
  logPick:()=>dPickClient('Тренировка за кой клиент?',id=>openLogger(id)),
