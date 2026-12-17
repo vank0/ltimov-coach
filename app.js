@@ -500,7 +500,7 @@ function sCoupons(){
 }
 function sExercises(){
  const own=S.exercises.filter(e=>!e.hidden&&!BUILTIN.some(b=>b.n===e.name)).sort((a,b)=>a.name.localeCompare(b.name,'bg')),hid=new Set(S.exercises.filter(e=>e.hidden).map(e=>e.name));
- return `<header class="top" style="margin-bottom:8px"><p class="lead" style="margin:0">Собствените упражнения се появяват при избор на упражнение, в програмите и в историята.</p><button class="btn pri" data-act="newExe">${I('plus')}Ново упражнение</button></header>
+ return `<header class="top" style="margin-bottom:24px"><p class="lead" style="margin:0">Собствените упражнения се появяват при избор на упражнение, в програмите и в историята.</p><button class="btn pri" data-act="newExe">${I('plus')}Ново упражнение</button></header>
  <section>${hd('Твоите',`<span class="dim">${own.length||''}</span>`)}${own.length?`<ul class="ledger">${own.map(e=>`<li><button class="lr" data-act="editExe" data-id="${e.id}"><span class="lr-m"><b>${esc(e.name)}</b><small>${esc(e.grp)}${e.risk?` · рисково за ${[...e.risk].map(r=>RN[r]).join(', ')}`:''}${e.alt?` · иначе ${esc(e.alt)}`:''}</small></span>${I('right')}</button></li>`).join('')}</ul>`:empty('Още няма. Добави от бутона или направо при избор на упражнение.')}</section>
  <section class="sec">${hd('Вградени',`<span class="dim">${hid.size?`${hid.size} скрити`:''}</span>`)}<p class="hint" style="margin:12px 0 4px">Скритите не се предлагат при избор, но остават в историята.</p>${GROUPS.filter(g=>BUILTIN.some(e=>e.g===g)).map(g=>`<details class="wk"><summary><span class="grow"><b>${g}</b><small>${pl(BUILTIN.filter(e=>e.g===g).length,'упражнение','упражнения')}</small></span>${I('right',18)}</summary><ul class="ledger" style="padding-bottom:12px">${BUILTIN.filter(e=>e.g===g).map(e=>`<li class="lr" style="min-height:48px;padding:8px 0"><span class="lr-m"><b style="font-size:16px;${hid.has(e.n)?'color:var(--dim);text-decoration:line-through':''}">${esc(e.n)}</b></span><button class="btn sm ghost" data-act="hideExe" data-x="${esc(e.n)}">${hid.has(e.n)?'Покажи':'Скрий'}</button></li>`).join('')}</ul></details>`).join('')}</section>`;
 }
@@ -923,7 +923,9 @@ const A={
  delExe:id=>dConfirm('Да изтрия ли упражнението? Минали тренировки и програми с него остават непроменени.','Изтрий',async()=>{if(await db.del('exercises',id)){rebuildCat();render()}}),
  async hideExe(_,x){const e=S.exercises.find(e=>e.name===x);
   if(e){if(!await db.del('exercises',e.id))return}else if(!await db.save('exercises',{id:uid(),name:x,grp:BUILTIN.find(b=>b.n===x).g,risk:'',alt:'',hidden:true}))return;
-  rebuildCat();render()},
+  // re-render keeps the groups the coach had open, so hiding several in a row stays in place
+  const open=[...document.querySelectorAll('details.wk[open] summary b')].map(b=>b.textContent);
+  rebuildCat();render();document.querySelectorAll('details.wk').forEach(d=>{if(open.includes(d.querySelector('summary b').textContent))d.open=true})},
  expCsv:(_,k)=>{const[t,rows,cols]=EXPORTS[k];download(`ltimov-${k}-${stampD()}.csv`,toCSV(rows(),cols),'text/csv;charset=utf-8')},
  expAll:()=>{const o={exported:new Date().toISOString()};for(const k in TB)o[TB[k]]=S[k];download(`ltimov-backup-${stampD()}.json`,JSON.stringify(o,null,1),'application/json')},
  expClient:id=>{const c=byId(id),o={exported:new Date().toISOString(),client:c};for(const k of ['sales','payments','appts','workouts','measures','photos'])o[TB[k]]=S[k].filter(r=>r.client_id===id);
