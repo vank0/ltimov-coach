@@ -362,7 +362,7 @@ function vClient(id,tab){
 function cardBlock(i){
  const s=i.s,lim=s.sessions!=null;
  return `<section class="cardb">${hd(esc(s.name),stt(i.state[0],i.state[1]))}
- ${score([[lim?Math.max(0,i.left):i.used,lim?`остават от ${s.sessions}`:'посещения','v'],[money(i.paid),`платено от ${money(s.price)}`],[money(i.debt),'дължи',i.debt?'bad':''],[s.end?fD(s.end):'—',s.end?(i.daysLeft>=0?`край · след ${pl(i.daysLeft,'ден','дни')}`:'изтекла'):'без срок',i.expired?'bad':'']],'s4 flat')}
+ ${score([[lim?Math.max(0,i.left):i.used,lim?`остават от ${s.sessions}`:'посещения','v'],[money(i.paid),`платено от ${money(s.price)}`],[money(i.debt),'дължи',i.debt?'bad':''],[s.end?fD(s.end):'—',s.end?(i.daysLeft>=0?`край · след ${pl(i.daysLeft,'ден','дни')}`:'изтекла'):'без срок',i.expired?'bad dt':'dt']],'s4 flat')}
  ${cardPunch(i,true)}
  <p class="hint">${i.used} използвани от ${fD(s.start)}${i.left!=null&&i.left<0?` · ${-i.left} над пакета`:''}.${s.kind==='training'?' Всяка записана тренировка запълва едно квадратче.':' Всеки проведен час запълва едно квадратче.'}</p></section>`;
 }

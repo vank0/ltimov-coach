@@ -101,6 +101,7 @@ body.out{display:block}
 .score span{color:var(--mute);font-size:14px;line-height:1.3}
 .score b.v{color:var(--v2)}
 .score b.bad{color:var(--bad)}
+.score b.dt{font-size:clamp(18px,2vw,24px);white-space:normal}
 .score.sm b{font-size:24px}
 .score.flat{border-top:0}
 @media(min-width:720px){
@@ -316,7 +317,7 @@ legend{font-family:var(--h);font-weight:400;font-size:22px;color:var(--ink);marg
 .strip .td b{color:var(--v2)}
 .strip .on{background:var(--v);color:#fff}
 .strip .on b,.strip .on:hover b,.strip .on small{color:#fff}
-.strip .on i{background:#fff}
+.strip .on i:not(.no){background:#fff}
 /* time grid: blocks sit at their real time, overlaps share the width */
 .cg{--h:52px;--g:44px;border-top:1px solid var(--rule2)}
 .cg.dy{--h:64px}
