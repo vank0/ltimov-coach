@@ -3,23 +3,34 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>L.TIMOV Coach App</title>
-<meta name="claude:search" content="Концепция на мобилно и настолно приложение за личен треньор: клиенти, абонаменти с автоматично отчитане на тренировките, клиентски картон, тренировъчни програми, история, измервания с графики, плащания и седмичен график. Тъмен графитен дизайн като тренировъчен дневник: тесен български шрифт, тънки линии, лилави отметки, абонаментът е перфокарта с квадратче за всяка тренировка. Долна навигация на телефон и странична на компютър. Програми, предложени от Claude през MCP сървър, чакат одобрение от треньора. Прилича на CRM и тренировъчен дневник.">
+<title>Тимов · Треньор</title>
 <meta name="theme-color" content="#111013">
+<link rel="icon" type="image/png" href="logo.png">
+<link rel="apple-touch-icon" href="logo.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Extra+Condensed:wght@600;700;800&family=Sofia+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Yeseva+One&family=Golos+Text:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#111013;--s1:#18171b;--s2:#211f25;--s3:#2e2b33;--rule:#29272d;--rule2:#3b3842;--ink:#efece6;--mute:#a39eaa;--dim:#88838f;--v:#7b4cf7;--v2:#c6b3ff;--vbg:#1e1830;--ok:#86d3a6;--warn:#e9b44c;--bad:#ff8270;--d:'Sofia Sans Extra Condensed','Arial Narrow',sans-serif;--t:'Sofia Sans',system-ui,sans-serif}
+/* palette from ltimov.eu: obsidian / marble, crimson, bronze */
+:root{--h:'Yeseva One',Georgia,serif;--t:'Golos Text',system-ui,sans-serif;--d:'JetBrains Mono',ui-monospace,monospace;
+ --v:oklch(.50 .185 25);--vh:oklch(.45 .18 25)}
+:root,[data-theme=dark]{color-scheme:dark;--bg:oklch(.135 .010 55);--s1:oklch(.18 .012 55);--s2:oklch(.22 .012 55);--s3:oklch(.30 .012 55);
+ --rule:oklch(.70 .092 72 / .16);--rule2:oklch(.70 .092 72 / .30);--ink:oklch(.905 .014 84);--mute:oklch(.72 .014 68);--dim:oklch(.62 .012 68);
+ --v2:oklch(.72 .15 28);--vbg:oklch(.20 .045 25);--br:oklch(.70 .092 72);--brbg:oklch(.21 .03 70);
+ --ok:oklch(.78 .12 150);--warn:oklch(.80 .13 80);--bad:oklch(.74 .16 40);--today:oklch(.16 .014 60);--half:oklch(.165 .010 55)}
+[data-theme=light]{color-scheme:light;--bg:oklch(.918 .014 84);--s1:oklch(.955 .010 84);--s2:oklch(.88 .016 84);--s3:oklch(.82 .018 84);
+ --rule:oklch(.175 .010 55 / .13);--rule2:oklch(.175 .010 55 / .26);--ink:oklch(.175 .010 55);--mute:oklch(.40 .012 55);--dim:oklch(.47 .012 55);
+ --v2:oklch(.47 .18 25);--vbg:oklch(.885 .035 30);--br:oklch(.52 .084 68);--brbg:oklch(.885 .03 75);
+ --ok:oklch(.46 .12 150);--warn:oklch(.50 .12 70);--bad:oklch(.50 .18 35);--today:oklch(.90 .02 80);--half:oklch(.90 .014 84)}
 *{box-sizing:border-box;min-width:0}
-html{caret-color:var(--v2);scrollbar-color:var(--s3) var(--bg);scroll-padding-top:72px;-webkit-text-size-adjust:100%}
+html{caret-color:var(--v2);scrollbar-color:var(--s3) var(--bg);scroll-padding-top:72px;-webkit-text-size-adjust:100%;font-synthesis:none}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--t);overflow-x:clip;-webkit-tap-highlight-color:transparent;font-variant-numeric:tabular-nums}
-h1,h2,h3{text-wrap:balance;margin:0;font-family:var(--d);font-weight:800;line-height:.95}
-h1{font-size:clamp(46px,7vw,76px)}
-h2{font-size:clamp(26px,3vw,30px);font-weight:700}
-h3{font-size:22px;font-weight:700}
+h1,h2,h3{text-wrap:balance;margin:0;font-family:var(--h);font-weight:400;line-height:1.05;letter-spacing:.005em}
+h1{font-size:clamp(34px,5vw,54px)}
+h2{font-size:clamp(21px,2.2vw,24px)}
+h3{font-size:19px}
 p{margin:0;text-wrap:pretty}
 ::selection{background:var(--v);color:#fff}
 ::placeholder{color:var(--dim);opacity:1}
@@ -33,16 +44,14 @@ a{color:var(--v2);text-decoration:none}
 .dim{color:var(--dim)}
 .scroll{overflow-x:auto}
 .empty{padding:22px 0;color:var(--dim)}
-.fine{font-size:14px;color:var(--dim);margin-top:48px;padding-top:16px;border-top:1px solid var(--rule)}
-.fine button{color:var(--v2);text-decoration:underline;text-underline-offset:3px;min-height:36px}
 
 /* navigation */
-#nav{position:fixed;inset:auto 0 0;z-index:20;display:flex;justify-content:space-around;align-items:stretch;background:var(--bg);border-top:1px solid var(--rule2);padding:0 4px env(safe-area-inset-bottom)}
-#nav a{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:13px;font-weight:600;color:var(--dim);min-width:64px;min-height:60px}
+#nav{position:fixed;inset:auto 0 0;z-index:20;display:flex;justify-content:space-around;align-items:stretch;background:var(--bg);border-top:1px solid var(--rule2);padding:0 2px env(safe-area-inset-bottom)}
+#nav a{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;font-weight:600;color:var(--dim);min-width:54px;min-height:60px}
 #nav a[aria-current=page]{color:var(--ink)}
-#nav a[aria-current=page]::before{content:'';position:absolute;top:-1px;left:16px;right:16px;height:3px;background:var(--v)}
-#nav .fab{align-self:center;display:grid;place-items:center;width:52px;height:44px;border-radius:8px;background:var(--v);color:#fff}
-#nav .fab span,#nav .brand,#nav .side{display:none}
+#nav a[aria-current=page]::before{content:'';position:absolute;top:-1px;left:12px;right:12px;height:3px;background:var(--v)}
+#nav .fab{align-self:center;display:grid;place-items:center;width:48px;height:44px;border-radius:8px;background:var(--v);color:#fff}
+#nav .fab span,#nav .brand{display:none}
 main{padding:calc(22px + env(safe-area-inset-top)) 18px calc(100px + env(safe-area-inset-bottom));max-width:1200px;margin:0 auto}
 @media(min-width:900px){
  body{display:grid;grid-template-columns:224px minmax(0,1fr)}
@@ -53,56 +62,70 @@ main{padding:calc(22px + env(safe-area-inset-top)) 18px calc(100px + env(safe-ar
  #nav a[aria-current=page]::before{display:none}
  #nav a[aria-current=page] svg{color:var(--v2)}
  #nav .brand{display:flex;align-items:center;gap:12px;padding:0 24px 34px;color:var(--ink)}
- #nav .fab{order:9;margin:auto 20px 0;align-self:stretch;padding:0 16px;width:auto;height:46px;display:flex;gap:8px;justify-content:center;font-weight:700;font-size:15px}
+ #nav .fab{order:9;margin:auto 20px 0;align-self:stretch;padding:0 16px;width:auto;height:46px;display:flex;gap:8px;justify-content:center;font-weight:600;font-size:15px}
  #nav .fab span{display:inline}
- #nav .side{display:block;order:10;margin:14px 24px 0;font-size:13px;color:var(--dim)}
  main{padding:40px 48px 64px;width:100%}
 }
-.brand b{font-family:var(--d);font-size:30px;font-weight:800;line-height:1;letter-spacing:.01em}
+body.out #nav{display:none}
+body.out{display:block}
+.brand b{font-family:var(--h);font-weight:400;font-size:20px;line-height:1;text-transform:uppercase;letter-spacing:.1em}
+.brand img{height:34px;width:auto;filter:drop-shadow(0 1px 3px oklch(0 0 0 / .35))}
 .mbrand{display:flex;align-items:center;gap:10px;margin-bottom:26px}
-.mbrand svg{width:20px;height:25px}
-.mbrand b{font-size:24px}
+.mbrand img{height:28px}
+.mbrand b{font-size:17px}
 @media(min-width:900px){.mbrand{display:none}}
+
+/* login */
+.login{min-height:100dvh;display:grid;place-items:center;padding:24px;margin:calc(-22px - env(safe-area-inset-top)) -18px calc(-100px - env(safe-area-inset-bottom))}
+.login-f{width:min(360px,100%);display:grid;gap:16px}
+.login-f .brand{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+.login-f .brand img{height:52px}
+.login-f .brand b{font-size:26px}
+.err{color:var(--bad);font-size:15px}
 
 /* page structure */
 .top{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;flex-wrap:wrap;margin-bottom:30px}
-.lead{font-size:clamp(17px,1.8vw,20px);color:var(--mute);margin-top:12px;max-width:60ch}
+.lead{font-size:clamp(17px,1.8vw,19px);color:var(--mute);margin-top:12px;max-width:60ch}
 .lead b{color:var(--ink);font-weight:600}
 .hd{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding-bottom:10px;border-bottom:1px solid var(--rule2)}
 .sec{margin-top:44px}
 .grid2{display:grid;gap:0 56px;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));align-items:start}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.cardb+.cardb{margin-top:36px}
 
 /* scoreboard */
 .score{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 0;padding:20px 0;border-top:1px solid var(--rule2);border-bottom:1px solid var(--rule2)}
-.score>div{display:grid;gap:6px;align-content:start;padding:0 18px;border-left:1px solid var(--rule)}
+.score>div{display:grid;gap:8px;align-content:start;padding:0 16px;border-left:1px solid var(--rule)}
 .score>div:nth-child(odd){border-left:0;padding-left:0}
-.score b{font-family:var(--d);font-weight:700;font-size:clamp(40px,5vw,56px);line-height:.85;white-space:nowrap}
+.score b{font-family:var(--d);font-weight:500;font-size:clamp(24px,3vw,36px);line-height:1;letter-spacing:-.02em;white-space:nowrap}
 .score span{color:var(--mute);font-size:14px;line-height:1.3}
 .score b.v{color:var(--v2)}
 .score b.bad{color:var(--bad)}
-.score.sm b{font-size:36px}
+.score.sm b{font-size:24px}
 .score.flat{border-top:0}
 @media(min-width:720px){
  .score.s4{grid-template-columns:repeat(4,minmax(0,1fr))}
  .score.s3{grid-template-columns:repeat(3,minmax(0,1fr))}
- .score.s3>div:nth-child(odd),.score.s4>div:nth-child(odd){border-left:1px solid var(--rule);padding-left:18px}
+ .score.s3>div:nth-child(odd),.score.s4>div:nth-child(odd){border-left:1px solid var(--rule);padding-left:16px}
  .score>div:first-child{border-left:0!important;padding-left:0!important}
 }
 
 /* punch card: one cell per session in the package */
 .punch{display:flex;flex-wrap:wrap;gap:6px 4px;margin:20px 0 8px}
-.punch i{display:grid;place-items:center;width:28px;height:28px;border:1.5px solid var(--rule2);border-radius:3px;font-style:normal;font-family:var(--d);font-size:15px;font-weight:700;color:var(--dim)}
+.punch i{display:grid;place-items:center;width:28px;height:28px;border:1.5px solid var(--rule2);border-radius:3px;font-style:normal;font-family:var(--d);font-size:12px;font-weight:500;color:var(--dim)}
 .punch i:nth-child(5n):not(:last-child){margin-right:10px}
-@media(min-width:720px){.punch{gap:8px 6px}.punch i{width:36px;height:36px;font-size:17px}.punch i:nth-child(5n):not(:last-child){margin-right:14px}}
-.punch i.u{background:var(--v);border-color:var(--v);color:#fff}
-.punch i.x{background:var(--bad);border-color:var(--bad);color:#1a0d0b}
+@media(min-width:720px){.punch{gap:8px 6px}.punch i{width:36px;height:36px;font-size:13px}.punch i:nth-child(5n):not(:last-child){margin-right:14px}}
+.punch i.u{background:var(--br);border-color:var(--br);color:var(--bg)}
+.punch i.x{background:var(--bad);border-color:var(--bad);color:var(--bg)}
 .pmini{display:flex;gap:2px;margin-top:9px;max-width:240px}
 .pmini i{flex:1;height:5px;background:var(--s3);border-radius:1px}
 .pmini i:nth-child(5n):not(:last-child){margin-right:4px}
-.pmini i.u{background:var(--v)}
+.pmini i.u{background:var(--br)}
 .pmini i.x{background:var(--bad)}
-.pmini i.n{background:repeating-linear-gradient(90deg,var(--v2) 0 3px,transparent 3px 5px)}
+.pmini i.n{background:repeating-linear-gradient(90deg,var(--br) 0 3px,transparent 3px 5px)}
+.unl{color:var(--mute);font-size:14px;margin-top:6px}
+.unl.big{margin:20px 0 8px;font-size:16px}
+.unl.big b{font-family:var(--d);font-weight:500;font-size:32px;color:var(--br)}
 @keyframes stamp{0%{transform:scale(1.8) rotate(-10deg);opacity:0}55%{transform:scale(.9);opacity:1}100%{transform:none}}
 .punch i.new,.pmini i.new{animation:stamp .4s cubic-bezier(.2,.8,.2,1) .3s both}
 
@@ -112,17 +135,16 @@ main{padding:calc(22px + env(safe-area-inset-top)) 18px calc(100px + env(safe-ar
 .st.ok{color:var(--ok)}.st.warn{color:var(--warn)}.st.bad{color:var(--bad)}.st.v{color:var(--v2)}.st.n{color:var(--mute)}
 .sts{display:flex;gap:6px 18px;flex-wrap:wrap}
 .chip{display:inline-flex;align-items:center;gap:6px;padding:2px 8px;border-radius:4px;border:1px solid var(--rule2);color:var(--mute);font-size:13px;font-weight:600;white-space:nowrap}
-.chip.acc{border-color:#4b3a85;color:var(--v2);background:var(--vbg)}
 button.chip{min-height:40px;padding:0 14px;font-size:15px}
 button.chip:hover{color:var(--ink)}
 button.chip.on{background:var(--v);border-color:var(--v);color:#fff}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
 @media(max-width:700px){.chips.sx{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-right:-18px;padding-right:18px}.chips.sx::-webkit-scrollbar{display:none}.chips.sx>*{flex:none}}
-.btn{color:var(--ink);display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border-radius:6px;border:1px solid var(--rule2);font-weight:700;font-size:15px;white-space:nowrap;transition:background .15s,border-color .15s,transform .1s}
+.btn{color:var(--ink);display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border-radius:6px;border:1px solid var(--rule2);font-weight:600;font-size:15px;white-space:nowrap;transition:background .15s,border-color .15s,transform .1s}
 .btn:hover{background:var(--s2)}
 .btn:active{transform:scale(.98)}
 .btn.pri{background:var(--v);border-color:var(--v);color:#fff}
-.btn.pri:hover{background:#6a3be6;border-color:#6a3be6}
+.btn.pri:hover{background:var(--vh);border-color:var(--vh)}
 .btn.ghost{border-color:transparent;color:var(--v2);padding:0 8px}
 .btn.ghost:hover{background:var(--vbg)}
 .btn.sm{min-height:40px;padding:0 12px;font-size:14px}
@@ -137,21 +159,21 @@ button.chip.on{background:var(--v);border-color:var(--v);color:#fff}
 a.lr:hover b,button.lr:hover b,button.li:hover b,a.lr-m:hover b{color:var(--v2)}
 .lr[aria-current=page]{background:var(--vbg);border-radius:6px;border-bottom-color:transparent;padding-left:14px;padding-right:10px}
 .lr-m,.li .grow{flex:1;display:grid;gap:2px;color:var(--ink)}
-.lr-m b,.li .grow b{font-size:17px;font-weight:700}
+.lr-m b,.li .grow b{font-size:17px;font-weight:600}
 .lr-m small,.li .grow small{color:var(--mute)}
 .lr-n{text-align:right;flex:none;display:grid;line-height:1}
-.lr-n b{font-family:var(--d);font-size:36px;font-weight:700;line-height:.9}
-.lr-n small{color:var(--dim);font-size:13px;margin-top:4px}
+.lr-n b{font-family:var(--d);font-size:26px;font-weight:500;line-height:1}
+.lr-n small{color:var(--dim);font-size:13px;margin-top:6px}
 .av{display:grid;place-items:center;width:26px;color:var(--v2);flex:none}
 
 /* timeline */
 .tl{display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--rule)}
 .tl-b{flex:1;display:flex;align-items:center;gap:16px;padding:14px 0;text-align:left;min-height:66px}
-.tl-t{display:grid;width:62px;flex:none}
-.tl-t b{font-family:var(--d);font-size:30px;font-weight:700;line-height:.9}
-.tl-t small{color:var(--dim);font-size:13px;margin-top:3px}
+.tl-t{display:grid;width:64px;flex:none}
+.tl-t b{font-family:var(--d);font-size:20px;font-weight:500;line-height:1}
+.tl-t small{color:var(--dim);font-size:13px;margin-top:5px}
 .tl-c{display:grid;gap:2px}
-.tl-c b{font-size:17px;font-weight:700}
+.tl-c b{font-size:17px;font-weight:600}
 .tl-c small{color:var(--mute)}
 .tl.done .tl-t b,.tl.done .tl-c b{color:var(--mute)}
 .tl.cancel .tl-t b,.tl.cancel .tl-c b{color:var(--dim)}
@@ -160,23 +182,23 @@ a.lr:hover b,button.lr:hover b,button.li:hover b,a.lr-m:hover b{color:var(--v2)}
 .tl.next .tl-t b{color:var(--v2)}
 .tl.next .tl-b{padding-left:14px}
 .tl.next .tl-c small{color:var(--v2)}
-.tl.mas .tl-c small{color:#a9cfff}
+.tl.mas .tl-c small{color:var(--br)}
 .tl-ok{color:var(--ok);padding-right:2px;display:grid}
 
 /* profile */
 .prof{container-type:inline-size}
 .back{margin:-10px 0 16px -8px}
 .ph{display:grid;gap:18px;margin-bottom:26px}
-.ph h1{font-size:clamp(48px,11cqi,84px)}
+.ph h1{font-size:clamp(36px,8cqi,60px)}
 .ph .meta{color:var(--mute);font-size:18px;margin-top:10px}
 @container (min-width:720px){.ph{grid-template-columns:minmax(0,1fr) auto;align-items:end}}
 .tabs{display:flex;gap:26px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--rule2);margin:0 -18px 30px;padding:0 18px}
 .tabs::-webkit-scrollbar{display:none}
-.tabs a{flex:none;padding:12px 0 13px;color:var(--mute);font-weight:700;font-size:16px;box-shadow:inset 0 -3px 0 transparent}
+.tabs a{flex:none;padding:12px 0 13px;color:var(--mute);font-weight:600;font-size:16px;box-shadow:inset 0 -3px 0 transparent}
 .tabs a:hover{color:var(--ink)}
 .tabs a[aria-current=page]{color:var(--ink);box-shadow:inset 0 -3px 0 var(--v)}
-.tabs .dot{display:inline-block;width:7px;height:7px;border-radius:1px;background:var(--v2);margin-left:6px;vertical-align:middle}
 @container (min-width:620px){.tabs{margin:0 0 32px;padding:0}}
+@media(min-width:900px){main>.tabs{margin:0 0 32px;padding:0}}
 .cols{display:grid;gap:44px 56px;grid-template-columns:minmax(0,1fr)}
 @container (min-width:780px){.cols{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 .split{display:grid;gap:28px}
@@ -191,32 +213,31 @@ a.lr:hover b,button.lr:hover b,button.li:hover b,a.lr-m:hover b{color:var(--v2)}
 .nx li{display:flex;justify-content:space-between;align-items:baseline;gap:14px;padding:11px 0;border-bottom:1px solid var(--rule)}
 .nx span{display:grid;gap:1px}
 .nx small{color:var(--dim);font-size:13px}
-.nx b{font-family:var(--d);font-size:23px;font-weight:700;white-space:nowrap;line-height:1.1}
-.note,.warnbox,.aibox{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border:1px solid rgba(233,180,76,.32);background:rgba(233,180,76,.06);border-radius:6px;color:#f0d6a0;font-size:15px}
-.note.v,.aibox{border-color:#43357a;background:var(--vbg);color:var(--v2)}
-.note .i,.warnbox .i,.aibox .i{margin-top:2px}
+.nx b{font-family:var(--d);font-size:16px;font-weight:500;white-space:nowrap;line-height:1.2}
+.note,.warnbox{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border:1px solid color-mix(in oklch,var(--warn) 40%,transparent);background:color-mix(in oklch,var(--warn) 8%,transparent);border-radius:6px;color:var(--ink);font-size:15px}
+.note .i,.warnbox .i{margin-top:2px;color:var(--warn)}
 .dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:14px 22px;margin:0}
 .dl div{display:grid;gap:2px;padding-top:10px;border-top:1px solid var(--rule)}
 .dl dt{color:var(--dim);font-size:13px}
 .dl dd{margin:0;font-weight:600;font-size:17px}
 .ex,table.t{width:100%;border-collapse:collapse;font-size:16px}
 .ex td{padding:11px 0;border-bottom:1px solid var(--rule);vertical-align:baseline}
-.ex td+td{text-align:right;padding-left:14px;white-space:nowrap;font-family:var(--d);font-size:21px;font-weight:700}
+.ex td+td{text-align:right;padding-left:14px;white-space:nowrap;font-family:var(--d);font-size:15px;font-weight:500}
 .ex td.m{color:var(--mute)}
 .ex small{display:block;color:var(--dim);font-size:13px}
 table.t th{text-align:left;font-weight:600;color:var(--dim);font-size:13px;padding:10px 12px 8px 0;border-bottom:1px solid var(--rule2)}
 table.t td{padding:12px 12px 12px 0;border-bottom:1px solid var(--rule)}
 table.t .n{text-align:right;white-space:nowrap}
-table.t td.n b{font-family:var(--d);font-size:21px;font-weight:700}
+table.t td.n b{font-family:var(--d);font-size:16px;font-weight:500}
 .wk{border-bottom:1px solid var(--rule)}
 .wk summary{list-style:none;cursor:pointer;display:flex;gap:16px;align-items:center;padding:14px 0;min-height:66px}
 .wk summary::-webkit-details-marker{display:none}
 .wk summary:hover b{color:var(--v2)}
 .wk .date{display:grid;width:46px;flex:none;line-height:1}
-.wk .date b{font-family:var(--d);font-size:36px;font-weight:700}
-.wk .date small{color:var(--dim);font-size:13px;margin-top:2px}
+.wk .date b{font-family:var(--d);font-size:24px;font-weight:500}
+.wk .date small{color:var(--dim);font-size:13px;margin-top:4px}
 .wk .grow{flex:1;display:grid;gap:2px}
-.wk .grow b{font-size:17px}
+.wk .grow b{font-size:17px;font-weight:600}
 .wk .grow small{color:var(--mute)}
 .wk summary>.i:last-child{color:var(--dim);transition:transform .2s}
 .wk[open] summary>.i:last-child{transform:rotate(90deg)}
@@ -224,14 +245,15 @@ table.t td.n b{font-family:var(--d);font-size:21px;font-weight:700}
 @media(max-width:520px){.wk .body{padding-left:0}}
 .lines{display:grid;gap:9px}
 .lines div{display:flex;justify-content:space-between;gap:4px 14px;flex-wrap:wrap}
-.lines span{color:var(--mute);font-family:var(--d);font-size:20px;font-weight:600}
-.month{font-family:var(--d);font-weight:700;font-size:24px;color:var(--mute);margin:30px 0 2px}
+.lines span{color:var(--mute);font-family:var(--d);font-size:14px;font-weight:500}
+.month{font-family:var(--h);font-weight:400;font-size:20px;color:var(--mute);margin:30px 0 2px}
 .chart{width:100%;display:block}
 .photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px}
 .pho{position:relative;display:grid;gap:6px;margin:0;font-size:13px;color:var(--mute)}
 .pho .pic{aspect-ratio:3/4;border-radius:4px;overflow:hidden;background:var(--s1)}
-.pho .pic img,.pho .pic svg{width:100%;height:100%;object-fit:cover;display:block}
-.pho .ib{position:absolute;top:4px;right:4px;background:rgba(17,16,19,.75);width:36px;height:36px}
+.pho .pic img{width:100%;height:100%;object-fit:cover;display:block}
+.pho .pic img:not([src]){visibility:hidden}
+.pho .ib{position:absolute;top:4px;right:4px;background:color-mix(in oklch,var(--bg) 75%,transparent);width:36px;height:36px}
 .cmp{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:520px;margin-top:16px}
 .cmp .pho{font-size:14px}
 
@@ -240,59 +262,60 @@ label{display:grid;gap:6px;font-size:14px;color:var(--mute);font-weight:500}
 input,select,textarea{width:100%;font-size:16px;background:var(--s1);border:1px solid var(--rule2);border-radius:6px;padding:10px 12px;min-height:44px;color:var(--ink)}
 textarea{resize:vertical;line-height:1.45}
 input:focus,select:focus,textarea:focus{border-color:var(--v2);outline:none}
+input[readonly]{background:transparent}
 .fg{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))}
 .tog{display:flex;align-items:center;gap:10px;color:var(--ink);font-size:15px;min-height:44px}
 .tog input{width:20px;height:20px;min-height:0;accent-color:var(--v)}
 fieldset{border:0;padding:0;margin:0;display:grid;gap:12px}
-legend{font-family:var(--d);font-weight:700;font-size:26px;color:var(--ink);margin-bottom:10px;padding:0}
+legend{font-family:var(--h);font-weight:400;font-size:22px;color:var(--ink);margin-bottom:10px;padding:0}
 .search{position:relative}
 .search .i{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--dim)}
 .search input{padding-left:40px}
 
 /* logger and editor */
 .segs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
-.seg{flex:none;display:grid;text-align:left;padding:8px 14px;border-radius:6px;border:1px solid var(--rule2);min-height:52px;font-size:15px;font-weight:700;max-width:240px}
+.seg{flex:none;display:grid;text-align:left;padding:8px 14px;border-radius:6px;border:1px solid var(--rule2);min-height:52px;font-size:15px;font-weight:600;max-width:240px}
 .seg small{color:var(--v2);font-weight:600;font-size:13px}
 .seg.on{border-color:var(--v);background:var(--vbg)}
 .exc{border-top:1px solid var(--rule2);padding-top:14px;display:grid;gap:10px}
 .exc .ch{display:flex;flex-wrap:wrap;align-items:flex-start;gap:12px}
 .exc .ch>div{flex:1}
-.exn{font-family:var(--d);font-weight:800;font-size:36px;line-height:.85;color:var(--v2);width:38px;flex:none}
-.exc h3{font-size:25px}
+.exn{font-family:var(--d);font-weight:500;font-size:22px;line-height:1.1;color:var(--v2);width:34px;flex:none}
+.exc h3{font-size:20px}
 .hint{font-size:14px;color:var(--mute)}
+.hint.bad{color:var(--bad)}
 .sug{display:flex;gap:8px;align-items:flex-start;font-size:14px;color:var(--v2)}
 .sug .i{margin-top:2px}
 .sets{display:grid;gap:6px}
 .sr,.sh{display:grid;grid-template-columns:30px minmax(0,1fr) minmax(0,1fr) 44px;gap:8px;align-items:center}
 .sh{font-size:13px;color:var(--dim);text-align:center}
-.sr>span{color:var(--dim);font-family:var(--d);font-size:21px;font-weight:700;text-align:center}
-.sr input{text-align:center;font-family:var(--d);font-size:26px;font-weight:700;padding:4px;border:0;border-bottom:2px solid var(--rule2);border-radius:4px 4px 0 0}
+.sr>span{color:var(--dim);font-family:var(--d);font-size:15px;font-weight:500;text-align:center}
+.sr input{text-align:center;font-family:var(--d);font-size:20px;font-weight:500;padding:4px;border:0;border-bottom:2px solid var(--rule2);border-radius:4px 4px 0 0}
 .sr input:focus{border-bottom-color:var(--v)}
 .lg-sub{display:grid;gap:4px}
 .lg-sub .pmini{max-width:none;margin:0}
 .pe-r{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) 44px;gap:8px;align-items:end;padding:10px 0;border-bottom:1px solid var(--rule)}
 .pe-n{grid-column:1/-1;display:grid;text-align:left;gap:1px;min-height:40px}
-.pe-n b{font-size:17px}
+.pe-n b{font-size:17px;font-weight:600}
 .pe-n small{color:var(--dim)}
 .pe-n:hover b{color:var(--v2)}
 .pe-r label{font-size:13px;gap:3px}
-.pe-r input{text-align:center;min-height:40px;padding:6px;font-family:var(--d);font-size:21px;font-weight:700}
+.pe-r input{text-align:center;min-height:40px;padding:6px;font-family:var(--d);font-size:16px;font-weight:500}
 @media(min-width:700px){.pe-r{grid-template-columns:minmax(0,1fr) 70px 92px 78px 44px}.pe-n{grid-column:auto}}
-.dn{flex:1 1 180px;font-family:var(--d);font-weight:700;font-size:25px;background:transparent;border-color:transparent;padding-left:0}
+.dn{flex:1 1 180px;font-family:var(--h);font-size:22px;background:transparent;border-color:transparent;padding-left:0}
 .dn:hover{border-color:var(--rule2)}
 
 /* calendar */
 .strip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-top:1px solid var(--rule2);border-bottom:1px solid var(--rule2);margin-bottom:10px}
-.strip button{display:grid;justify-items:center;padding:10px 0 8px;min-height:70px}
+.strip button{display:grid;justify-items:center;padding:10px 0 8px;min-height:70px;gap:2px}
 .strip button:hover b{color:var(--v2)}
 .strip small{color:var(--dim);font-size:13px;font-weight:600}
-.strip b{font-family:var(--d);font-size:32px;font-weight:700;line-height:1}
-.strip i{width:5px;height:5px;border-radius:1px;background:var(--v2);margin-top:4px}
+.strip b{font-family:var(--d);font-size:22px;font-weight:500;line-height:1.1}
+.strip i{width:5px;height:5px;border-radius:1px;background:var(--br);margin-top:4px}
 .strip i.no{background:transparent}
 .strip .td b{color:var(--v2)}
 .strip .on{background:var(--v);color:#fff}
-.strip .on b,.strip .on:hover b{color:#fff}
-.strip .on small{color:#fff}
+.strip .on b,.strip .on:hover b,.strip .on small{color:#fff}
 .strip .on i{background:#fff}
 /* time grid: blocks sit at their real time, overlaps share the width */
 .cg{--h:52px;--g:44px;border-top:1px solid var(--rule2)}
@@ -300,30 +323,31 @@ legend{font-family:var(--d);font-weight:700;font-size:26px;color:var(--ink);marg
 @media(min-width:900px){.cg{--h:60px;--g:58px}.cg.dy{--h:72px}}
 .cg-head,.cg-body{display:grid;grid-template-columns:var(--g) repeat(var(--n),minmax(0,1fr))}
 .cg-head{position:sticky;top:0;z-index:4;background:var(--bg);border-bottom:1px solid var(--rule2)}
-.cg-d{display:grid;justify-items:center;padding:8px 0 6px;min-height:56px}
+.cg-d{display:grid;justify-items:center;padding:8px 0 6px;min-height:56px;gap:2px}
 .cg-d small{color:var(--dim);font-size:13px;font-weight:600}
-.cg-d b{font-family:var(--d);font-size:28px;font-weight:700;line-height:1}
+.cg-d b{font-family:var(--d);font-size:20px;font-weight:500;line-height:1.1}
 .cg-d:hover b,.cg-d.td b{color:var(--v2)}
 .cg-body{height:calc(var(--h)*var(--rows) + 1px)}
 .cg-hrs{position:relative}
-.cg-hrs span{position:absolute;right:8px;transform:translateY(-50%);font-size:12px;color:var(--dim)}
+.cg-hrs span{position:absolute;right:8px;transform:translateY(-50%);font-size:12px;color:var(--dim);font-family:var(--d)}
 .cg-hrs span:first-child{transform:translateY(2px)}
-.cg-col{position:relative;border-left:1px solid var(--rule);cursor:cell;background-image:linear-gradient(var(--rule) 1px,transparent 1px),linear-gradient(#1c1b20 1px,transparent 1px);background-size:100% var(--h),100% calc(var(--h)/2)}
-.cg-col.td{background-color:#16141d}
-.ev{position:absolute;display:flex;flex-direction:column;align-items:flex-start;padding:3px 5px;border-radius:4px;border:1px solid #574096;background:#261d42;color:#ebe4ff;font-size:12px;font-weight:600;line-height:1.25;text-align:left;overflow:hidden;z-index:1;cursor:pointer}
-.ev:hover{border-color:var(--v2)}
-.ev b{font-family:var(--d);font-size:16px;font-weight:700;line-height:1.1}
+.cg-col{position:relative;border-left:1px solid var(--rule);cursor:cell;background-image:linear-gradient(var(--rule) 1px,transparent 1px),linear-gradient(var(--half) 1px,transparent 1px);background-size:100% var(--h),100% calc(var(--h)/2)}
+.cg-col.td{background-color:var(--today)}
+.ev{--c:var(--v);position:absolute;display:flex;flex-direction:column;align-items:flex-start;padding:3px 5px;border-radius:4px;border:1px solid color-mix(in oklch,var(--c) 60%,var(--bg));background:color-mix(in oklch,var(--c) 20%,var(--bg));color:var(--ink);font-size:12px;font-weight:600;line-height:1.25;text-align:left;overflow:hidden;z-index:1;cursor:pointer;touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.ev:hover{border-color:var(--c)}
+.ev b{font-family:var(--d);font-size:13px;font-weight:500;line-height:1.2}
 .ev small{font-size:11px;font-weight:500;opacity:.8}
 .ev .x{text-decoration:line-through;opacity:.65}
-.ev.m{border-color:#2f5578;background:#15263a;color:#d4e6ff}
-.ev.c{border-color:#6b5320;background:#2b2312;color:#f3e0b5}
+.ev.m{--c:var(--br)}
+.ev.c{--c:var(--mute)}
 .ev.done{opacity:.6}
 .ev.cancel{background:var(--bg);border-style:dashed;border-color:var(--rule2);color:var(--dim)}
 .ev.next{background:var(--v);border-color:var(--v);color:#fff;z-index:2}
+.ev.next.m{background:var(--br);border-color:var(--br);color:var(--bg)}
 .dy .ev{font-size:15px;padding:6px 10px}
 .dy .ev small{font-size:13px}
-.cg-now{position:absolute;left:0;right:0;height:2px;background:var(--bad);z-index:3;pointer-events:none}
-.cg-now::before{content:'';position:absolute;left:-1px;top:-3px;width:8px;height:8px;border-radius:1px;background:var(--bad)}
+.cg-now{position:absolute;left:0;right:0;height:2px;background:var(--v2);z-index:3;pointer-events:none}
+.cg-now::before{content:'';position:absolute;left:-1px;top:-3px;width:8px;height:8px;border-radius:1px;background:var(--v2)}
 button.lr-m{text-align:left}
 
 /* finance */
@@ -331,817 +355,47 @@ button.lr-m{text-align:left}
 .bars div{display:grid;grid-template-columns:40px minmax(0,1fr) 96px;gap:12px;align-items:center}
 .bars span{color:var(--mute);font-size:14px;font-weight:600}
 .bars em{display:block;height:24px;background:var(--s1)}
-.bars em i{display:block;height:100%;background:#4b4752}
-.bars .cur em i{background:var(--v)}
-.bars b{font-family:var(--d);font-size:21px;font-weight:700;text-align:right}
-
-/* MCP */
-.tools{display:grid}
-.tools div{display:grid;gap:2px;padding:10px 0;border-bottom:1px solid var(--rule)}
-.tools code{font-size:14px;color:var(--v2)}
-.tools span{font-size:14px;color:var(--mute)}
-.tools .w code{color:var(--warn)}
-.flow{display:grid;gap:12px;counter-reset:f;margin:0;padding:0;list-style:none}
-.flow li{display:grid;grid-template-columns:34px 1fr;gap:10px;font-size:15px}
-.flow li::before{counter-increment:f;content:counter(f);font-family:var(--d);font-size:28px;font-weight:700;color:var(--v2);line-height:1}
-.quote{color:var(--mute);font-size:15px;white-space:pre-wrap}
-.copy{display:flex;gap:8px;align-items:center}
-.copy code{flex:1;background:var(--s1);border:1px solid var(--rule2);border-radius:6px;padding:11px 12px;font-size:14px;overflow-wrap:anywhere}
+.bars em i{display:block;height:100%;background:var(--s3)}
+.bars .cur em i{background:var(--br)}
+.bars b{font-family:var(--d);font-size:15px;font-weight:500;text-align:right}
 
 /* dialog */
 dialog{padding:0;border:1px solid var(--rule2);background:var(--bg);color:var(--ink);width:min(620px,calc(100% - 32px));max-height:min(90dvh,920px);border-radius:12px;flex-direction:column;overflow:hidden}
 dialog[open]{display:flex}
 dialog.wide{width:min(880px,calc(100% - 32px))}
-dialog::backdrop{background:rgba(5,4,8,.78)}
+dialog::backdrop{background:oklch(.1 .01 55 / .72)}
 .dh{display:flex;align-items:center;gap:8px;padding:16px 10px 14px 20px;border-bottom:1px solid var(--rule2)}
 .dh .dt{flex:1;display:grid;gap:5px}
-.dh h2{font-size:32px}
+.dh h2{font-size:26px}
 .dh small{color:var(--mute)}
 .db{overflow:auto;padding:18px 20px;flex:1;display:grid;gap:16px;align-content:start}
-.db h3{font-size:24px}
+.db h3{font-size:20px}
 .df{display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap;padding:12px 20px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--rule2)}
 .df .mute{flex:1;font-size:14px}
 @media(max-width:640px){
  dialog,dialog.wide{width:100%;max-width:100%;margin:auto 0 0;border-radius:12px 12px 0 0;border-width:1px 0 0;max-height:94dvh}
  dialog.full{height:100dvh;max-height:100dvh;border-radius:0}
 }
-#toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translate(-50%,16px);opacity:0;pointer-events:none;background:var(--ink);color:var(--bg);font-weight:600;padding:12px 18px;border-radius:6px;max-width:calc(100% - 32px);z-index:50;transition:opacity .2s,transform .2s;font-size:15px}
-#toast.on{opacity:1;transform:translate(-50%,0)}
+#toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translate(-50%,16px);opacity:0;pointer-events:none;display:flex;align-items:center;gap:14px;background:var(--ink);color:var(--bg);font-weight:600;padding:12px 18px;border-radius:6px;max-width:calc(100% - 32px);z-index:50;transition:opacity .2s,transform .2s;font-size:15px}
+#toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+#toast button{color:var(--bg);text-decoration:underline;text-underline-offset:3px;font-weight:700;min-height:32px}
 @media(min-width:900px){#toast{bottom:28px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
 <nav id="nav" aria-label="Основна навигация">
- <div class="brand"><svg width="26" height="33" viewBox="0 0 32 40" aria-hidden="true"><path d="M13 1h6l-1 6h-4z" fill="#7b4cf7"/><path fill="#7b4cf7" fill-rule="evenodd" d="M16 7C8 7 4 13 4 21v10l6 7h4V24H8v-5h16v5h-6v14h4l6-7V21c0-8-4-14-12-14z"/></svg><b>L.TIMOV</b></div>
+ <div class="brand"><img src="logo.png" alt="" width="26" height="33"><b>Тимов</b></div>
  <a href="#today" data-v="today"></a>
  <a href="#clients" data-v="clients"></a>
  <button class="fab" data-act="quick" aria-label="Бързо добавяне"></button>
  <a href="#calendar" data-v="calendar"></a>
  <a href="#money" data-v="money"></a>
- <p class="side">Концепция с примерни данни</p>
+ <a href="#settings" data-v="settings"></a>
 </nav>
 <main id="main"></main>
 <dialog id="dlg"></dialog>
 <div id="toast" role="status" aria-live="polite"></div>
-<script>
-{
-/* ---------- helpers ---------- */
-const $=s=>document.querySelector(s);
-const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const pad=n=>String(n).padStart(2,'0');
-const iso=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
-const pd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
-const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return iso(d)};
-const addM=(s,n)=>{const d=pd(s);d.setMonth(d.getMonth()+n);return iso(d)};
-const diffD=(a,b)=>Math.round((pd(b)-pd(a))/864e5);
-const TODAY=iso(new Date());
-const uid=()=>'x'+Math.random().toString(36).slice(2,9);
-const clone=o=>JSON.parse(JSON.stringify(o));
-const MS=['яну','фев','мар','апр','май','юни','юли','авг','сеп','окт','ное','дек'];
-const MF=['януари','февруари','март','април','май','юни','юли','август','септември','октомври','ноември','декември'];
-const WD=['нд','пн','вт','ср','чт','пт','сб'];
-const WDF=['неделя','понеделник','вторник','сряда','четвъртък','петък','събота'];
-const fD=s=>{const d=pd(s);return `${d.getDate()} ${MS[d.getMonth()]}`+(d.getFullYear()!==new Date().getFullYear()?` ${d.getFullYear()}`:'')};
-const fDL=s=>{const d=pd(s);return `${WDF[d.getDay()]}, ${d.getDate()} ${MF[d.getMonth()]}`};
-const num=(n,d=1)=>Number(n).toLocaleString('bg-BG',{maximumFractionDigits:d});
-const sign=(n,d=1)=>(n>0?'+':n<0?'−':'')+num(Math.abs(n),d);
-const money=n=>new Intl.NumberFormat('bg-BG',{style:'currency',currency:'EUR',minimumFractionDigits:n%1?2:0,maximumFractionDigits:2}).format(n);
-const pl=(n,a,b)=>`${n} ${Math.abs(n)===1?a:b}`;
-const toMin=t=>{const[h,m]=t.split(':').map(Number);return h*60+m};
-const fromMin=m=>`${pad(Math.floor(m/60))}:${pad(m%60)}`;
-const r25=x=>Math.round(x/2.5)*2.5;
-const pnum=v=>{const n=parseFloat(String(v).replace(',','.'));return isFinite(n)?n:0};
-
-const P={
-home:'<path d="M3.5 11 12 4l8.5 7"/><path d="M6 9.5V20h12V9.5"/>',
-users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M15.5 4.7a3.5 3.5 0 0 1 0 6.6M18 14.8c1.8.7 3 2.4 3.5 5.2"/>',
-cal:'<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
-wallet:'<rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10h18M15.5 14.5h2.5"/>',
-plus:'<path d="M12 5v14M5 12h14"/>',
-dumb:'<path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/>',
-chart:'<path d="M4 19.5h16"/><path d="m5.5 15 4-5 3.5 3 5.5-7"/>',
-phone:'<path d="M6.6 3.5h2.6l1.4 4.2-2 1.3a12 12 0 0 0 6.4 6.4l1.3-2 4.2 1.4v2.6a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 4.6 5.7a2 2 0 0 1 2-2.2z"/>',
-search:'<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.3-4.3"/>',
-x:'<path d="M6 6l12 12M18 6 6 18"/>',
-check:'<path d="m5 12.5 4.5 4.5L19 7"/>',
-left:'<path d="m15 5-7 7 7 7"/>',
-right:'<path d="m9 5 7 7-7 7"/>',
-edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>',
-trash:'<path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/>',
-camera:'<path d="M4 8h3.5L9 5.5h6L16.5 8H20v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
-alert:'<path d="M12 4 21 20H3z"/><path d="M12 10v4.5M12 17.5v.01"/>',
-play:'<path d="M7.5 5.5 18.5 12l-11 6.5z"/>',
-spark:'<path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>',
-plug:'<path d="M9 3v5M15 3v5M6.5 8h11v3a5.5 5.5 0 0 1-11 0zM12 16.5V21"/>',
-repeat:'<path d="M4 11V9a3 3 0 0 1 3-3h12l-3-3M20 13v2a3 3 0 0 1-3 3H5l3 3"/>',
-hand:'<path d="M8 13V6.5a1.5 1.5 0 0 1 3 0V11M11 10.5V5a1.5 1.5 0 0 1 3 0v6M14 10.5v-4a1.5 1.5 0 0 1 3 0V14c0 3.6-2.6 6.5-6.2 6.5-2.4 0-3.9-1.1-5.3-3.2L3.8 14.4a1.6 1.6 0 0 1 2.6-1.8L8 14.5"/>',
-copy:'<rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5V6a1.5 1.5 0 0 0-1.5-1.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5"/>',
-note:'<path d="M5.5 4h9l4 4v12h-13z"/><path d="M14 4v4.5h4.5M8.5 13h7M8.5 16.5h5"/>',
-clock:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'
-};
-const I=(n,s=20)=>`<svg class="i" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]}</svg>`;
-
-/* ---------- domain ---------- */
-const GROUPS=['Гърди','Гръб','Рамо','Бицепс','Трицепс','Крака','Седалище','Корем','Кардио'];
-// name, group, base kg (0 = собствено тегло), risk: k коляно, b кръст, s рамо, e лакът, safer alternative
-const CAT=[
-['Лежанка с щанга','Гърди',60,'',''],['Лежанка с дъмбели','Гърди',22,'',''],['Лежанка на наклон с дъмбели','Гърди',20,'',''],['Флайс с дъмбели','Гърди',12,'',''],['Кросоувър','Гърди',15,'',''],['Кофички','Гърди',0,'s','Лицеви опори'],['Лицеви опори','Гърди',0,'',''],
-['Набирания','Гръб',0,'','Скрипец към гърди'],['Скрипец към гърди','Гръб',50,'',''],['Гребане с щанга','Гръб',50,'b','Гребане с дъмбел с опора'],['Гребане с дъмбел с опора','Гръб',24,'',''],['Долен скрипец','Гръб',45,'',''],['Мъртва тяга','Гръб',90,'b','Хиперекстензии'],['Хиперекстензии','Гръб',0,'',''],
-['Военна преса','Рамо',40,'bs','Лендмайн преса'],['Раменна преса с дъмбели','Рамо',16,'s','Лендмайн преса'],['Лендмайн преса','Рамо',30,'',''],['Странично разтваряне','Рамо',8,'',''],['Предно повдигане','Рамо',8,'',''],['Лицеви дърпания','Рамо',20,'',''],
-['Сгъване с щанга','Бицепс',30,'e','Чук'],['Сгъване с дъмбели','Бицепс',12,'',''],['Чук','Бицепс',12,'',''],['Концентрирано сгъване','Бицепс',10,'',''],
-['Френско разгъване','Трицепс',25,'e','Разгъване на скрипец'],['Разгъване на скрипец','Трицепс',25,'',''],['Лежанка с тесен хват','Трицепс',45,'',''],['Разгъване над глава','Трицепс',14,'s','Разгъване на скрипец'],
-['Клек с щанга','Крака',70,'kb','Преса за крака'],['Преса за крака','Крака',120,'',''],['Напади','Крака',12,'k','Глутеус мост'],['Български клек','Крака',10,'k','Хип тръст'],['Румънска тяга','Крака',60,'b','Сгъване за задно бедро'],['Сгъване за задно бедро','Крака',35,'',''],['Разгъване за квадрицепс','Крака',40,'k','Сгъване за задно бедро'],['Прасци прав','Крака',60,'',''],
-['Хип тръст','Седалище',70,'',''],['Глутеус мост','Седалище',0,'',''],['Абдукция на машина','Седалище',40,'',''],
-['Планк','Корем',0,'',''],['Повдигане на крака от вис','Корем',0,'',''],['Коремни преси','Корем',0,'',''],['Руско усукване','Корем',0,'',''],
-['Гребен ергометър','Кардио',0,'',''],['Колело','Кардио',0,'',''],['Пътека — изкачване','Кардио',0,'',''],['Бърпита','Кардио',0,'k','Колело']
-].map(([n,g,b,risk,alt])=>({n,g,b,risk,alt}));
-const EX=Object.fromEntries(CAT.map(e=>[e.n,e]));
-const RISK={k:/колян|мениск/i,b:/кръст(?!н)|гръбна|дисков|херни|лумб/i,s:/рамо|рамен|ротатор|ключиц/i,e:/лак[ъо]т|лакт/i};
-const RN={k:'коляно',b:'кръст',s:'рамо',e:'лакът'};
-const risks=t=>Object.keys(RISK).filter(k=>RISK[k].test(t||''));
-function safeEx(n,rs,depth=0){
- const e=EX[n];if(!e||!rs.length||depth>3)return{n};
- const hit=rs.find(r=>e.risk.includes(r));if(!hit)return{n};
- const alt=e.alt||CAT.find(x=>x.g===e.g&&x.n!==n&&!rs.some(r=>x.risk.includes(r)))?.n;
- if(!alt)return{n};
- return{n:safeEx(alt,rs,depth+1).n,r:RN[hit]};
-}
-const parseReps=s=>{const m=String(s).match(/(\d+)(?:\s*[-–]\s*(\d+))?/);const lo=+(m?.[1])||10;return{lo,hi:+(m?.[2]||lo),unit:/мин/.test(s)?'мин':/сек/.test(s)?'сек':'повт.'}};
-const fmtSet=(s,u)=>u!=='повт.'?`${s.r} ${u}`:s.kg?`${num(s.kg)}×${s.r}`:`${s.r} повт.`;
-
-const SUBS={p8:{name:'Пакет 8 тренировки',total:8,price:140,months:1},p12:{name:'Пакет 12 тренировки',total:12,price:190,months:1},p16:{name:'Пакет 16 тренировки',total:16,price:240,months:1},m20:{name:'Месечен — 20 тренировки',total:20,price:260,months:1},s1:{name:'Единична тренировка',total:1,price:20,months:1}};
-const METHODS=['В брой','Карта','Банков превод'];
-const KINDS=['Тренировка','Масаж','Консултация'];
-const ST={planned:'Планиран',done:'Проведен',cancel:'Отменен'};
-const GOALS=['Отслабване','Покачване на мускулна маса','Сила','Тонус и форма','Здраве и подвижност','Подготовка за състезание'];
-const EXPS=['Начинаещ','Средно напреднал','Напреднал'];
-const GK=g=>/отслаб/i.test(g)?'loss':/маса|мускул/i.test(g)?'mass':/сил/i.test(g)?'strength':/тонус|форма/i.test(g)?'tone':'health';
-
-const TPL=[
- {id:'t1',name:'Сплит 4 дни — мускулна маса',days:[
-  ['Гърди и трицепс',[['Лежанка с щанга',4,'6-8'],['Лежанка на наклон с дъмбели',3,'8-10'],['Кросоувър',3,'10-12'],['Френско разгъване',3,'8-10'],['Разгъване на скрипец',3,'10-12']]],
-  ['Гръб и бицепс',[['Набирания',4,'6-8'],['Гребане с щанга',4,'8-10'],['Долен скрипец',3,'10-12'],['Сгъване с щанга',3,'8-10'],['Чук',3,'10-12']]],
-  ['Крака',[['Клек с щанга',4,'6-8'],['Румънска тяга',3,'8-10'],['Преса за крака',3,'10-12'],['Сгъване за задно бедро',3,'10-12'],['Прасци прав',4,'12-15']]],
-  ['Рамо и корем',[['Военна преса',4,'6-8'],['Странично разтваряне',4,'12-15'],['Лицеви дърпания',3,'12-15'],['Повдигане на крака от вис',3,'10-12'],['Планк',3,'45 сек']]]]},
- {id:'t2',name:'Цяло тяло 3 дни — начинаещи',days:[
-  ['Цяло тяло А',[['Преса за крака',3,'10-12'],['Лежанка с дъмбели',3,'10-12'],['Скрипец към гърди',3,'10-12'],['Странично разтваряне',2,'12-15'],['Планк',3,'30 сек']]],
-  ['Цяло тяло Б',[['Хип тръст',3,'10-12'],['Гребане с дъмбел с опора',3,'10-12'],['Раменна преса с дъмбели',3,'10-12'],['Сгъване с дъмбели',2,'10-12'],['Разгъване на скрипец',2,'10-12']]],
-  ['Цяло тяло В',[['Напади',3,'10-12'],['Лежанка на наклон с дъмбели',3,'10-12'],['Долен скрипец',3,'10-12'],['Лицеви дърпания',2,'12-15'],['Коремни преси',3,'15-20']]]]},
- {id:'t3',name:'Отслабване 3 дни — сила и кондиция',days:[
-  ['Долна част и кардио',[['Клек с щанга',3,'12-15'],['Хип тръст',3,'12-15'],['Напади',3,'10-12'],['Абдукция на машина',3,'15-20'],['Гребен ергометър',1,'10 мин']]],
-  ['Горна част и кардио',[['Лежанка с дъмбели',3,'12-15'],['Скрипец към гърди',3,'12-15'],['Раменна преса с дъмбели',3,'10-12'],['Долен скрипец',3,'12-15'],['Колело',1,'15 мин']]],
-  ['Кръгова за цяло тяло',[['Преса за крака',3,'15-20'],['Лицеви опори',3,'10-12'],['Гребане с дъмбел с опора',3,'12-15'],['Руско усукване',3,'20'],['Бърпита',3,'10']]]]},
- {id:'t4',name:'Сила 3 дни — 5×5',days:[
-  ['Клек и лежанка',[['Клек с щанга',5,'5'],['Лежанка с щанга',5,'5'],['Гребане с щанга',3,'8'],['Планк',3,'45 сек']]],
-  ['Тяга и преса',[['Мъртва тяга',3,'5'],['Военна преса',5,'5'],['Набирания',3,'6-8'],['Повдигане на крака от вис',3,'10-12']]],
-  ['Обемен ден',[['Клек с щанга',3,'8'],['Лежанка с тесен хват',3,'8'],['Долен скрипец',3,'10'],['Хип тръст',3,'10']]]]}
-];
-const tplProg=t=>({id:t.id,name:t.name,repeat:true,days:t.days.map(([name,ex])=>({id:uid(),name,wd:null,ex:ex.map(([n,sets,reps])=>({n,g:EX[n].g,sets,reps,kg:0}))}))});
-
-/* ---------- store ---------- */
-const KEY='ltimov-coach-v1';
-let S;
-const byId=id=>S.clients.find(c=>c.id===id);
-const name=c=>c?`${c.first} ${c.last}`:'—';
-const cur=c=>c.subs[c.subs.length-1];
-const wOf=cid=>S.workouts.filter(w=>w.cid===cid).sort((a,b)=>b.date.localeCompare(a.date)||b.t-a.t);
-const msOf=cid=>S.measures.filter(m=>m.cid===cid).sort((a,b)=>a.date.localeCompare(b.date));
-const byTime=(a,b)=>a.time.localeCompare(b.time);
-const byDT=(a,b)=>(a.date+a.time).localeCompare(b.date+b.time);
-const lastTop=(c,n)=>{for(const w of wOf(c.id)){const x=w.ex.find(x=>x.n===n);if(x)return Math.max(...x.sets.map(s=>s.kg))}return null};
-function stat(c){
- const s=cur(c),used=S.workouts.filter(w=>w.sub===s.id).length,paid=S.payments.filter(p=>p.sub===s.id).reduce((a,p)=>a+p.amount,0);
- const left=s.total-used,daysLeft=diffD(TODAY,s.end),debt=Math.max(0,s.price-paid);
- const state=left<=0?['Изчерпан','warn']:daysLeft<0?['Изтекъл','bad']:(left<=2||daysLeft<=5)?['Изтича','warn']:['Активен','ok'];
- const pay=debt<=0?['Платен','ok']:paid>0?['Частично платен','warn']:['Неплатен','bad'];
- return{s,used,paid,left,daysLeft,debt,state,pay};
-}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S));return true}catch(e){toast('Паметта на браузъра е пълна — последната промяна няма да оцелее след презареждане.');return false}}
-function load(){try{const s=JSON.parse(localStorage.getItem(KEY));return s&&s.v===1?s:null}catch(e){return null}}
-
-function applyClient(prog,c){
- const rs=risks(c.card.limits),swaps=[];
- prog.days.forEach(d=>{d.id=uid();d.ex=d.ex.map(e=>{
-  const s=safeEx(e.n,rs);
-  if(s.n!==e.n){swaps.push(`${e.n} → ${s.n} (${s.r})`);e={...e,n:s.n,g:EX[s.n]?.g||e.g,note:`вместо ${e.n} — ${s.r}`}}
-  const lt=lastTop(c,e.n);return{...e,kg:lt!=null?lt:(e.kg||0)};
- })});
- return{prog,swaps};
-}
-function riskyIn(prog,c){const rs=risks(c.card.limits),out=[];prog.days.forEach(d=>d.ex.forEach(e=>{const r=rs.find(r=>EX[e.n]?.risk.includes(r));if(r)out.push(`${e.n} е рисково при ограничение „${RN[r]}“`)}));return out}
-
-/* ---------- seed (sample data relative to today) ---------- */
-function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
-const SEED=[
- ['Мария','Петрова','0888 100 201','ж',29,165,68,'Отслабване','Начинаещ (6 месеца)','Леко дразнене в лявото коляно при дълбок клек.','Работи на смени — предпочита сутрин. Мотивира се от снимките.',0.45,'t3','p12',[1,3,5],'07:30',9,'paid',7,1.18],
- ['Георги','Иванов','0877 100 202','м',34,182,78,'Покачване на мускулна маса','Средно напреднал (2 години)','','Иска 85 кг до лятото. Хранене около 3000 ккал.',1,'t1','p16',[1,2,4,5],'18:00',12,'partial',9,0.95],
- ['Елена','Димитрова','0899 100 203','ж',41,170,74,'Отслабване и здрав гръб','Начинаещ','Дискова херния L5–S1 — без аксиално натоварване на гръбначния стълб.','Физиотерапевтът разрешава машини и леки дъмбели.',0.4,'t2','p8',[2,4],'10:00',8,'unpaid',3,0],
- ['Николай','Стоянов','0886 100 204','м',27,178,85,'Сила','Напреднал (6 години)','Стара травма на дясното рамо — внимание при преси над глава.','Състезание по пауърлифтинг през април.',1.3,'t4','p12',[1,3,5],'18:30',10,'paid',11,0],
- ['Десислава','Колева','0894 100 205','ж',23,160,52,'Тонус и форма','Начинаещ','','Студентка — иска по-стегнато седалище и по-добра стойка.',0.35,'t2','p8',[2,4],'10:00',6,'paid',8,0],
- ['Петър','Георгиев','0878 100 206','м',52,175,92,'Здраве и подвижност','Начинаещ','Високо кръвно — без задържане на дъха. Схванат кръст сутрин.','Масаж всеки петък след работа.',0.6,'t2','p8',[1,3],'09:00',7,'paid',4,0],
- ['Ива','Николова','0887 100 207','ж',31,168,61,'Покачване на мускулна маса','Средно напреднал (1 година)','','Вегетарианка — следим протеина.',0.5,'t2','p12',[1,2,4,5],'12:00',6,'paid',6,0],
- ['Стефан','Маринов','0895 100 208','м',38,186,101,'Отслабване','Средно напреднал','Болки в лакътя при сгъване с щанга.','Цел: −12 кг за 6 месеца.',0.9,'t3','m20',[1,2,3,4,5],'06:30',11,'partial',18,1.15]
-];
-const NOTES=['Добра техника, без компенсации.','Уморен след нощна смяна — намалихме обема.','Нов личен рекорд!','Коляното е без болка днес.','Да следим дишането на тежките серии.','Последната серия до отказ.','Много добра концентрация.'];
-function seed(){
- const R=rng(11),pick=a=>a[Math.floor(R()*a.length)];
- S={v:1,clients:[],workouts:[],measures:[],payments:[],appts:[],templates:TPL.map(tplProg),drafts:[],mcp:{on:true}};
- const now=new Date(),nowMin=now.getHours()*60+now.getMinutes();
- SEED.forEach((d,i)=>{
-  const[first,last,phone,sex,age,h,w,goal,exp,limits,notes,f,tpl,subKey,wds,time,weeks,payMode,usedWant,photoK]=d;
-  const id='k'+(i+1),c={id,first,last,phone,email:'',sex,age,card:{height:h,weight:w,goal,exp,limits,notes,photos:[]},subs:[],program:null};
-  const prog=applyClient(tplProg(TPL.find(t=>t.id===tpl)),c).prog;
-  prog.days.forEach((dd,j)=>{dd.wd=prog.days.length===wds.length?wds[j]:null;dd.ex.forEach(e=>e.kg=EX[e.n]?.b?r25(EX[e.n].b*f):0)});
-  c.program=prog;
-  const start=addD(TODAY,-weeks*7),tmin=toMin(time),sess=[];
-  for(let dt=start;dt<=addD(TODAY,13);dt=addD(dt,1)){
-   if(!wds.includes(pd(dt).getDay()))continue;
-   const ago=diffD(dt,TODAY),past=dt<TODAY||(dt===TODAY&&tmin+60<=nowMin);
-   const ap={id:uid(),cid:id,date:dt,time,dur:60,kind:'Тренировка',status:'planned',note:''};
-   if(past){
-    if(R()<.07&&ago>0){if(ago<=10)S.appts.push({...ap,status:'cancel',note:'Отказа по телефона'});continue}
-    sess.push(dt);if(ago<=10)S.appts.push({...ap,status:'done'});
-   }else S.appts.push(ap);
-  }
-  // subscriptions: current one holds the last usedWant sessions, older ones are full packages
-  const sub=SUBS[subKey],n=sess.length,u=Math.min(usedWant,n);
-  const mk=(st,next)=>({id:uid(),key:subKey,name:sub.name,total:sub.total,price:sub.price,start:st,end:next?addD(next,-1):addM(st,sub.months)});
-  const cs=u?sess[n-u]:TODAY;c.subs.unshift(mk(cs));
-  let k=n-u,owner=new Array(n);for(let j=n-u;j<n;j++)owner[j]=c.subs[0].id;
-  while(k>0){const s0=Math.max(0,k-sub.total),s=mk(sess[s0],c.subs[0].start);c.subs.unshift(s);for(let j=s0;j<k;j++)owner[j]=s.id;k=s0}
-  c.subs.forEach((s,j)=>{
-   const last=j===c.subs.length-1,amt=!last||payMode==='paid'?s.price:payMode==='partial'?Math.round(s.price/2):0;
-   if(amt)S.payments.push({id:uid(),cid:id,date:s.start,amount:amt,method:pick(METHODS),sub:s.id,note:'Абонамент: '+s.name});
-  });
-  // workouts with gentle progression
-  const occ={},tot={};
-  sess.forEach(dt=>{const day=prog.days.find(x=>x.wd===pd(dt).getDay())||prog.days[sess.indexOf(dt)%prog.days.length];tot[day.id]=(tot[day.id]||0)+1});
-  sess.forEach((dt,j)=>{
-   const day=prog.days.find(x=>x.wd===pd(dt).getDay())||prog.days[j%prog.days.length];
-   const o=occ[day.id]=(occ[day.id]||0)+1,fr=tot[day.id]>1?(o-1)/(tot[day.id]-1):1;
-   const ex=day.ex.map(e=>{const t=parseReps(e.reps),kg=e.kg?r25(e.kg*(.84+.16*fr)):0;
-    return{n:e.n,g:e.g,target:e.reps,sets:Array.from({length:e.sets},(_,q)=>({kg,r:t.unit!=='повт.'?t.lo:Math.max(1,t.lo+Math.floor(R()*(t.hi-t.lo+1))-(q===e.sets-1&&R()<.2?1:0))}))}});
-   S.workouts.push({id:uid(),cid:id,date:dt,t:tmin,day:day.name,dayId:day.id,ex,note:R()<.22?pick(NOTES):'',sub:owner[j]});
-  });
-  // measurements every 2 weeks
-  const gk=GK(goal),rate={loss:-.42,mass:.22,strength:.12,tone:-.08,health:-.25}[gk],fr8={loss:-.3,mass:.02,strength:-.05,tone:-.15,health:-.15}[gk],mr={loss:.02,mass:.13,strength:.08,tone:.05,health:.03}[gk];
-  const fat0=(sex==='ж'?28:19)+(gk==='loss'?5:0)+(gk==='health'?6:0);
-  for(let dt=start,q=0;dt<=TODAY;dt=addD(dt,14),q++){
-   const wk=q*2,wt=w+rate*wk+(R()-.5)*.4,j=()=>(R()-.5)*.4;
-   S.measures.push({id:uid(),cid:id,date:dt,w:+wt.toFixed(1),fat:+(fat0+fr8*wk+j()).toFixed(1),muscle:+(w*(sex==='ж'?.36:.44)+mr*wk+j()).toFixed(1),
-    chest:+(h*.53+(wt-70)*.45+j()).toFixed(1),waist:+(h*(sex==='ж'?.4:.45)+(wt-70)*.7+j()).toFixed(1),hips:+(h*.57+(wt-70)*.4+j()).toFixed(1),thigh:+(h*.33+(wt-70)*.25+j()).toFixed(1),arm:+(h*.17+(wt-70)*.12+(gk==='mass'?wk*.06:0)+j()).toFixed(1)});
-  }
-  if(photoK)c.card.photos=[{id:uid(),date:start,src:'demo:'+photoK,label:'Начало'},{id:uid(),date:addD(TODAY,-2),src:'demo:'+(gk==='mass'?1.12:1),label:'Сега'}];
-  S.clients.push(c);
-  if(i===5){ // massages for Петър, paid per visit
-   for(let dt=start;dt<=addD(TODAY,13);dt=addD(dt,1)){if(pd(dt).getDay()!==5)continue;const ago=diffD(dt,TODAY);
-    if(ago>0||(ago===0&&nowMin>16*60+50))S.payments.push({id:uid(),cid:id,date:dt,amount:35,method:'В брой',sub:null,note:'Масаж'});
-    if(ago<=10)S.appts.push({id:uid(),cid:id,date:dt,time:'16:00',dur:50,kind:'Масаж',status:ago>0||(ago===0&&nowMin>16*60+50)?'done':'planned',note:''});}
-  }
- });
- S.appts.push({id:uid(),cid:'k7',date:addD(TODAY,1),time:'14:00',dur:30,kind:'Консултация',status:'planned',note:'Хранителен режим'});
- // a program Claude proposed through MCP, waiting for the coach
- const iva=byId('k7'),dr=applyClient(tplProg(TPL[0]),iva);
- dr.prog.name='Сплит 4 дни — маса за Ива';dr.prog.days.forEach((d,j)=>d.wd=[1,2,4,5][j]);
- S.drafts.push({id:uid(),cid:'k7',at:addD(TODAY,0),prog:dr.prog,ask:'Направи 4-дневна програма за Ива — иска да покачи мускулна маса.',why:'Ива тренира 4 пъти седмично и е стабилна в програмата за цяло тяло от 6 седмици. Предлагам сплит: всяка група веднъж седмично с по-голям обем. Основните упражнения в 6–8 повторения, допълнителните в 8–12. Тежестите са от последните ѝ тренировки, а за новите упражнения са празни, за да ги определиш ти.'});
- return S;
-}
-
-/* ---------- training logic (no AI: plain rules) ---------- */
-function nextIdx(c){
- const p=c.program;if(!p?.days.length)return -1;
- const ws=wOf(c.id),last=ws.find(w=>p.days.some(d=>d.id===w.dayId)),wd=pd(TODAY).getDay();
- if(p.repeat){const i=p.days.findIndex(d=>d.wd===wd);if(i>=0&&!(last&&last.date===TODAY&&last.dayId===p.days[i].id))return i}
- return last?(p.days.findIndex(d=>d.id===last.dayId)+1)%p.days.length:0;
-}
-function suggest(c,e){
- const t=parseReps(e.reps),past=[];
- for(const w of wOf(c.id)){const x=w.ex.find(x=>x.n===e.n);if(x)past.push(x);if(past.length===2)break}
- const step=['Крака','Седалище'].includes(EX[e.n]?.g||e.g)?5:2.5;
- if(!past.length)return{kg:e.kg||0,r:t.hi,why:e.kg?'Първи път — тежестта от програмата':'Първи път — определи тежестта',last:''};
- const L=past[0],top=Math.max(...L.sets.map(s=>s.kg)),best=Math.max(...L.sets.map(s=>s.r)),last=L.sets.map(s=>fmtSet(s,t.unit)).join(', ');
- if(t.unit!=='повт.')return{kg:top,r:best,why:'Задръж времето',last};
- const hitTop=L.sets.every(s=>s.r>=t.hi),hitLo=L.sets.every(s=>s.r>=t.lo);
- if(!top)return{kg:0,r:hitTop?best+1:best,why:hitTop?'Всички серии на горната граница — +1 повторение':'Задръж и добави повторения',last};
- if(hitTop)return{kg:top+step,r:t.lo,why:`Всички серии на ${t.hi} — +${num(step)} кг`,last};
- if(hitLo)return{kg:top,r:Math.min(t.hi,best+1),why:'В диапазона — същата тежест, +1 повторение',last};
- if(past[1]?.sets.some(s=>s.r<t.lo))return{kg:r25(top*.9),r:t.lo,why:'Два пъти под долната граница — 10% по-леко',last};
- return{kg:top,r:t.lo,why:'Под долната граница — повтори същата тежест',last};
-}
-const e1rm=s=>s.kg*(1+s.r/30);
-function liftSeries(c,n){return wOf(c.id).slice().reverse().map(w=>{const x=w.ex.find(x=>x.n===n);return x&&{d:w.date,v:+Math.max(...x.sets.map(e1rm)).toFixed(1)}}).filter(p=>p&&p.v>0)}
-function topLifts(c,k){const cnt={};wOf(c.id).forEach(w=>w.ex.forEach(x=>{if(x.sets.some(s=>s.kg>0))cnt[x.n]=(cnt[x.n]||0)+1}));return Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]).slice(0,k)}
-function analysis(c){
- const out=[],ms=msOf(c.id),gk=GK(c.card.goal);
- if(ms.length>1){const a=ms[0],b=ms[ms.length-1],wk=Math.max(1,diffD(a.date,b.date)/7),dw=b.w-a.w;
-  out.push(`Тегло ${sign(dw)} кг за ${Math.round(wk)} седмици (${sign(dw/wk,2)} кг на седмица).`);
-  if(a.fat&&b.fat)out.push(`Телесни мазнини ${num(a.fat)}% → ${num(b.fat)}%.`);
-  if(a.muscle&&b.muscle)out.push(`Мускулна маса ${sign(b.muscle-a.muscle)} кг, талия ${sign(b.waist-a.waist)} см.`);
-  const good=gk==='loss'?dw<0:gk==='mass'?dw>0:true;
-  if(!good)out.push(gk==='loss'?'Теглото не намалява — провери храненето и броя тренировки.':'Теглото не расте — нужен е калориен излишък.');
- }
- const plan=c.program?.days.filter(d=>d.wd!=null).length||c.program?.days.length||3,w4=S.workouts.filter(w=>w.cid===c.id&&diffD(w.date,TODAY)<28).length;
- out.push(`Посещаемост ${num(w4/4)} тренировки на седмица при план ${plan}.`);
- for(const n of topLifts(c,2)){const s=liftSeries(c,n);if(s.length>1){const f=s[0].v,l=s[s.length-1].v;out.push(`${n}: изчислен максимум ${num(f)} → ${num(l)} кг (${sign((l/f-1)*100,0)}%).`)}}
- return out;
-}
-
-/* ---------- small UI pieces ---------- */
-const HELM='<svg width="26" height="33" viewBox="0 0 32 40" aria-hidden="true"><path d="M13 1h6l-1 6h-4z" fill="#7b4cf7"/><path fill="#7b4cf7" fill-rule="evenodd" d="M16 7C8 7 4 13 4 21v10l6 7h4V24H8v-5h16v5h-6v14h4l6-7V21c0-8-4-14-12-14z"/></svg>';
-const cap=s=>s[0].toUpperCase()+s.slice(1);
-const empty=t=>`<p class="empty">${t}</p>`;
-const chip=(t,cls='')=>`<span class="chip ${cls}">${t}</span>`;
-const stt=(t,c)=>`<span class="st ${c}">${t}</span>`;
-const hd=(t,r='')=>`<div class="hd"><h2>${t}</h2>${r}</div>`;
-const score=(cells,cls='s4')=>`<div class="score ${cls}">${cells.map(([v,l,c])=>`<div><b class="${c||''}">${v}</b><span>${l}</span></div>`).join('')}</div>`;
-let stamp=null; // last saved workout: its cell stamps in for a moment
-function punch(used,total,big,o={}){
- const n=Math.max(total,used+(o.next?1:0)),st=stamp&&stamp.cid===o.cid&&Date.now()-stamp.t<1500?stamp.i:-1;let h='';
- for(let i=0;i<n;i++)h+=`<i class="${i<used?(i>=total?'x':'u'):o.next&&i===used?'n':''}${i===st?' new':''}">${big?i+1:''}</i>`;
- return `<div class="${big?'punch':'pmini'}" role="img" aria-label="Използвани ${used} от ${total} тренировки">${h}</div>`;
-}
-const dh=(t,s='')=>`<div class="dh"><div class="dt"><h2>${t}</h2>${s?`<small>${s}</small>`:''}</div><button class="ib" data-act="close" aria-label="Затвори" autofocus>${I('x')}</button></div>`;
-function demoSVG(k){k=+k||1;const sh=34*k,wa=24*k,hi=30*k,a=7*k;return `<svg viewBox="0 0 120 160" role="img" aria-label="Примерна снимка"><rect width="120" height="160" fill="#1b1a1f"/><circle cx="60" cy="30" r="12" fill="#3a3742"/><path d="M${60-sh/2} 48Q60 44 ${60+sh/2} 48L${60+wa/2} 92L${60+hi/2} 104L${60+hi/2-4} 150H64L60 112L56 150H${60-hi/2+4}L${60-hi/2} 104L${60-wa/2} 92Z" fill="#3a3742"/><path d="M${60-sh/2+2} 52L${60-sh/2-7} 98M${60+sh/2-2} 52L${60+sh/2+7} 98" stroke="#3a3742" stroke-width="${a}" stroke-linecap="round"/></svg>`}
-const photo=(p,cid,del=true)=>`<figure class="pho"><div class="pic">${p.src.startsWith('demo:')?demoSVG(p.src.slice(5)):`<img src="${esc(p.src)}" alt="${esc(p.label)}">`}</div><figcaption>${esc(p.label)} · ${fD(p.date)}</figcaption>${del?`<button class="ib" data-act="delPhoto" data-id="${cid}" data-x="${p.id}" aria-label="Изтрий снимката">${I('x',16)}</button>`:''}</figure>`;
-function tlRow(a,next){
- const c=byId(a.cid),end=fromMin(toMin(a.time)+a.dur);
- const sub=a.kind+(a.status==='done'?' · проведен':a.status==='cancel'?' · отменен':next?' · следващ':'');
- return `<div class="tl ${a.status}${next?' next':''}${a.kind==='Масаж'?' mas':''}"><button class="tl-b" data-act="appt" data-id="${a.id}"><span class="tl-t"><b>${a.time}</b><small>до ${end}</small></span><span class="tl-c"><b>${esc(name(c))}</b><small>${sub}</small></span></button>${a.status==='planned'&&a.kind==='Тренировка'?`<button class="btn sm${next?' pri':''}" data-act="logAppt" data-id="${a.id}">${I('play',15)}Започни</button>`:a.status==='done'?`<span class="tl-ok" aria-hidden="true">${I('check',18)}</span>`:''}</div>`;
-}
-const apRow=tlRow;
-function alerts(){
- const out=[];
- for(const c of S.clients){const st=stat(c),t=[];let lv='warn',act='renew',btn='Поднови';
-  if(st.debt>0){t.push(`дължи ${money(st.debt)}`);lv='bad';act='pay';btn='Плащане'}
-  if(st.left<=0)t.push('пакетът е изчерпан');
-  else if(st.daysLeft<0){t.push('абонаментът е изтекъл');lv='bad'}
-  else if(st.left<=2)t.push(`${st.left===1?'остава':'остават'} ${pl(st.left,'тренировка','тренировки')}`);
-  else if(st.daysLeft<=5)t.push(`изтича след ${pl(st.daysLeft,'ден','дни')}`);
-  if(t.length){t[0]=cap(t[0]);out.push([lv,c,t.join(' · '),act,btn])}
- }
- return out.sort((a,b)=>(a[0]==='bad'?0:1)-(b[0]==='bad'?0:1));
-}
-
-/* ---------- charts ---------- */
-const CH={};
-function drawCharts(){document.querySelectorAll('svg[data-c]').forEach(svg=>{const o=CH[svg.dataset.c];if(o)svg.innerHTML=lineSVG(svg.clientWidth||320,+svg.getAttribute('height'),o.pts,o.unit)})}
-function lineSVG(W,H,pts,unit){
- if(pts.length<2)return `<text x="0" y="${H/2}" fill="var(--dim)" font-size="15">Нужни са поне две стойности</text>`;
- const pl=2,pr=2,pt=30,pb=26,xs=pts.map(p=>pd(p.d).getTime()),ys=pts.map(p=>p.v);
- const x0=Math.min(...xs),x1=Math.max(...xs);let y0=Math.min(...ys),y1=Math.max(...ys);const py=(y1-y0)*.18||1;y0-=py;y1+=py;
- const X=t=>pl+(t-x0)/(x1-x0||1)*(W-pl-pr),Y=v=>pt+(1-(v-y0)/(y1-y0))*(H-pt-pb);
- const d=pts.map((p,i)=>`${i?'L':'M'}${X(xs[i]).toFixed(1)},${Y(p.v).toFixed(1)}`).join('');
- const f=pts[0],l=pts[pts.length-1],grid=[0,1,2,3].map(k=>{const y=pt+k*(H-pt-pb)/3;return `<line x1="0" x2="${W}" y1="${y}" y2="${y}" stroke="var(--rule)" stroke-width="1"/>`}).join('');
- return `${grid}<path d="${d}" fill="none" stroke="var(--v)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>${pts.length<40?pts.map((p,i)=>`<rect x="${(X(xs[i])-3).toFixed(1)}" y="${(Y(p.v)-3).toFixed(1)}" width="6" height="6" fill="var(--bg)" stroke="var(--v)" stroke-width="2"/>`).join(''):''}
- <text x="0" y="${H-6}" font-size="13" fill="var(--dim)">${fD(f.d)}</text><text x="${W}" y="${H-6}" font-size="13" fill="var(--dim)" text-anchor="end">${fD(l.d)}</text>
- <text x="${Math.max(0,X(xs[0]))}" y="${Y(f.v)-12}" font-size="14" fill="var(--mute)">${num(f.v)}</text><text x="${W-pr}" y="${Math.max(20,Y(l.v)-12)}" font-size="22" font-weight="700" fill="var(--ink)" text-anchor="end" font-family="Sofia Sans Extra Condensed,sans-serif">${num(l.v)} ${unit}</text>`;
-}
-
-/* ---------- views ---------- */
-let cq='',cf='all',pm='w',px='',cal={d:TODAY,m:'day'};
-const wide=matchMedia('(min-width:1100px)');
-
-function vToday(){
- const ap=S.appts.filter(a=>a.date===TODAY).sort(byTime),act=ap.filter(a=>a.status!=='cancel');
- const sum=f=>S.payments.filter(f).reduce((a,p)=>a+p.amount,0),m=TODAY.slice(0,7),d=pd(TODAY);
- const debt=S.clients.reduce((a,c)=>a+stat(c).debt,0),debtN=S.clients.filter(c=>stat(c).debt>0).length,al=alerts();
- const nowM=new Date().getHours()*60+new Date().getMinutes(),nx=ap.find(a=>a.status==='planned'&&toMin(a.time)+a.dur>nowM)||ap.find(a=>a.status==='planned');
- const lead=nx?`Следващ час: <b>${esc(name(byId(nx.cid)))}</b> в ${nx.time}.`:act.length?`Всички ${pl(act.length,'час','часа')} за днес са минали.`:'Днес няма записани часове.';
- return `<div class="mbrand brand">${HELM}<b>L.TIMOV</b></div>
- <header class="top"><div><h1>${cap(WDF[d.getDay()])}, ${d.getDate()} ${MF[d.getMonth()]}</h1><p class="lead">${lead}</p></div><button class="btn pri" data-act="logPick">${I('dumb')}Запиши тренировка</button></header>
- ${score([[act.length,act.length===1?'час днес':'часа днес'],[money(sum(p=>p.date===TODAY)),'приход днес'],[money(sum(p=>p.date.slice(0,7)===m)),'приход за '+MF[d.getMonth()]],[money(debt),`неплатени · ${pl(debtN,'клиент','клиента')}`,debt?'bad':'']])}
- ${S.drafts.length?`<section class="sec">${hd('Чака одобрение',chip('Claude · MCP','acc'))}<ul class="ledger">${S.drafts.map(dr=>{const c=byId(dr.cid);return `<li><button class="lr" data-act="draft" data-id="${dr.id}"><span class="lr-m"><b>${esc(dr.prog.name)}</b><small>${esc(name(c))} · ${pl(dr.prog.days.length,'ден','дни')} · предложена ${fD(dr.at)}</small></span><span class="btn sm">Прегледай</span></button></li>`}).join('')}</ul></section>`:''}
- <div class="grid2">
-  <section class="sec">${hd('График днес','<a class="btn ghost sm" href="#calendar">Седмицата</a>')}${ap.length?ap.map(a=>tlRow(a,a===nx)).join(''):empty('Няма часове днес.')}</section>
-  <section class="sec">${hd('Внимание',`<span class="dim">${al.length||''}</span>`)}${al.length?`<ul class="ledger">${al.map(([lv,c,t,a,b])=>`<li class="lr"><a class="lr-m" href="#c-${c.id}"><b>${esc(name(c))}</b><span class="st ${lv}">${t}</span></a><button class="btn sm" data-act="${a}" data-id="${c.id}">${b}</button></li>`).join('')}</ul>`:empty('Всичко е наред.')}</section>
- </div>
- <section class="sec">${hd('Claude през MCP',stt(S.mcp.on?'свързан':'изключен',S.mcp.on?'ok':'n'))}<p class="mute" style="max-width:62ch;margin:14px 0 16px">Питаш Claude за всеки клиент и искаш програми с обикновен текст. Claude чете данните оттук, а програмите идват като чернови и се записват само след твоето одобрение.</p><button class="btn" data-act="mcp">${I('plug',18)}Как работи</button></section>
- <p class="fine">Примерни данни за концепцията. Промените се пазят само в този браузър. <button data-act="reset">Върни примерните данни</button></p>`;
-}
-
-function clientList(sel){
- const q=cq.trim().toLowerCase();
- const L=S.clients.filter(c=>(name(c)+' '+c.phone).toLowerCase().includes(q)).filter(c=>{const st=stat(c);return cf==='debt'?st.debt>0:cf==='exp'?st.state[0]!=='Активен':true}).sort((a,b)=>a.first.localeCompare(b.first,'bg'));
- if(!L.length)return empty('Няма клиенти по този филтър.');
- return `<ul class="ledger">${L.map(c=>{const st=stat(c),fl=(st.pay[0]!=='Платен'?stt(st.pay[0],st.pay[1]):'')+(st.state[0]!=='Активен'?stt(st.state[0],st.state[1]):'');
-  return `<li><a class="lr" href="#c-${c.id}" ${c.id===sel?'aria-current="page"':''}><span class="lr-m"><b>${esc(name(c))}</b><small>${esc(st.s.name)} · ${st.used} от ${st.s.total}</small>${punch(st.used,st.s.total,false,{cid:c.id})}${fl?`<span class="sts" style="margin-top:8px">${fl}</span>`:''}</span><span class="lr-n"><b>${Math.max(0,st.left)}</b><small>остават</small></span></a></li>`}).join('')}</ul>`;
-}
-function listCol(sel){
- return `<div class="search">${I('search',18)}<input id="cq" type="search" placeholder="Търси по име или телефон" value="${esc(cq)}" aria-label="Търсене на клиент"></div><div class="chips" style="margin:12px 0 6px">${[['all','Всички'],['debt','Дължат'],['exp','Изтичащи']].map(([k,t])=>`<button class="chip ${cf===k?'on':''}" data-act="cf" data-x="${k}">${t}</button>`).join('')}</div><div id="clist">${clientList(sel)}</div>`;
-}
-function vClients(){
- const debtN=S.clients.filter(c=>stat(c).debt>0).length;
- const head=`<header class="top"><div><h1>Клиенти</h1><p class="lead">${pl(S.clients.length,'клиент','клиента')}${debtN?` · <b>${debtN}</b> с неплатен абонамент`:''}</p></div><button class="btn pri" data-act="newClient">${I('plus')}Нов клиент</button></header>`;
- return wide.matches?`<div class="split"><div class="list-col">${listCol()}</div><div class="prof">${head}<p class="mute">Избери клиент от списъка вляво.</p></div></div>`:head+listCol();
-}
-
-const TABS=[['overview','Преглед'],['card','Картон'],['program','Програма'],['history','История'],['progress','Прогрес'],['money','Плащания']];
-function vClient(id,tab){
- const c=byId(id);if(!c)return empty('Няма такъв клиент.');
- const st=stat(c),hasDraft=S.drafts.some(d=>d.cid===id);
- const body={overview:tOverview,card:tCard,program:tProgram,history:tHistory,progress:tProgress,money:tMoney}[tab]||tOverview;
- return `<div class="split"><div class="list-col">${listCol(id)}</div><div class="prof">
- <a class="btn ghost sm back" href="#clients">${I('left',18)}Клиенти</a>
- <header class="ph"><div><h1>${esc(name(c))}</h1><p class="meta">${esc(c.card.goal)}${c.card.exp?' · '+esc(c.card.exp):''}</p><div class="sts" style="margin-top:14px">${stt(st.state[0],st.state[1])}${stt(st.pay[0],st.pay[1])}</div>${tab!=='overview'&&tab!=='money'?`<div style="max-width:300px">${punch(st.used,st.s.total,false,{cid:id})}<small class="dim">${st.used} от ${st.s.total} · остават ${Math.max(0,st.left)}</small></div>`:''}</div>
- <div class="row"><a class="btn" href="tel:${esc(c.phone.replace(/\s/g,''))}">${I('phone',17)}${esc(c.phone)}</a><button class="btn pri" data-act="log" data-id="${id}">${I('play',16)}Тренировка</button></div></header>
- <nav class="tabs" aria-label="Раздели на профила">${TABS.map(([k,t])=>`<a href="#c-${id}-${k}" ${k===tab?'aria-current="page"':''}>${t}${k==='program'&&hasDraft?'<span class="dot" aria-label="има чернова"></span>':''}</a>`).join('')}</nav>
- ${body(c,st)}</div></div>`;
-}
-function subBlock(c,st){
- return `<section>${hd('Абонамент',`<span class="mute">${esc(st.s.name)}</span>`)}
- ${score([[Math.max(0,st.left),`остават от ${st.s.total}`,'v'],[money(st.paid),`платено от ${money(st.s.price)}`],[money(st.debt),'дължи',st.debt?'bad':''],[fD(st.s.end),st.daysLeft>=0?`край · след ${pl(st.daysLeft,'ден','дни')}`:'изтекъл',st.daysLeft<0?'bad':'']],'s4 flat')}
- ${punch(st.used,st.s.total,true,{cid:c.id})}
- <p class="hint">${st.used} използвани от ${fD(st.s.start)}${st.left<0?` · ${-st.left} над пакета`:''}. Всяка записана тренировка запълва едно квадратче.</p>
- <div class="row" style="margin-top:16px"><button class="btn sm" data-act="pay" data-id="${c.id}">${I('wallet',17)}Плащане</button><button class="btn sm" data-act="renew" data-id="${c.id}">${I('repeat',17)}Подновяване</button></div></section>`;
-}
-function tOverview(c,st){
- const i=nextIdx(c),day=i>=0?c.program.days[i]:null,ms=msOf(c.id),w0=ms[0],w1=ms[ms.length-1];
- const nextAp=S.appts.filter(a=>a.cid===c.id&&a.status==='planned'&&a.date>=TODAY).sort(byDT)[0],lastW=wOf(c.id)[0];
- const w4=S.workouts.filter(w=>w.cid===c.id&&diffD(w.date,TODAY)<28).length;
- CH.ov={pts:ms.map(m=>({d:m.date,v:m.w})),unit:'кг'};
- return `${subBlock(c,st)}
- ${c.card.limits?`<div class="note sec" style="margin-top:34px">${I('alert',18)}<span><b>Ограничения.</b> ${esc(c.card.limits)}</span></div>`:''}
- <div class="cols sec">
- <section>${day?`${hd('Следваща тренировка',`<span class="mute">${esc(day.name)}</span>`)}<ul class="nx">${day.ex.map(e=>{const s=suggest(c,e),u=parseReps(e.reps).unit;return `<li><span>${esc(e.n)}<small>${esc(s.why)}</small></span><b>${u==='повт.'?(s.kg?`${num(s.kg)} кг × ${s.r}`:`${s.r} повт.`):`${s.r} ${u}`}</b></li>`}).join('')}</ul><button class="btn pri wide" style="margin-top:18px" data-act="logDay" data-id="${c.id}" data-x="${day.id}">${I('play',17)}Започни по предложението</button>`
-  :`${hd('Няма програма')}<p class="mute" style="margin:14px 0 16px">Без програма предложенията за следваща тренировка не работят.</p><a class="btn" href="#c-${c.id}-program">Създай програма</a>`}</section>
- <section>${hd('Прогрес',`<a class="btn ghost sm" href="#c-${c.id}-progress">Подробно</a>`)}
- ${score([[w1?num(w1.w):'—',w1?`кг · ${sign(w1.w-w0.w)} от началото`:'тегло'],[w1?.fat?num(w1.fat)+'%':'—',w1?.fat?`мазнини · ${sign(w1.fat-w0.fat)}`:'мазнини'],[w4,'тренировки за 4 седмици']],'s3 sm flat')}
- <svg class="chart" data-c="ov" height="140" style="margin-top:6px" role="img" aria-label="Тегло във времето"></svg>
- <dl class="dl" style="margin-top:20px"><div><dt>Следващ час</dt><dd>${nextAp?`${fD(nextAp.date)}, ${nextAp.time}`:'—'}</dd></div><div><dt>Последна тренировка</dt><dd>${lastW?`${fD(lastW.date)} · ${esc(lastW.day)}`:'—'}</dd></div><div><dt>Клиент от</dt><dd>${fD(c.subs[0].start)}</dd></div></dl></section>
- </div>`;
-}
-function tCard(c){
- const k=c.card,m=msOf(c.id)[0],rs=risks(k.limits);
- return `<div class="cols">
- <section>${hd('Клиентски картон',`<button class="btn ghost sm" data-act="editClient" data-id="${c.id}">${I('edit',17)}Редактирай</button>`)}
- <dl class="dl" style="margin-top:14px"><div><dt>Възраст</dt><dd>${c.age?c.age+' г.':'—'}</dd></div><div><dt>Пол</dt><dd>${c.sex==='ж'?'Жена':c.sex==='м'?'Мъж':'—'}</dd></div><div><dt>Ръст</dt><dd>${k.height?k.height+' см':'—'}</dd></div><div><dt>Начално тегло</dt><dd>${k.weight?num(k.weight)+' кг':'—'}</dd></div><div><dt>Основна цел</dt><dd>${esc(k.goal)||'—'}</dd></div><div><dt>Тренировъчен опит</dt><dd>${esc(k.exp)||'—'}</dd></div><div><dt>Телефон</dt><dd>${esc(c.phone)||'—'}</dd></div><div><dt>Имейл</dt><dd>${esc(c.email)||'—'}</dd></div></dl></section>
- <section>${hd('Ограничения и бележки')}<div style="margin-top:16px;display:grid;gap:16px">${k.limits?`<div class="note">${I('alert',18)}<span>${esc(k.limits)}</span></div>`:'<p class="mute">Няма ограничения.</p>'}${rs.length?`<p class="hint">При готова програма приложението сменя рисковите упражнения: ${rs.map(r=>RN[r]).join(', ')}.</p>`:''}<div><p class="dim" style="font-size:13px;margin-bottom:4px">Бележки от треньора</p><p style="white-space:pre-wrap">${esc(k.notes)||'—'}</p></div></div></section>
- <section>${hd('Начални измервания',m?`<span class="mute">${fD(m.date)}</span>`:'')}${m?`<dl class="dl" style="margin-top:14px">${[['Тегло',m.w,'кг'],['Мазнини',m.fat,'%'],['Мускулна маса',m.muscle,'кг'],['Гърди',m.chest,'см'],['Талия',m.waist,'см'],['Ханш',m.hips,'см'],['Бедро',m.thigh,'см'],['Ръка',m.arm,'см']].map(([l,v,u])=>`<div><dt>${l}</dt><dd>${v!=null?num(v)+' '+u:'—'}</dd></div>`).join('')}</dl>`:empty('Няма измервания.')}</section>
- <section>${hd('Снимки',`<label class="btn ghost sm">${I('camera',17)}Добави<input type="file" accept="image/*" multiple hidden data-photo="${c.id}"></label>`)}${k.photos.length?`<div class="photos" style="margin-top:16px">${k.photos.map(p=>photo(p,c.id)).join('')}</div>`:empty('Добави начални снимки отпред, отстрани и отзад.')}</section>
- </div>`;
-}
-function progView(c,p,draft){
- return p.days.map(d=>`<section>${hd(esc(d.name),d.wd!=null?`<span class="mute">${WDF[d.wd]}</span>`:'')}<table class="ex"><tbody>${d.ex.map(e=>`<tr><td>${esc(e.n)}<small>${esc(e.g)}${e.note?' · '+esc(e.note):''}</small></td><td>${e.sets}×${esc(e.reps)}</td><td class="m">${e.kg?num(e.kg)+' кг':'—'}</td></tr>`).join('')}</tbody></table>${draft?'':`<button class="btn sm" style="margin-top:14px" data-act="logDay" data-id="${c.id}" data-x="${d.id}">${I('play',15)}Започни този ден</button>`}</section>`).join('');
-}
-function tProgram(c){
- const p=c.program,dr=S.drafts.filter(d=>d.cid===c.id);
- const drafts=dr.map(d=>`<div class="note v" style="margin-bottom:28px;align-items:center">${I('spark',18)}<span style="flex:1"><b>Claude предложи „${esc(d.prog.name)}“.</b> Нищо не е записано, докато не одобриш.</span><button class="btn sm pri" data-act="draft" data-id="${d.id}">Прегледай</button></div>`).join('');
- if(!p)return `${drafts}${hd('Няма програма')}<p class="mute" style="margin:14px 0 18px">Започни от готова програма, от нулата или поискай от Claude през MCP.</p><div class="row"><button class="btn pri" data-act="tplPick" data-id="${c.id}">Готова програма</button><button class="btn" data-act="newProg" data-id="${c.id}">От нулата</button></div>`;
- return `${drafts}<header class="top" style="margin-bottom:26px"><div><h2 style="font-size:clamp(32px,4vw,42px)">${esc(p.name)}</h2><p class="mute" style="margin-top:8px">${pl(p.days.length,'ден','дни')} в седмицата${p.repeat?' · повтаря се всяка седмица':''}</p></div><div class="row"><button class="btn sm" data-act="editProg" data-id="${c.id}">${I('edit',17)}Редактирай</button><button class="btn sm" data-act="tplPick" data-id="${c.id}">Готова програма</button><button class="btn sm ghost" data-act="saveTpl" data-id="${c.id}">Запази като готова</button></div></header>
- <div class="cols">${progView(c,p)}</div>`;
-}
-function tHistory(c){
- const ws=wOf(c.id);let lastM='';
- return `<header class="top" style="margin-bottom:6px"><p class="lead" style="margin:0">${pl(ws.length,'тренировка','тренировки')} в историята</p><button class="btn pri sm" data-act="log" data-id="${c.id}">${I('plus',17)}Нова тренировка</button></header>
- ${ws.length?ws.map((w,i)=>{const d=pd(w.date),m=cap(MF[d.getMonth()])+' '+d.getFullYear(),head=m!==lastM?`<h3 class="month">${m}</h3>`:'';lastM=m;const sub=c.subs.find(s=>s.id===w.sub);
-  return head+`<details class="wk" ${i===0?'open':''}><summary><span class="date"><b>${d.getDate()}</b><small>${WD[d.getDay()]}</small></span><span class="grow"><b>${esc(w.day)}</b><small>${[...new Set(w.ex.map(e=>e.g))].map(esc).join(' · ')}</small></span>${I('right',18)}</summary>
-  <div class="body"><div class="lines">${w.ex.map(e=>`<div><b>${esc(e.n)}</b><span>${e.sets.map(s=>fmtSet(s,parseReps(e.target).unit)).join('  ·  ')}</span></div>`).join('')}</div>
-  ${w.note?`<p class="quote"><span class="dim">Бележка: </span>${esc(w.note)}</p>`:''}
-  <div class="row" style="justify-content:space-between"><small class="dim">${w.dayId?'По програмата':'Свободна тренировка'}${sub?' · '+esc(sub.name):''}</small><button class="btn sm ghost danger" data-act="delW" data-id="${w.id}">${I('trash',16)}Изтрий</button></div></div></details>`}).join(''):empty('Още няма тренировки.')}`;
-}
-const METRICS=[['w','Тегло','кг'],['fat','Мазнини','%'],['muscle','Мускулна маса','кг'],['waist','Талия','см'],['chest','Гърди','см'],['hips','Ханш','см'],['thigh','Бедро','см'],['arm','Ръка','см']];
-function tProgress(c){
- const ms=msOf(c.id),M=METRICS.find(m=>m[0]===pm)||METRICS[0],lifts=topLifts(c,8);if(!lifts.includes(px))px=lifts[0]||'';
- CH.pm={pts:ms.filter(m=>m[M[0]]!=null).map(m=>({d:m.date,v:m[M[0]]})),unit:M[2]};
- CH.px={pts:px?liftSeries(c,px):[],unit:'кг'};
- const ph=c.card.photos.slice().sort((a,b)=>a.date.localeCompare(b.date));
- return `<header class="top" style="margin-bottom:22px"><p class="lead" style="margin:0">${pl(ms.length,'измерване','измервания')}</p><button class="btn pri sm" data-act="measure" data-id="${c.id}">${I('plus',17)}Ново измерване</button></header>
- <div class="cols">
- <section>${hd(M[1])}<div class="chips sx" style="margin:14px 0 8px">${METRICS.map(([k,t])=>`<button class="chip ${k===M[0]?'on':''}" data-act="pm" data-x="${k}">${t}</button>`).join('')}</div><svg class="chart" data-c="pm" height="210" role="img" aria-label="${M[1]} във времето"></svg></section>
- <section>${hd('Сила')}${lifts.length?`<label style="margin:14px 0 8px">Изчислен максимум за едно повторение<select data-sel="px">${lifts.map(n=>`<option ${n===px?'selected':''}>${esc(n)}</option>`).join('')}</select></label><svg class="chart" data-c="px" height="180" role="img" aria-label="Сила във времето"></svg>`:empty('Няма тренировки с тежести.')}</section>
- <section>${hd('Анализ',`<span class="dim">по правила</span>`)}<ul class="nx" style="margin-top:4px">${analysis(c).map(t=>`<li><span>${esc(t)}</span></li>`).join('')}</ul><p class="hint" style="margin-top:14px">За по-задълбочен анализ попитай Claude — той вижда същите данни през MCP.</p></section>
- <section>${hd('Преди и след',`<label class="btn ghost sm">${I('camera',17)}Снимка<input type="file" accept="image/*" multiple hidden data-photo="${c.id}"></label>`)}${ph.length>1?`<div class="cmp">${photo(ph[0],c.id,false)}${photo(ph[ph.length-1],c.id,false)}</div>`:empty('Нужни са поне две снимки.')}</section>
- </div>
- <section class="sec">${hd('Всички измервания')}<div class="scroll"><table class="t" style="min-width:640px"><thead><tr><th>Дата</th>${METRICS.map(m=>`<th class="n">${m[1]}</th>`).join('')}</tr></thead><tbody>${ms.slice().reverse().map(m=>`<tr><td>${fD(m.date)}</td>${METRICS.map(([k])=>`<td class="n">${m[k]!=null?num(m[k]):'—'}</td>`).join('')}</tr>`).join('')}</tbody></table></div></section>`;
-}
-function tMoney(c,st){
- const ps=S.payments.filter(p=>p.cid===c.id).sort((a,b)=>b.date.localeCompare(a.date));
- return `${subBlock(c,st)}<div class="cols sec">
- <section>${hd('Плащания',`<span class="mute">${money(ps.reduce((a,p)=>a+p.amount,0))} общо</span>`)}${ps.length?`<table class="t"><tbody>${ps.map(p=>`<tr><td>${fD(p.date)}<br><small class="dim">${esc(p.method)}</small></td><td>${esc(p.note)}</td><td class="n"><b>${money(p.amount)}</b></td></tr>`).join('')}</tbody></table>`:empty('Няма плащания.')}</section>
- <section>${hd('Абонаменти')}<ul class="ledger">${c.subs.slice().reverse().map(s=>{const u=S.workouts.filter(w=>w.sub===s.id).length,p=S.payments.filter(x=>x.sub===s.id).reduce((a,x)=>a+x.amount,0);return `<li class="lr"><span class="lr-m"><b>${esc(s.name)}</b><small>${fD(s.start)} – ${fD(s.end)} · ${u} от ${s.total} тренировки</small>${punch(u,s.total)}</span><span class="lr-n"><b style="font-size:26px">${money(p)}</b><small>от ${money(s.price)}</small></span></li>`}).join('')}</ul></section></div>`;
-}
-
-// group same-slot clients into one block, then give overlapping blocks side-by-side columns
-function lay(list){
- const g={};for(const a of list)(g[a.time+'|'+a.dur+'|'+a.kind]??=[]).push(a);
- const ev=Object.values(g).map(as=>({as,s:toMin(as[0].time),e:toMin(as[0].time)+as[0].dur})).sort((a,b)=>a.s-b.s||b.e-a.e);
- let cl=[],ends=[],end=-1;
- const close=()=>{for(const x of cl)x.n=ends.length;cl=[];ends=[]};
- for(const x of ev){if(x.s>=end)close();let c=ends.findIndex(t=>t<=x.s);if(c<0)c=ends.length;ends[c]=x.e;x.c=c;cl.push(x);end=Math.max(end,x.e)}
- close();return ev;
-}
-function grid(days,wk){
- const all=S.appts.filter(a=>days.includes(a.date));
- const h0=Math.max(0,Math.min(8,...all.map(a=>Math.floor(toMin(a.time)/60)))),h1=Math.min(24,Math.max(20,...all.map(a=>Math.ceil((toMin(a.time)+a.dur)/60))));
- const now=new Date(),nowM=now.getHours()*60+now.getMinutes(),T=m=>`calc(var(--h)*${(m/60-h0).toFixed(3)})`;
- const nx=S.appts.filter(a=>a.date===TODAY&&a.status==='planned'&&toMin(a.time)+a.dur>nowM).sort(byTime)[0];
- const ev=x=>{const as=x.as,a0=as[0],end=fromMin(x.e),st=as.some(a=>a.status==='planned')?'planned':as.some(a=>a.status==='done')?'done':'cancel';
-  const nn=as.map(a=>{const c=byId(a.cid);return `<span class="${a.status==='cancel'?'x':''}">${esc(wk?c.first:name(c))}</span>`}),nm=wk?nn.join(''):`<span>${nn.join(', ')}</span>`; // week: stacked first names; day: full names in one wrapping line
-  const lbl=`${a0.time} до ${end}, ${a0.kind}, ${as.map(a=>name(byId(a.cid))+(a.status==='planned'?'':' ('+ST[a.status].toLowerCase()+')')).join(', ')}`;
-  return `<button class="ev ${st}${a0.kind==='Масаж'?' m':a0.kind==='Консултация'?' c':''}${as.includes(nx)?' next':''}" style="top:${T(x.s)};height:calc(var(--h)*${(x.e-x.s)/60} - 2px);left:calc(${x.c/x.n*100}% + 2px);width:calc(${100/x.n}% - 4px)" data-act="ev" data-id="${as.map(a=>a.id).join(',')}" aria-label="${esc(lbl)}">${wk?nm+`<small>${a0.time}</small>`:`<b>${a0.time} – ${end}</b>${nm}${a0.kind!=='Тренировка'?`<small>${a0.kind}</small>`:''}`}</button>`};
- return `<div class="cg ${wk?'wk':'dy'}" style="--n:${days.length};--rows:${h1-h0}">
- ${wk?`<div class="cg-head"><span></span>${days.map(d=>`<button class="cg-d${d===TODAY?' td':''}" data-act="calDay" data-x="${d}" aria-label="${fDL(d)}"><small>${WD[pd(d).getDay()]}</small><b>${pd(d).getDate()}</b></button>`).join('')}</div>`:''}
- <div class="cg-body"><div class="cg-hrs">${[...Array(h1-h0)].map((_,i)=>`<span style="top:calc(var(--h)*${i})">${pad(h0+i)}:00</span>`).join('')}</div>${days.map(d=>`<div class="cg-col${d===TODAY?' td':''}" data-act="slot" data-x="${d}" data-h="${h0},${h1}">${lay(S.appts.filter(a=>a.date===d)).map(ev).join('')}${d===TODAY&&nowM>=h0*60&&nowM<=h1*60?`<i class="cg-now" style="top:${T(nowM)}"></i>`:''}</div>`).join('')}</div></div>`;
-}
-function vCal(){
- const ws=addD(cal.d,-((pd(cal.d).getDay()+6)%7)),days=[...Array(7)].map((_,i)=>addD(ws,i));
- const of=d=>S.appts.filter(a=>a.date===d&&a.status!=='cancel'),dd=pd(cal.d),n=of(cal.d).length,wn=days.reduce((t,d)=>t+of(d).length,0);
- return `<header class="top"><div><h1>График</h1><p class="lead">${cal.m==='day'?`${cap(WDF[dd.getDay()])}, ${dd.getDate()} ${MF[dd.getMonth()]} · <b>${pl(n,'час','часа')}</b>`:`${fD(days[0])} – ${fD(days[6])} · <b>${pl(wn,'час','часа')}</b>`}</p></div><div class="row"><div class="chips">${[['day','Ден'],['week','Седмица']].map(([k,t])=>`<button class="chip ${cal.m===k?'on':''}" data-act="calM" data-x="${k}">${t}</button>`).join('')}</div><button class="btn pri" data-act="newAppt">${I('plus')}Нов час</button></div></header>
- <div class="row" style="justify-content:space-between;margin-bottom:10px"><div class="row" style="gap:2px"><button class="ib" data-act="calNav" data-x="-1" aria-label="Предишна седмица">${I('left')}</button><button class="ib" data-act="calNav" data-x="1" aria-label="Следваща седмица">${I('right')}</button></div><button class="btn sm ghost" data-act="calToday">Днес</button></div>
- ${cal.m==='week'?'':`<div class="strip">${days.map(d=>{const k=of(d).length;return `<button class="${d===cal.d?'on':''} ${d===TODAY?'td':''}" data-act="calDay" data-x="${d}" aria-label="${fDL(d)}, ${pl(k,'час','часа')}"><small>${WD[pd(d).getDay()]}</small><b>${pd(d).getDate()}</b><i class="${k?'':'no'}"></i></button>`}).join('')}</div>`}
- ${grid(cal.m==='week'?days:[cal.d],cal.m==='week')}
- <p class="hint" style="margin-top:14px">Докосни празно място, за да запишеш час там. Клиенти в един и същи час са в общ блок, а застъпените часове стоят един до друг.</p>`;
-}
-
-function vMoney(){
- const sum=f=>S.payments.filter(f).reduce((a,p)=>a+p.amount,0),m=TODAY.slice(0,7),lm=addM(m+'-01',-1).slice(0,7);
- const tm=sum(p=>p.date.slice(0,7)===m),lmv=sum(p=>p.date.slice(0,7)===lm),mi=+m.slice(5)-1,lmi=+lm.slice(5)-1;
- const first=S.payments.reduce((a,p)=>p.date<a?p.date:a,TODAY).slice(0,7),months=[...Array(6)].map((_,i)=>addM(m+'-01',i-5).slice(0,7)).filter(k=>k>=first),vals=months.map(k=>sum(p=>p.date.slice(0,7)===k)),mx=Math.max(...vals,1);
- const debtors=S.clients.map(c=>[c,stat(c)]).filter(([,s])=>s.debt>0),debt=debtors.reduce((a,[,s])=>a+s.debt,0);
- const ps=S.payments.slice().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,25);
- return `<header class="top"><div><h1>Финанси</h1><p class="lead">${cap(MF[mi])} досега: <b>${money(tm)}</b>. ${cap(MF[lmi])} завърши с ${money(lmv)}.${debt?` Неплатени: <b>${money(debt)}</b>.`:''}</p></div><button class="btn pri" data-act="pay">${I('plus')}Запиши плащане</button></header>
- ${score([[money(sum(p=>p.date===TODAY)),'днес'],[money(tm),MF[mi]+' досега','v'],[money(lmv),MF[lmi]],[money(debt),`неплатени · ${pl(debtors.length,'клиент','клиента')}`,debt?'bad':'']])}
- <div class="grid2"><section class="sec">${hd('По месеци')}<div class="bars">${months.map((k,i)=>`<div class="${k===m?'cur':''}"><span>${MS[+k.slice(5)-1]}</span><em><i style="width:${vals[i]/mx*100}%"></i></em><b>${money(vals[i])}</b></div>`).join('')}</div></section>
- <section class="sec">${hd('Кой дължи',`<span class="dim">${debtors.length||''}</span>`)}${debtors.length?`<ul class="ledger">${debtors.map(([c,s])=>`<li class="lr"><a class="lr-m" href="#c-${c.id}-money"><b>${esc(name(c))}</b><small>${esc(s.s.name)} · платено ${money(s.paid)} от ${money(s.s.price)}</small></a><button class="btn sm" data-act="pay" data-id="${c.id}">${money(s.debt)}</button></li>`).join('')}</ul>`:empty('Всички са платили.')}</section></div>
- <section class="sec">${hd('Последни плащания')}<table class="t"><thead><tr><th>Дата</th><th>Клиент</th><th class="n">Сума</th></tr></thead><tbody>${ps.map(p=>`<tr><td>${fD(p.date)}</td><td><a href="#c-${p.cid}-money">${esc(name(byId(p.cid)))}</a><br><small class="dim">${esc(p.note)} · ${esc(p.method)}</small></td><td class="n"><b>${money(p.amount)}</b></td></tr>`).join('')}</tbody></table></section>`;
-}
-
-/* ---------- routing & render ---------- */
-function route(){const h=location.hash.slice(1)||'today',m=h.match(/^c-([a-z0-9]+)(?:-([a-z]+))?$/);if(m)return{v:'client',id:m[1],tab:m[2]||'overview'};return{v:['today','clients','calendar','money'].includes(h)?h:'today'}}
-let lastKey='';
-function render(){
- const r=route(),nav=r.v==='client'?'clients':r.v;
-  document.querySelectorAll('#nav a').forEach(a=>{if(a.dataset.v===nav)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
- $('#main').innerHTML=r.v==='client'?vClient(r.id,r.tab):r.v==='clients'?vClients():r.v==='calendar'?vCal():r.v==='money'?vMoney():vToday();
- const key=r.v+(r.id||'')+(r.tab||'');if(key!==lastKey){window.scrollTo(0,0);lastKey=key}
- drawCharts();
-}
-const NAV=[['today','home','Днес'],['clients','users','Клиенти'],['calendar','cal','График'],['money','wallet','Финанси']];
-NAV.forEach(([v,i,t])=>{$(`#nav a[data-v="${v}"]`).innerHTML=I(i,22)+`<span>${t}</span>`});
-$('#nav .fab').innerHTML=I('plus',24)+'<span>Бързо добавяне</span>';
-
-/* ---------- dialogs ---------- */
-const dlg=$('#dlg');
-const scr={};
-function dlgSet(html,cls='',key=cls){const b=dlg.querySelector('.db');if(dlg.open&&b)scr[dlg.dataset.k]=b.scrollTop;else for(const k in scr)delete scr[k];dlg.className=cls;dlg.dataset.k=key;dlg.innerHTML=html;if(!dlg.open)dlg.showModal();const nb=dlg.querySelector('.db');if(nb&&scr[key])nb.scrollTop=scr[key]}
-dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
-const form=()=>Object.fromEntries(new FormData($('#df')));
-// error bubble at the field, in Bulgarian whatever the browser language; blank-only text counts as empty
-function valid(){const f=$('#df');for(const el of f.querySelectorAll('[required]'))el.setCustomValidity(!el.value.trim()?'Попълни това поле.':el.inputMode==='decimal'&&!(pnum(el.value)>0)?'Въведи число над нула.':'');return f.reportValidity()}
-function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>el.classList.remove('on'),3200)}
-let confirmFn=null;
-function dConfirm(text,yes,fn){confirmFn=fn;dlgSet(`${dh('Потвърди')}<div class="db"><p>${text}</p></div><div class="df"><button class="btn" data-act="close">Отказ</button><button class="btn pri" data-act="confirmYes" data-primary>${yes}</button></div>`)}
-let pickCb=null;
-function dPickClient(title,cb){pickCb=cb;dlgSet(`${dh(title)}<div class="db"><ul class="ledger">${S.clients.map(c=>{const st=stat(c);return `<li><button class="lr" data-act="pickC" data-id="${c.id}"><span class="lr-m"><b>${esc(name(c))}</b><small>${esc(st.s.name)} · ${st.used} от ${st.s.total}</small>${punch(st.used,st.s.total)}</span><span class="lr-n"><b>${Math.max(0,st.left)}</b><small>остават</small></span></button></li>`}).join('')}</ul></div>`)}
-function dQuick(){dlgSet(`${dh('Бързо добавяне')}<div class="db"><ul class="list">${[['logPick','dumb','Запиши тренировка','От програмата или напълно нова'],['newAppt','cal','Нов час','Тренировка, масаж или консултация'],['pay','wallet','Плащане','Получена сума от клиент'],['newClient','users','Нов клиент','Профил, абонамент и картон']].map(([a,i,t,s])=>`<li><button class="li" data-act="${a}"><span class="av">${I(i)}</span><span class="grow"><b>${t}</b><small>${s}</small></span>${I('right')}</button></li>`).join('')}</ul></div>`)}
-
-function dClient(c){
- const n=!c,k=c?.card||{},m0=c?msOf(c.id)[0]:null;
- const sel=(nm,arr,v)=>`<select name="${nm}">${arr.map(([val,t])=>`<option value="${esc(val)}" ${val===v?'selected':''}>${esc(t)}</option>`).join('')}</select>`;
- dlgSet(`${dh(n?'Нов клиент':'Редактирай клиента',n?'Профил, абонамент и клиентски картон':esc(name(c)))}<form id="df" class="db">
- <fieldset><legend>Лични данни</legend><div class="fg"><label>Име<input name="first" required value="${esc(c?.first)}" autocomplete="off"></label><label>Фамилия<input name="last" required value="${esc(c?.last)}" autocomplete="off"></label><label>Телефон<input name="phone" type="tel" value="${esc(c?.phone)}"></label><label>Имейл<input name="email" type="email" value="${esc(c?.email)}"></label><label>Възраст<input name="age" inputmode="numeric" value="${esc(c?.age)}"></label><label>Пол${sel('sex',[['ж','Жена'],['м','Мъж'],['','—']],c?.sex??'')}</label></div></fieldset>
- ${n?`<fieldset><legend>Абонамент</legend><div class="fg"><label>Вид${sel('sub',Object.entries(SUBS).map(([k,s])=>[k,`${s.name} — ${money(s.price)}`]),'p12')}</label><label>Начало<input type="date" name="start" value="${TODAY}"></label><label class="tog" style="align-self:end"><input type="checkbox" name="paid"> Платен сега</label></div></fieldset>`:''}
- <fieldset><legend>Клиентски картон</legend><div class="fg"><label>Ръст (см)<input name="height" inputmode="numeric" value="${esc(k.height)}"></label><label>Начално тегло (кг)<input name="weight" inputmode="decimal" value="${esc(k.weight)}"></label><label>Основна цел<input name="goal" list="goals" value="${esc(k.goal)}"></label><label>Тренировъчен опит<input name="exp" list="exps" value="${esc(k.exp)}"></label></div>
- <datalist id="goals">${GOALS.map(g=>`<option value="${g}">`).join('')}</datalist><datalist id="exps">${EXPS.map(g=>`<option value="${g}">`).join('')}</datalist>
- <label>Ограничения, травми и важни бележки<textarea name="limits" rows="2" placeholder="Например: болка в коляното при клек">${esc(k.limits)}</textarea></label>
- <label>Допълнителни бележки от треньора<textarea name="notes" rows="2">${esc(k.notes)}</textarea></label></fieldset>
- ${n?`<fieldset><legend>Начални измервания</legend><div class="fg">${METRICS.slice(1).map(([key,t,u])=>`<label>${t} (${u})<input name="m_${key}" inputmode="decimal"></label>`).join('')}</div><label>Снимки за проследяване<input type="file" name="photos" accept="image/*" multiple></label></fieldset>`:''}
- </form><div class="df"><button class="btn" data-act="close">Отказ</button><button class="btn pri" data-act="saveClient" data-id="${c?.id||''}" data-primary>${n?'Създай клиента':'Запази'}</button></div>`);
-}
-const toThumb=f=>new Promise((res,rej)=>{const img=new Image();img.onload=()=>{const k=Math.min(1,640/Math.max(img.width,img.height)),cv=document.createElement('canvas');cv.width=Math.round(img.width*k);cv.height=Math.round(img.height*k);cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);URL.revokeObjectURL(img.src);res(cv.toDataURL('image/jpeg',.8))};img.onerror=rej;img.src=URL.createObjectURL(f)});
-async function addPhotos(c,files){for(const f of files){try{c.card.photos.push({id:uid(),date:TODAY,src:await toThumb(f),label:c.card.photos.length?'Прогрес':'Начало'})}catch(e){toast('Снимката не може да се прочете.')}}}
-
-function dRenew(cid){
- const c=byId(cid),s=cur(c);
- dlgSet(`${dh('Подновяване на абонамент',esc(name(c)))}<form id="df" class="db"><div class="fg"><label>Вид<select name="key" data-renew>${Object.entries(SUBS).map(([k,x])=>`<option value="${k}" ${k===s.key?'selected':''}>${x.name}</option>`).join('')}</select></label><label>Брой тренировки<input name="total" inputmode="numeric" value="${SUBS[s.key]?.total||s.total}"></label><label>Цена (€)<input name="price" inputmode="decimal" value="${SUBS[s.key]?.price||s.price}"></label><label>Начало<input type="date" name="start" value="${TODAY}" data-renew></label><label>Край<input type="date" name="end" value="${addM(TODAY,1)}"></label></div><label class="tog"><input type="checkbox" name="paid" checked> Плащането е получено сега</label><p class="hint">Новият период започва от нула. Старите тренировки остават в историята.</p></form><div class="df"><button class="btn" data-act="close">Отказ</button><button class="btn pri" data-act="saveRenew" data-id="${cid}" data-primary>Поднови</button></div>`);
-}
-function dPay(cid){
- const c=cid&&byId(cid),st=c&&stat(c),first=c||S.clients.find(x=>stat(x).debt>0)||S.clients[0],fs=stat(first);
- dlgSet(`${dh('Запиши плащане',c?esc(name(c)):'')}<form id="df" class="db"><div class="fg">${c?`<input type="hidden" name="cid" value="${c.id}">`:`<label style="grid-column:1/-1">Клиент<select name="cid" data-pay>${S.clients.map(x=>`<option value="${x.id}" ${x===first?'selected':''}>${esc(name(x))}${stat(x).debt?' — дължи '+money(stat(x).debt):''}</option>`).join('')}</select></label>`}
- <label>Сума (€)<input name="amount" inputmode="decimal" required value="${fs.debt||fs.s.price}"></label><label>Дата<input type="date" name="date" value="${TODAY}"></label><label>Начин<select name="method">${METHODS.map(m=>`<option>${m}</option>`).join('')}</select></label><label>За<select name="for"><option value="sub">Абонамента</option><option>Масаж</option><option>Консултация</option><option>Друго</option></select></label></div><label>Бележка<input name="note"></label></form><div class="df"><button class="btn" data-act="close">Отказ</button><button class="btn pri" data-act="savePay" data-primary>Запиши</button></div>`);
-}
-function dMeasure(cid){
- const c=byId(cid),l=msOf(cid).pop()||{};
- dlgSet(`${dh('Ново измерване',esc(name(c)))}<form id="df" class="db"><div class="fg"><label>Дата<input type="date" name="date" value="${TODAY}"></label>${METRICS.map(([k,t,u])=>`<label>${t} (${u})<input name="${k}" inputmode="decimal" placeholder="${l[k]!=null?num(l[k]):''}"></label>`).join('')}</div><p class="hint">Сивите стойности са от последното измерване. Празно поле — не е мерено.</p></form><div class="df"><button class="btn" data-act="close">Отказ</button><button class="btn pri" data-act="saveMeasure" data-id="${cid}" data-primary>Запиши</button></div>`);
-}
-const cOpts=v=>S.clients.map(c=>`<option value="${c.id}" ${c.id===v?'selected':''}>${esc(name(c))}</option>`).join('');
-function dAppt(a,def={}){
- const n=!a;a=a||{cid:def.cid||S.clients[0].id,date:def.date||cal.d,time:def.time||'10:00',dur:def.dur||60,kind:def.kind||'Тренировка',status:'planned',note:''};
- dlgSet(`${dh(n?'Нов час':'Час',n?'':`${ST[a.status]} · ${fDL(a.date)}`)}<form id="df" class="db"><div class="fg"><div id="cids" style="grid-column:1/-1;display:grid;gap:8px"><label>${n?'Клиенти':'Клиент'}<select name="cid">${cOpts(a.cid)}</select></label></div>${n?`<button type="button" class="btn ghost sm" data-act="apAddC" style="grid-column:1/-1;justify-self:start">${I('plus',16)}Още един клиент в същия час</button>`:''}<label>Вид<select name="kind">${KINDS.map(k=>`<option ${k===a.kind?'selected':''}>${k}</option>`).join('')}</select></label><label>Дата<input type="date" name="date" value="${a.date}"></label><label>Час<input type="time" name="time" value="${a.time}" step="300"></label><label>Продължителност<select name="dur">${[30,45,50,60,90].map(d=>`<option value="${d}" ${d===a.dur?'selected':''}>${d} мин</option>`).join('')}</select></label></div><label>Бележка<input name="note" value="${esc(a.note)}"></label></form>
- <div class="df">${n?'':a.status==='planned'?`<button class="btn danger" data-act="apSet" data-id="${a.id}" data-x="cancel">Отмени часа</button><button class="btn" data-act="apDone" data-id="${a.id}">${a.kind==='Тренировка'?`${I('play',16)}Започни`:`${I('check',17)}Проведен`}</button>`:`<button class="btn" data-act="apSet" data-id="${a.id}" data-x="planned">Върни като планиран</button>`}<button class="btn pri" data-act="saveAppt" data-id="${a.id||''}" data-primary>${n?'Запази':'Запази промените'}</button></div>`);
-}
-function dSlot(ids){
- const as=ids.map(id=>S.appts.find(a=>a.id===id)),a0=as[0];
- dlgSet(`${dh(`${a0.time} – ${fromMin(toMin(a0.time)+a0.dur)}`,`${a0.kind} · ${fDL(a0.date)} · ${pl(as.length,'клиент','клиента')}`)}<div class="db"><ul class="ledger">${as.map(a=>`<li class="lr"><button class="lr-m" data-act="appt" data-id="${a.id}"><b>${esc(name(byId(a.cid)))}</b>${stt(ST[a.status],a.status==='done'?'ok':a.status==='cancel'?'bad':'n')}</button>${a.status==='planned'&&a.kind==='Тренировка'?`<button class="btn sm" data-act="logAppt" data-id="${a.id}">${I('play',15)}Започни</button>`:''}</li>`).join('')}</ul><button class="btn ghost sm" data-act="slotAdd" data-id="${a0.id}" style="justify-self:start">${I('plus',16)}Добави клиент към часа</button></div>`);
-}
-function dTplPick(cid){dlgSet(`${dh('Готова програма','Повтаря се всяка седмица; рисковите упражнения се сменят според картона')}<div class="db"><ul class="list">${S.templates.map(t=>`<li><button class="li" data-act="useTpl" data-id="${cid}" data-x="${t.id}"><span class="av">${I('repeat')}</span><span class="grow"><b>${esc(t.name)}</b><small>${t.days.map(d=>esc(d.name)).join(' · ')}</small></span>${I('right')}</button></li>`).join('')}</ul></div>`)}
-
-function dMcp(){
- const url='https://coach.example.com/mcp';
- const T=[['list_clients','Списък с клиенти, абонаменти и статус на плащане'],['get_client','Профил, картон, цели и ограничения на клиент'],['get_history','Тренировки със серии, повторения и тежести'],['get_progress','Измервания, снимки (само дати) и силови показатели'],['get_schedule','Часове по дни'],['get_finances','Плащания, приходи и неплатени суми'],['propose_program','Записва програма като ЧЕРНОВА — тя чака одобрение тук',1],['propose_workout','Записва следваща тренировка като ЧЕРНОВА',1]];
- dlgSet(`${dh('Claude през MCP','Model Context Protocol — Claude вижда данните ти, приложението няма вграден AI')}<div class="db">
- <label class="tog"><input type="checkbox" data-mcp ${S.mcp.on?'checked':''}> Достъп за Claude е разрешен</label>
- <h3>Как изглежда</h3><ol class="flow"><li>В Claude пишеш: „Направи ми 4-дневна програма за Ива, която иска да покачи мускулна маса.“</li><li>Claude чете картона, историята и ограниченията ѝ през MCP.</li><li>Claude вика <code>propose_program</code> — програмата идва тук като чернова.</li><li>Ти я преглеждаш, променяш и одобряваш. Без одобрение нищо не се записва.</li></ol>
- <h3>Свързване</h3><div class="copy"><code>${url}</code><button class="btn sm" data-act="copy" data-x="${url}">${I('copy',16)}Копирай</button></div><p class="hint">В Claude: Settings → Connectors → Add custom connector, постави адреса и влез. Адресът е примерен — сървърът още не съществува.</p>
- <h3>Какво може Claude</h3><div class="tools">${T.map(([n,d,w])=>`<div class="${w?'w':''}"><code>${n}</code><span>${d}</span></div>`).join('')}</div>
- <p class="hint">Само четене, освен двата инструмента за чернови. Claude не може да трие, да записва плащания или да променя абонаменти.</p></div>`,'wide');
-}
-
-/* ---------- workout logger ---------- */
-let draft=null;
-function mkEx(c,e){const s=suggest(c,e);return{n:e.n,g:e.g||EX[e.n]?.g||'Друго',target:e.reps,why:s.why,last:s.last,sets:Array.from({length:+e.sets||3},()=>({kg:s.kg,r:s.r}))}}
-function openLogger(cid,o={}){
- const c=byId(cid),p=c.program,i=nextIdx(c);
- draft={cid,date:o.date||TODAY,apptId:o.apptId||null,note:'',dayId:o.free?null:(o.dayId||(i>=0?p.days[i].id:null)),ex:[]};
- fillDraft();renderLogger();
-}
-function fillDraft(){const c=byId(draft.cid),d=c.program?.days.find(d=>d.id===draft.dayId);draft.ex=d?d.ex.map(e=>mkEx(c,e)):[]}
-function renderLogger(){
- const c=byId(draft.cid),p=c.program,st=stat(c),i=nextIdx(c),sid=i>=0?p.days[i].id:null;
- dlgSet(`${dh('Тренировка — '+esc(name(c)))}<div class="db">
- <div class="lg-sub">${punch(st.used,st.s.total,false,{next:1})}<small class="mute">Това ще е тренировка ${st.used+1} от ${st.s.total}${st.left<=0?' — над пакета':''}</small></div>
- <label style="max-width:220px">Дата<input type="date" value="${draft.date}" data-lg="date"></label>
- <div><p class="hint" style="margin-bottom:8px">Избери ден от програмата или започни нова тренировка</p><div class="segs">${p?p.days.map(d=>`<button class="seg ${draft.dayId===d.id?'on':''}" data-act="lgDay" data-x="${d.id}">${esc(d.name)}${d.id===sid?'<small>предложен</small>':''}</button>`).join(''):''}<button class="seg ${!draft.dayId?'on':''}" data-act="lgDay" data-x="">Нова тренировка<small style="color:var(--mute)">за днешния ден</small></button></div></div>
- ${c.card.limits?`<div class="warnbox">${I('alert',18)}<span>${esc(c.card.limits)}</span></div>`:''}
- ${draft.ex.map((e,i)=>{const u=parseReps(e.target).unit;return `<article class="exc"><div class="ch"><span class="exn">${pad(i+1)}</span><div><h3>${esc(e.n)}</h3><small class="mute">${esc(e.g)}${e.target?' · цел '+esc(e.target):''}</small></div><button class="ib" data-act="lgDel" data-x="${i}" aria-label="Премахни ${esc(e.n)}">${I('trash',18)}</button></div>
-  ${e.last?`<p class="hint">Миналия път: ${esc(e.last)}</p>`:''}${e.why?`<p class="sug">${I('spark',16)}${esc(e.why)}</p>`:''}
-  <div class="sets"><div class="sh"><span>№</span><span>кг</span><span>${u}</span><span></span></div>${e.sets.map((s,j)=>`<div class="sr"><span>${j+1}</span><input inputmode="decimal" value="${s.kg||''}" placeholder="—" data-lg="${i}.${j}.kg" aria-label="Тежест, серия ${j+1}"><input inputmode="numeric" value="${s.r}" data-lg="${i}.${j}.r" aria-label="${u}, серия ${j+1}"><button class="ib" data-act="lgDelSet" data-x="${i}.${j}" aria-label="Премахни серия ${j+1}">${I('x',16)}</button></div>`).join('')}</div>
-  <button class="btn ghost sm" data-act="lgAddSet" data-x="${i}" style="justify-self:start">${I('plus',16)}Серия</button></article>`}).join('')||empty('Добави упражненията за днешната тренировка.')}
- <button class="btn wide" data-act="lgAdd">${I('plus')}Добави упражнение</button>
- <label>Бележки от треньора<textarea rows="3" data-lg="note" placeholder="Как мина, какво да следим следващия път">${esc(draft.note)}</textarea></label></div>
- <div class="df"><button class="btn pri" data-act="lgSave" data-primary>${I('check',18)}Запиши тренировката</button></div>`,'wide full','lg');
-}
-function saveLogger(){
- const c=byId(draft.cid),ex=draft.ex.map(e=>({n:e.n,g:e.g,target:e.target,sets:e.sets.filter(s=>pnum(s.r)>0).map(s=>({kg:pnum(s.kg),r:pnum(s.r)}))})).filter(e=>e.sets.length);
- if(!ex.length){toast('Добави поне едно упражнение със серия.');return}
- const d=c.program?.days.find(d=>d.id===draft.dayId),s=cur(c);
- S.workouts.push({id:uid(),cid:c.id,date:draft.date,t:Date.now(),day:d?d.name:'Свободна тренировка',dayId:d?.id||null,ex,note:draft.note.trim(),sub:s.id});
- stamp={cid:c.id,i:S.workouts.filter(w=>w.sub===s.id).length-1,t:Date.now()};
- const ap=draft.apptId?S.appts.find(a=>a.id===draft.apptId):S.appts.find(a=>a.cid===c.id&&a.date===draft.date&&a.kind==='Тренировка'&&a.status==='planned');
- if(ap)ap.status='done';
- save();dlg.close();const st=stat(c);
- toast(`Записано в историята. ${st.left>0?`Остават ${pl(st.left,'тренировка','тренировки')}.`:'Пакетът е изчерпан — време за подновяване.'}`);
- location.hash='#c-'+c.id+'-history';render();
-}
-
-/* ---------- exercise picker ---------- */
-let pick=null;
-function openPicker(cb,back,c){pick={cb,back,c,q:'',g:''};delete scr.pk;renderPicker()}
-function pickList(){
- const q=pick.q.trim().toLowerCase(),rs=pick.c?risks(pick.c.card.limits):[];
- const L=CAT.filter(e=>(!pick.g||e.g===pick.g)&&e.n.toLowerCase().includes(q));
- return `<ul class="list">${L.map(e=>{const r=rs.find(r=>e.risk.includes(r));return `<li><button class="li" data-act="pkSel" data-x="${esc(e.n)}"><span class="grow"><b>${esc(e.n)}</b><small>${esc(e.g)}${r?` · <span style="color:var(--warn)">рисково при ограничение „${RN[r]}“</span>`:''}</small></span>${I('plus')}</button></li>`}).join('')}${q&&!CAT.some(e=>e.n.toLowerCase()===q)?`<li><button class="li" data-act="pkSel" data-x="${esc(pick.q.trim())}"><span class="grow"><b>Добави „${esc(pick.q.trim())}“</b><small>Ново упражнение</small></span>${I('plus')}</button></li>`:''}</ul>`;
-}
-function renderPicker(){dlgSet(`<div class="dh"><button class="ib" data-act="pkBack" aria-label="Назад">${I('left')}</button><div class="dt"><h2>Добави упражнение</h2></div></div><div class="db"><div class="search">${I('search',18)}<input id="pkq" type="search" placeholder="Търси упражнение" value="${esc(pick.q)}" aria-label="Търси упражнение"></div><div class="chips">${['',...GROUPS].map(g=>`<button class="chip ${pick.g===g?'on':''}" data-act="pkG" data-x="${g}">${g||'Всички'}</button>`).join('')}</div><div id="pkl">${pickList()}</div></div>`,'wide full','pk')}
-
-/* ---------- program editor ---------- */
-let pe=null;
-function openPE(o){pe=o;renderPE()}
-function renderPE(){
- const P=pe.prog,c=pe.cid&&byId(pe.cid),risky=c?riskyIn(P,c):[];
- dlgSet(`${dh(pe.mode==='draft'?'Чернова от Claude':'Програма'+(c?' — '+esc(name(c)):''),pe.mode==='draft'?'Прегледай, промени и одобри. Без одобрение нищо не се записва.':'')}<div class="db">
- ${pe.ask?`<div class="quote"><small class="dim">Запитване в Claude</small><br>„${esc(pe.ask)}“</div>`:''}
- ${pe.why?`<div class="aibox">${I('spark',18)}<span>${esc(pe.why)}</span></div>`:''}
- ${pe.swaps?.length?`<div class="warnbox">${I('alert',18)}<span><b>Сменено заради ограниченията:</b><br>${pe.swaps.map(esc).join('<br>')}</span></div>`:''}
- ${risky.length?`<div class="warnbox">${I('alert',18)}<span>${risky.map(esc).join('<br>')}</span></div>`:''}
- <div class="fg"><label style="grid-column:1/-1">Име на програмата<input data-pe="name" value="${esc(P.name)}"></label><label class="tog" style="align-self:end"><input type="checkbox" data-pe="repeat" ${P.repeat?'checked':''}> Повтаря се всяка седмица</label></div>
- ${pe.mode==='client'?`<label>Зареди готова програма<select data-pe="tpl"><option value="">— избери —</option>${S.templates.map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join('')}</select></label>`:''}
- ${P.days.map((d,i)=>`<article class="exc"><div class="ch"><input class="dn" data-pe="d.${i}.name" value="${esc(d.name)}" aria-label="Име на деня"><select data-pe="d.${i}.wd" aria-label="Ден от седмицата" style="width:auto;min-width:150px"><option value="">Без ден</option>${[1,2,3,4,5,6,0].map(w=>`<option value="${w}" ${d.wd===w?'selected':''}>${WDF[w]}</option>`).join('')}</select><button class="ib" data-act="peDelDay" data-x="${i}" aria-label="Изтрий деня">${I('trash',18)}</button></div>
-  ${d.ex.map((e,j)=>`<div class="pe-r"><button class="pe-n" data-act="peSwap" data-x="${i}.${j}" aria-label="Смени ${esc(e.n)}"><b>${esc(e.n)}</b><small>${esc(e.g)}${e.note?' · '+esc(e.note):''}</small></button><label>Серии<input inputmode="numeric" data-pe="d.${i}.e.${j}.sets" value="${e.sets}"></label><label>Повторения<input data-pe="d.${i}.e.${j}.reps" value="${esc(e.reps)}"></label><label>кг<input inputmode="decimal" data-pe="d.${i}.e.${j}.kg" value="${e.kg||''}" placeholder="—"></label><button class="ib" data-act="peDelEx" data-x="${i}.${j}" aria-label="Премахни ${esc(e.n)}">${I('x',16)}</button></div>`).join('')}
-  <button class="btn ghost sm" data-act="peAddEx" data-x="${i}" style="justify-self:start">${I('plus',16)}Упражнение</button></article>`).join('')}
- <button class="btn wide" data-act="peAddDay">${I('plus')}Добави ден</button></div>
- <div class="df">${pe.mode==='draft'?`<button class="btn danger" data-act="peReject">Откажи</button>`:`<button class="btn" data-act="close">Отказ</button>`}<button class="btn pri" data-act="peSave" data-primary>${I('check',18)}${pe.mode==='draft'?'Одобри и запази':'Запази'}</button></div>`,'wide full','pe');
-}
-function savePE(){
- const P=clone(pe.prog);P.days=P.days.filter(d=>d.ex.length);
- if(!P.days.length){toast('Програмата няма упражнения.');return}
- if(pe.mode==='tpl'){S.templates.push({...P,id:uid()});save();dlg.close();toast('Запазено в готовите програми.');return}
- const c=byId(pe.cid);c.program=P;
- if(pe.mode==='draft')S.drafts=S.drafts.filter(d=>d.id!==pe.draftId);
- save();dlg.close();toast(pe.mode==='draft'?'Програмата е одобрена и запазена.':'Програмата е запазена.');
- location.hash='#c-'+c.id+'-program';render();
-}
-
-/* ---------- actions ---------- */
-const A={
- close:()=>dlg.close(),
- quick:dQuick,
- confirmYes:()=>{const f=confirmFn;dlg.close();f&&f()},
- pickC:id=>{const f=pickCb;f&&f(id)},
- logPick:()=>dPickClient('Тренировка за кой клиент?',id=>openLogger(id)),
- log:id=>openLogger(id),
- logDay:(id,x)=>openLogger(id,{dayId:x}),
- logAppt:id=>{const a=S.appts.find(a=>a.id===id);openLogger(a.cid,{apptId:id,date:a.date})},
- lgDay:(_,x)=>{draft.dayId=x||null;fillDraft();renderLogger()},
- lgAdd:()=>openPicker(n=>{const c=byId(draft.cid);draft.ex.push(mkEx(c,{n,g:EX[n]?.g,sets:3,reps:'8-12',kg:lastTop(c,n)||0}))},renderLogger,byId(draft.cid)),
- lgDel:(_,x)=>{draft.ex.splice(+x,1);renderLogger()},
- lgAddSet:(_,x)=>{const e=draft.ex[+x],l=e.sets[e.sets.length-1]||{kg:0,r:10};e.sets.push({...l});renderLogger()},
- lgDelSet:(_,x)=>{const[i,j]=x.split('.').map(Number);draft.ex[i].sets.splice(j,1);renderLogger()},
- lgSave:saveLogger,
- pkBack:()=>pick.back(),
- pkG:(_,x)=>{pick.g=x;renderPicker()},
- pkSel:(_,x)=>{pick.cb(x);pick.back()},
- cf:(_,x)=>{cf=x;render()},
- pm:(_,x)=>{pm=x;render()},
- newClient:()=>dClient(),
- editClient:id=>dClient(byId(id)),
- async saveClient(id){
-  if(!valid())return;
-  const f=form();
-  const card={height:pnum(f.height)||'',weight:pnum(f.weight)||'',goal:f.goal.trim(),exp:f.exp.trim(),limits:f.limits.trim(),notes:f.notes.trim()};
-  let c=id&&byId(id);
-  if(c){Object.assign(c,{first:f.first.trim(),last:f.last.trim(),phone:f.phone.trim(),email:f.email.trim(),age:pnum(f.age)||'',sex:f.sex});Object.assign(c.card,card)}
-  else{
-   const s=SUBS[f.sub];c={id:uid(),first:f.first.trim(),last:f.last.trim(),phone:f.phone.trim(),email:f.email.trim(),age:pnum(f.age)||'',sex:f.sex,card:{...card,photos:[]},subs:[{id:uid(),key:f.sub,name:s.name,total:s.total,price:s.price,start:f.start,end:addM(f.start,s.months)}],program:null};
-   S.clients.push(c);
-   if(f.paid)S.payments.push({id:uid(),cid:c.id,date:TODAY,amount:s.price,method:'В брой',sub:c.subs[0].id,note:'Абонамент: '+s.name});
-   const m={id:uid(),cid:c.id,date:f.start};let any=false;METRICS.forEach(([k])=>{const v=k==='w'?card.weight:pnum(f['m_'+k]);m[k]=v||null;if(v)any=true});if(any)S.measures.push(m);
-   const files=$('#df [name=photos]')?.files;if(files?.length)await addPhotos(c,files);
-  }
-  save();dlg.close();toast(id?'Промените са запазени.':'Клиентът е добавен. Следваща стъпка: програма.');
-  location.hash='#c-'+c.id+(id?'-card':'-program');render();
- },
- renew:id=>dRenew(id),
- saveRenew(id){const c=byId(id),f=form(),total=Math.round(pnum(f.total)),price=pnum(f.price);if(!total){toast('Въведи брой тренировки.');return}
-  const s={id:uid(),key:f.key,name:SUBS[f.key]?.total===total?SUBS[f.key].name:`Пакет ${total} тренировки`,total,price,start:f.start,end:f.end||addM(f.start,1)};c.subs.push(s);
-  if(f.paid&&price)S.payments.push({id:uid(),cid:id,date:TODAY,amount:price,method:'В брой',sub:s.id,note:'Абонамент: '+s.name});
-  save();dlg.close();toast(`Нов абонамент: ${s.name}.`);render()},
- pay:id=>dPay(id),
- savePay(){if(!valid())return;const f=form(),c=byId(f.cid),amount=pnum(f.amount);
-  const sub=f.for==='sub'?cur(c):null;
-  S.payments.push({id:uid(),cid:c.id,date:f.date||TODAY,amount,method:f.method,sub:sub?.id||null,note:(sub?'Абонамент: '+sub.name:f.for)+(f.note.trim()?' — '+f.note.trim():'')});
-  save();dlg.close();const st=stat(c);toast(sub?(st.debt>0?`Записано. Остава да доплати ${money(st.debt)}.`:'Записано. Абонаментът е платен.'):'Плащането е записано.');render()},
- measure:id=>dMeasure(id),
- saveMeasure(id){const f=form(),m={id:uid(),cid:id,date:f.date||TODAY};let any=false;METRICS.forEach(([k])=>{const v=pnum(f[k]);m[k]=v||null;if(v)any=true});if(!any){toast('Въведи поне една стойност.');return}
-  S.measures.push(m);save();dlg.close();toast('Измерването е записано.');render()},
- appt:id=>dAppt(S.appts.find(a=>a.id===id)),
- newAppt:id=>{const r=route();dAppt(null,{cid:id||(r.v==='client'?r.id:undefined)})},
- saveAppt(id){const f=form(),ids=id?[f.cid]:[...new Set(new FormData($('#df')).getAll('cid'))],mine=[];
-  for(const cid of ids){const a=id?S.appts.find(a=>a.id===id):{id:uid(),status:'planned'};Object.assign(a,{cid,kind:f.kind,date:f.date,time:f.time,dur:+f.dur,note:f.note.trim()});if(!id)S.appts.push(a);mine.push(a)}
-  // overlaps are allowed (group work): just say who else is there
-  const a=mine[0],st=toMin(a.time),also=S.appts.filter(b=>!mine.includes(b)&&b.date===a.date&&b.status!=='cancel'&&toMin(b.time)<st+a.dur&&st<toMin(b.time)+b.dur);
-  save();dlg.close();toast((id?'Часът е променен.':mine.length>1?`Записани ${mine.length} клиента в ${a.time}.`:'Часът е записан.')+(also.length?` По същото време: ${also.map(b=>byId(b.cid).first).join(', ')}.`:''));cal.d=a.date;render()},
- apAddC(){const used=new FormData($('#df')).getAll('cid'),free=S.clients.find(c=>!used.includes(c.id));$('#cids').insertAdjacentHTML('beforeend',`<div class="row" style="flex-wrap:nowrap"><select name="cid" aria-label="Още един клиент">${cOpts(free?.id)}</select><button type="button" class="ib" data-act="apDelC" aria-label="Махни клиента">${I('x',16)}</button></div>`)},
- apDelC:(_,__,b)=>b.parentElement.remove(),
- ev:id=>{const ids=id.split(',');ids.length>1?dSlot(ids):dAppt(S.appts.find(a=>a.id===ids[0]))},
- slot(_,x,b,e){const[h0,h1]=b.dataset.h.split(',').map(Number),r=b.getBoundingClientRect(),m=h0*60+Math.floor((e.clientY-r.top)/r.height*(h1-h0)*2)*30;dAppt(null,{date:x,time:fromMin(Math.min(m,23*60))})},
- slotAdd:id=>{const a=S.appts.find(a=>a.id===id);dAppt(null,{date:a.date,time:a.time,dur:a.dur,kind:a.kind})},
- apSet(id,x){const a=S.appts.find(a=>a.id===id);a.status=x;save();dlg.close();toast(x==='cancel'?'Часът е отменен — посещението не се отчита.':'Часът е планиран отново.');render()},
- apDone(id){const a=S.appts.find(a=>a.id===id);if(a.kind==='Тренировка'){openLogger(a.cid,{apptId:id,date:a.date});return}a.status='done';save();dlg.close();toast('Отбелязан като проведен.');render()},
- calM:(_,x)=>{cal.m=x;render()},
- calNav:(_,x)=>{cal.d=addD(cal.d,7*x);render()},
- calToday:()=>{cal.d=TODAY;render()},
- calDay:(_,x)=>{cal.d=x;cal.m='day';render()},
- tplPick:id=>dTplPick(id),
- useTpl(id,x){const c=byId(id),r=applyClient(clone(S.templates.find(t=>t.id===x)),c);r.prog.repeat=true;openPE({mode:'client',cid:id,prog:r.prog,swaps:r.swaps})},
- editProg:id=>openPE({mode:'client',cid:id,prog:clone(byId(id).program)}),
- newProg:id=>openPE({mode:'client',cid:id,prog:{name:'Нова програма',repeat:true,days:[{id:uid(),name:'Ден 1',wd:null,ex:[]}]}}),
- saveTpl(id){const p=clone(byId(id).program);p.days.forEach(d=>d.ex.forEach(e=>{e.kg=0;delete e.note}));S.templates.push({...p,id:uid()});save();toast('Добавена в готовите програми.')},
- peAddDay:()=>{pe.prog.days.push({id:uid(),name:'Ден '+(pe.prog.days.length+1),wd:null,ex:[]});renderPE()},
- peDelDay:(_,x)=>{pe.prog.days.splice(+x,1);renderPE()},
- peAddEx:(_,x)=>openPicker(n=>{const c=pe.cid&&byId(pe.cid);pe.prog.days[+x].ex.push({n,g:EX[n]?.g||'Друго',sets:3,reps:'8-12',kg:c?lastTop(c,n)||0:0})},renderPE,pe.cid&&byId(pe.cid)),
- peDelEx:(_,x)=>{const[i,j]=x.split('.').map(Number);pe.prog.days[i].ex.splice(j,1);renderPE()},
- peSwap:(_,x)=>{const[i,j]=x.split('.').map(Number);openPicker(n=>{const e=pe.prog.days[i].ex[j];Object.assign(e,{n,g:EX[n]?.g||e.g,note:''})},renderPE,pe.cid&&byId(pe.cid))},
- peSave:savePE,
- peReject:()=>dConfirm('Да откажа ли черновата? Claude няма да бъде уведомен — просто изчезва оттук.','Откажи',()=>{S.drafts=S.drafts.filter(d=>d.id!==pe.draftId);save();toast('Черновата е отказана.');render()}),
- draft(id){const d=S.drafts.find(d=>d.id===id),c=byId(d.cid);openPE({mode:'draft',draftId:id,cid:d.cid,prog:clone(d.prog),why:d.why,ask:d.ask})},
- delW:id=>dConfirm('Да изтрия ли тренировката? Посещението се връща в абонамента.','Изтрий',()=>{S.workouts=S.workouts.filter(w=>w.id!==id);save();render()}),
- delPhoto:(id,x)=>dConfirm('Да изтрия ли снимката?','Изтрий',()=>{const c=byId(id);c.card.photos=c.card.photos.filter(p=>p.id!==x);save();render()}),
- mcp:dMcp,
- copy:(_,x)=>{navigator.clipboard?.writeText(x).then(()=>toast('Адресът е копиран.'),()=>toast('Копирането е отказано — маркирай адреса ръчно.'))},
- reset:()=>dConfirm('Да върна ли примерните данни? Всичко въведено в този браузър ще се изтрие.','Върни',()=>{try{localStorage.removeItem(KEY)}catch(e){}seed();save();render();toast('Примерните данни са възстановени.')})
-};
-
-/* ---------- events ---------- */
-document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;e.preventDefault();A[b.dataset.act]?.(b.dataset.id,b.dataset.x,b,e)});
-document.addEventListener('submit',e=>{e.preventDefault();e.target.closest('dialog')?.querySelector('[data-primary]')?.click()});
-document.addEventListener('input',e=>{
- const t=e.target;
- if(t.id==='cq'){cq=t.value;const r=route();$('#clist').innerHTML=clientList(r.id);return}
- if(t.id==='pkq'){pick.q=t.value;$('#pkl').innerHTML=pickList();return}
- if(t.dataset.lg){const k=t.dataset.lg;if(k==='date')draft.date=t.value||TODAY;else if(k==='note')draft.note=t.value;else{const[i,j,f]=k.split('.');draft.ex[+i].sets[+j][f]=t.value}return}
- if(t.dataset.pe){const k=t.dataset.pe.split('.'),P=pe.prog;
-  if(k[0]==='name')P.name=t.value;else if(k[0]==='repeat')P.repeat=t.checked;else if(k[0]==='tpl'){}
-  else if(k.length===3){const d=P.days[+k[1]];if(k[2]==='wd')d.wd=t.value===''?null:+t.value;else d.name=t.value}
-  else{const e=P.days[+k[1]].ex[+k[3]],f=k[4];e[f]=f==='reps'?t.value:f==='sets'?Math.max(1,Math.round(pnum(t.value))):pnum(t.value)}}
-});
-document.addEventListener('change',async e=>{
- const t=e.target;
- if(t.dataset.sel==='px'){px=t.value;render();return}
- if(t.dataset.pe==='tpl'&&t.value){const c=byId(pe.cid),r=applyClient(clone(S.templates.find(x=>x.id===t.value)),c);pe.prog=r.prog;pe.swaps=r.swaps;renderPE();return}
- if(t.dataset.photo){const c=byId(t.dataset.photo);await addPhotos(c,t.files);save()&&toast('Снимката е добавена.');render();return}
- if(t.dataset.mcp!=null){S.mcp.on=t.checked;save();toast(t.checked?'Claude има достъп до данните.':'Достъпът на Claude е спрян.');render();return}
- if(t.dataset.pay!=null){const st=stat(byId(t.value));$('#df [name=amount]').value=st.debt||st.s.price;return}
- if(t.dataset.renew!=null){const f=$('#df'),s=SUBS[f.key.value];if(t.name==='key'){f.total.value=s.total;f.price.value=s.price}f.end.value=addM(f.start.value||TODAY,s.months);return}
-});
-addEventListener('hashchange',render);
-wide.addEventListener('change',render);
-let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(drawCharts,120)});
-
-S=load()||seed();save();
-render();
-}
-</script>
+<script type="module" src="app.js"></script>
 </body>
 </html>

@@ -1,0 +1,920 @@
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { loginEmail, couponCheck, discountOf, saleUsage, saleState, pickSale, debtOf, toCSV } from './logic.js';
+
+const sb = createClient('https://hkdyuzxdugxogntnnkik.supabase.co', 'sb_publishable_Ig1zFuThi9Kv18Tm6vwaew_sWRzh0uS');
+
+/* ---------- helpers ---------- */
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const pd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return iso(d)};
+const addM=(s,n)=>{const d=pd(s);d.setMonth(d.getMonth()+n);return iso(d)};
+const diffD=(a,b)=>Math.round((pd(b)-pd(a))/864e5);
+let TODAY=iso(new Date());
+const uid=()=>crypto.randomUUID();
+const clone=o=>JSON.parse(JSON.stringify(o));
+const MS=['яну','фев','мар','апр','май','юни','юли','авг','сеп','окт','ное','дек'];
+const MF=['януари','февруари','март','април','май','юни','юли','август','септември','октомври','ноември','декември'];
+const WD=['нд','пн','вт','ср','чт','пт','сб'];
+const WDF=['неделя','понеделник','вторник','сряда','четвъртък','петък','събота'];
+const fD=s=>{if(!s)return '—';const d=pd(s);return `${d.getDate()} ${MS[d.getMonth()]}`+(d.getFullYear()!==new Date().getFullYear()?` ${d.getFullYear()}`:'')};
+const fDL=s=>{const d=pd(s);return `${WDF[d.getDay()]}, ${d.getDate()} ${MF[d.getMonth()]}`};
+const num=(n,d=1)=>Number(n).toLocaleString('bg-BG',{maximumFractionDigits:d});
+const sign=(n,d=1)=>(n>0?'+':n<0?'−':'')+num(Math.abs(n),d);
+const money=n=>new Intl.NumberFormat('bg-BG',{style:'currency',currency:'EUR',minimumFractionDigits:n%1?2:0,maximumFractionDigits:2}).format(n);
+const pl=(n,a,b)=>`${n} ${Math.abs(n)===1?a:b}`;
+const toMin=t=>{const[h,m]=t.split(':').map(Number);return h*60+m};
+const fromMin=m=>`${pad(Math.floor(m/60))}:${pad(m%60)}`;
+const r25=x=>Math.round(x/2.5)*2.5;
+const pnum=v=>{const n=parseFloat(String(v).replace(',','.'));return isFinite(n)?n:0};
+const sum=(a,f)=>a.reduce((t,x)=>t+Number(f(x)||0),0);
+
+const P={
+home:'<path d="M3.5 11 12 4l8.5 7"/><path d="M6 9.5V20h12V9.5"/>',
+users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M15.5 4.7a3.5 3.5 0 0 1 0 6.6M18 14.8c1.8.7 3 2.4 3.5 5.2"/>',
+cal:'<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+wallet:'<rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10h18M15.5 14.5h2.5"/>',
+gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>',
+plus:'<path d="M12 5v14M5 12h14"/>',
+dumb:'<path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/>',
+phone:'<path d="M6.6 3.5h2.6l1.4 4.2-2 1.3a12 12 0 0 0 6.4 6.4l1.3-2 4.2 1.4v2.6a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 4.6 5.7a2 2 0 0 1 2-2.2z"/>',
+search:'<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.3-4.3"/>',
+x:'<path d="M6 6l12 12M18 6 6 18"/>',
+check:'<path d="m5 12.5 4.5 4.5L19 7"/>',
+left:'<path d="m15 5-7 7 7 7"/>',
+right:'<path d="m9 5 7 7-7 7"/>',
+edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>',
+trash:'<path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/>',
+camera:'<path d="M4 8h3.5L9 5.5h6L16.5 8H20v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+alert:'<path d="M12 4 21 20H3z"/><path d="M12 10v4.5M12 17.5v.01"/>',
+play:'<path d="M7.5 5.5 18.5 12l-11 6.5z"/>',
+spark:'<path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>',
+repeat:'<path d="M4 11V9a3 3 0 0 1 3-3h12l-3-3M20 13v2a3 3 0 0 1-3 3H5l3 3"/>',
+tag:'<path d="M3.5 12.5V4h8.5l8.5 8.5-8.5 8.5z"/><circle cx="8" cy="8.5" r="1.3"/>',
+copy:'<rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5V6a1.5 1.5 0 0 0-1.5-1.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5"/>',
+down:'<path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/>',
+out:'<path d="M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10"/>',
+list:'<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>'
+};
+const I=(n,s=20)=>`<svg class="i" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]}</svg>`;
+
+/* ---------- domain ---------- */
+const GROUPS=['Гърди','Гръб','Рамо','Бицепс','Трицепс','Крака','Седалище','Корем','Кардио','Друго'];
+// name, group, base kg (0 = собствено тегло), risk: k коляно, b кръст, s рамо, e лакът, safer alternative
+const BUILTIN=[
+['Лежанка с щанга','Гърди',60,'',''],['Лежанка с дъмбели','Гърди',22,'',''],['Лежанка на наклон с дъмбели','Гърди',20,'',''],['Флайс с дъмбели','Гърди',12,'',''],['Кросоувър','Гърди',15,'',''],['Кофички','Гърди',0,'s','Лицеви опори'],['Лицеви опори','Гърди',0,'',''],
+['Набирания','Гръб',0,'','Скрипец към гърди'],['Скрипец към гърди','Гръб',50,'',''],['Гребане с щанга','Гръб',50,'b','Гребане с дъмбел с опора'],['Гребане с дъмбел с опора','Гръб',24,'',''],['Долен скрипец','Гръб',45,'',''],['Мъртва тяга','Гръб',90,'b','Хиперекстензии'],['Хиперекстензии','Гръб',0,'',''],
+['Военна преса','Рамо',40,'bs','Лендмайн преса'],['Раменна преса с дъмбели','Рамо',16,'s','Лендмайн преса'],['Лендмайн преса','Рамо',30,'',''],['Странично разтваряне','Рамо',8,'',''],['Предно повдигане','Рамо',8,'',''],['Лицеви дърпания','Рамо',20,'',''],
+['Сгъване с щанга','Бицепс',30,'e','Чук'],['Сгъване с дъмбели','Бицепс',12,'',''],['Чук','Бицепс',12,'',''],['Концентрирано сгъване','Бицепс',10,'',''],
+['Френско разгъване','Трицепс',25,'e','Разгъване на скрипец'],['Разгъване на скрипец','Трицепс',25,'',''],['Лежанка с тесен хват','Трицепс',45,'',''],['Разгъване над глава','Трицепс',14,'s','Разгъване на скрипец'],
+['Клек с щанга','Крака',70,'kb','Преса за крака'],['Преса за крака','Крака',120,'',''],['Напади','Крака',12,'k','Глутеус мост'],['Български клек','Крака',10,'k','Хип тръст'],['Румънска тяга','Крака',60,'b','Сгъване за задно бедро'],['Сгъване за задно бедро','Крака',35,'',''],['Разгъване за квадрицепс','Крака',40,'k','Сгъване за задно бедро'],['Прасци прав','Крака',60,'',''],
+['Хип тръст','Седалище',70,'',''],['Глутеус мост','Седалище',0,'',''],['Абдукция на машина','Седалище',40,'',''],
+['Планк','Корем',0,'',''],['Повдигане на крака от вис','Корем',0,'',''],['Коремни преси','Корем',0,'',''],['Руско усукване','Корем',0,'',''],
+['Гребен ергометър','Кардио',0,'',''],['Колело','Кардио',0,'',''],['Пътека — изкачване','Кардио',0,'',''],['Бърпита','Кардио',0,'k','Колело']
+].map(([n,g,b,risk,alt])=>({n,g,b,risk,alt,builtin:true}));
+// built-ins minus the hidden ones, plus the coach's own (rows in `exercises`)
+let CAT=BUILTIN,EX={};
+function rebuildCat(){
+ const own=S.exercises,hid=new Set(own.filter(e=>e.hidden).map(e=>e.name)),bn=new Set(BUILTIN.map(e=>e.n));
+ CAT=[...BUILTIN.filter(e=>!hid.has(e.n)),...own.filter(e=>!e.hidden&&!bn.has(e.name)).map(e=>({n:e.name,g:e.grp,b:0,risk:e.risk||'',alt:e.alt||'',id:e.id}))];
+ EX=Object.fromEntries([...BUILTIN,...CAT].map(e=>[e.n,e]));
+}
+const RISK={k:/колян|мениск/i,b:/кръст(?!н)|гръбна|дисков|херни|лумб/i,s:/рамо|рамен|ротатор|ключиц/i,e:/лак[ъо]т|лакт/i};
+const RN={k:'коляно',b:'кръст',s:'рамо',e:'лакът'};
+const risks=t=>Object.keys(RISK).filter(k=>RISK[k].test(t||''));
+function safeEx(n,rs,depth=0){
+ const e=EX[n];if(!e||!rs.length||depth>3)return{n};
+ const hit=rs.find(r=>e.risk.includes(r));if(!hit)return{n};
+ const alt=e.alt||CAT.find(x=>x.g===e.g&&x.n!==n&&!rs.some(r=>x.risk.includes(r)))?.n;
+ if(!alt)return{n};
+ return{n:safeEx(alt,rs,depth+1).n,r:RN[hit]};
+}
+const parseReps=s=>{const m=String(s).match(/(\d+)(?:\s*[-–]\s*(\d+))?/);const lo=+(m?.[1])||10;return{lo,hi:+(m?.[2]||lo),unit:/мин/.test(s)?'мин':/сек/.test(s)?'сек':'повт.'}};
+const fmtSet=(s,u)=>u!=='повт.'?`${s.r} ${u}`:s.kg?`${num(s.kg)}×${s.r}`:`${s.r} повт.`;
+
+const METHODS=['В брой','Карта','Банков превод'];
+const KINDS=['Тренировка','Масаж','Консултация'];
+const ST={planned:'Планиран',done:'Проведен',cancel:'Отменен'};
+const SK={training:'Тренировки',massage:'Масаж',plan:'План',other:'Друго'};
+// which service kinds an appointment kind can be billed as
+const APK={'Масаж':['massage'],'Консултация':['plan','other']};
+const GOALS=['Отслабване','Покачване на мускулна маса','Сила','Тонус и форма','Здраве и подвижност','Подготовка за състезание'];
+const EXPS=['Начинаещ','Средно напреднал','Напреднал'];
+const GK=g=>/отслаб/i.test(g)?'loss':/маса|мускул/i.test(g)?'mass':/сил/i.test(g)?'strength':/тонус|форма/i.test(g)?'tone':'health';
+const STARTER=[['Неограничена месечна карта','training',120,null,30],['12 тренировки','training',80,12,30],['8 тренировки','training',60,8,30],['Индивидуална тренировка','training',10,1,30],['Масаж гръб','massage',31,1,null],['Масаж цяло тяло','massage',52,1,null],['Масаж лимфен дренаж','massage',31,1,null],['Антицелулитен масаж — пакет','massage',205,10,60],['Антицелулитен масаж — единично','massage',31,1,null],['Хранителен план','plan',50,null,null],['Тренировъчен режим','plan',50,null,null]];
+
+const TPL=[
+ {id:'t1',name:'Сплит 4 дни — мускулна маса',days:[
+  ['Гърди и трицепс',[['Лежанка с щанга',4,'6-8'],['Лежанка на наклон с дъмбели',3,'8-10'],['Кросоувър',3,'10-12'],['Френско разгъване',3,'8-10'],['Разгъване на скрипец',3,'10-12']]],
+  ['Гръб и бицепс',[['Набирания',4,'6-8'],['Гребане с щанга',4,'8-10'],['Долен скрипец',3,'10-12'],['Сгъване с щанга',3,'8-10'],['Чук',3,'10-12']]],
+  ['Крака',[['Клек с щанга',4,'6-8'],['Румънска тяга',3,'8-10'],['Преса за крака',3,'10-12'],['Сгъване за задно бедро',3,'10-12'],['Прасци прав',4,'12-15']]],
+  ['Рамо и корем',[['Военна преса',4,'6-8'],['Странично разтваряне',4,'12-15'],['Лицеви дърпания',3,'12-15'],['Повдигане на крака от вис',3,'10-12'],['Планк',3,'45 сек']]]]},
+ {id:'t2',name:'Цяло тяло 3 дни — начинаещи',days:[
+  ['Цяло тяло А',[['Преса за крака',3,'10-12'],['Лежанка с дъмбели',3,'10-12'],['Скрипец към гърди',3,'10-12'],['Странично разтваряне',2,'12-15'],['Планк',3,'30 сек']]],
+  ['Цяло тяло Б',[['Хип тръст',3,'10-12'],['Гребане с дъмбел с опора',3,'10-12'],['Раменна преса с дъмбели',3,'10-12'],['Сгъване с дъмбели',2,'10-12'],['Разгъване на скрипец',2,'10-12']]],
+  ['Цяло тяло В',[['Напади',3,'10-12'],['Лежанка на наклон с дъмбели',3,'10-12'],['Долен скрипец',3,'10-12'],['Лицеви дърпания',2,'12-15'],['Коремни преси',3,'15-20']]]]},
+ {id:'t3',name:'Отслабване 3 дни — сила и кондиция',days:[
+  ['Долна част и кардио',[['Клек с щанга',3,'12-15'],['Хип тръст',3,'12-15'],['Напади',3,'10-12'],['Абдукция на машина',3,'15-20'],['Гребен ергометър',1,'10 мин']]],
+  ['Горна част и кардио',[['Лежанка с дъмбели',3,'12-15'],['Скрипец към гърди',3,'12-15'],['Раменна преса с дъмбели',3,'10-12'],['Долен скрипец',3,'12-15'],['Колело',1,'15 мин']]],
+  ['Кръгова за цяло тяло',[['Преса за крака',3,'15-20'],['Лицеви опори',3,'10-12'],['Гребане с дъмбел с опора',3,'12-15'],['Руско усукване',3,'20'],['Бърпита',3,'10']]]]},
+ {id:'t4',name:'Сила 3 дни — 5×5',days:[
+  ['Клек и лежанка',[['Клек с щанга',5,'5'],['Лежанка с щанга',5,'5'],['Гребане с щанга',3,'8'],['Планк',3,'45 сек']]],
+  ['Тяга и преса',[['Мъртва тяга',3,'5'],['Военна преса',5,'5'],['Набирания',3,'6-8'],['Повдигане на крака от вис',3,'10-12']]],
+  ['Обемен ден',[['Клек с щанга',3,'8'],['Лежанка с тесен хват',3,'8'],['Долен скрипец',3,'10'],['Хип тръст',3,'10']]]]}
+].map(t=>({id:t.id,name:t.name,repeat:true,builtin:true,days:t.days.map(([name,ex])=>({name,wd:null,ex:ex.map(([n,sets,reps])=>({n,g:BUILTIN.find(e=>e.n===n).g,sets,reps,kg:0}))}))}));
+const allTpl=()=>[...TPL,...S.templates];
+const tplProg=t=>({name:t.name,repeat:true,days:clone(t.days).map(d=>({...d,id:uid()}))});
+
+/* ---------- store: Supabase rows in memory ---------- */
+// S.<key> holds the rows of table TB[key]; rows are snake_case as in the DB.
+const TB={clients:'clients',services:'services',coupons:'coupons',sales:'sales',payments:'payments',appts:'appointments',workouts:'workouts',measures:'measures',exercises:'exercises',templates:'templates',photos:'photos'};
+let S=null,me=null;
+const snap=new Map(); // id → last saved JSON, for rollback when a write fails
+const keep=r=>{snap.set(r.id,JSON.stringify(r));return r};
+async function selectAll(t){
+ const out=[];for(let from=0;;from+=1000){const{data,error}=await sb.from(t).select('*').range(from,from+999);if(error)throw error;out.push(...data);if(data.length<1000)return out}
+}
+async function loadAll(){
+ const keys=Object.keys(TB),res=await Promise.all(keys.map(k=>selectAll(TB[k])));
+ const n={};keys.forEach((k,i)=>n[k]=res[i]);S=n;snap.clear();keys.forEach(k=>S[k].forEach(keep));
+ if(!S.services.length)for(const[i,[name,kind,price,sessions,valid_days]]of STARTER.entries())await db.save('services',{id:uid(),name,kind,price,sessions,valid_days,active:true,sort:i});
+ rebuildCat();
+}
+const db={
+ // upsert one row; the caller may already have mutated it in S. On failure the row goes back to its last saved state.
+ async save(k,row){
+  const arr=S[k];if(!arr.includes(row))arr.push(row);
+  const{data,error}=await sb.from(TB[k]).upsert(row).select().single();
+  if(error){console.error(error);const old=snap.get(row.id);if(old){for(const f in row)delete row[f];Object.assign(row,JSON.parse(old))}else arr.splice(arr.indexOf(row),1);toast('Неуспешен запис — провери връзката.');render();return false}
+  Object.assign(row,data);keep(row);return true;
+ },
+ async del(k,id){
+  const arr=S[k],i=arr.findIndex(r=>r.id===id);if(i<0)return true;const[row]=arr.splice(i,1);
+  const{error}=await sb.from(TB[k]).delete().eq('id',id);
+  if(error){console.error(error);arr.splice(i,0,row);toast('Неуспешно изтриване — провери връзката.');render();return false}
+  snap.delete(id);return true;
+ }
+};
+
+const byId=id=>S.clients.find(c=>c.id===id);
+const svcById=id=>S.services.find(s=>s.id===id);
+const name=c=>c?`${c.first} ${c.last}`.trim():'—';
+const wOf=cid=>S.workouts.filter(w=>w.client_id===cid).sort((a,b)=>b.date.localeCompare(a.date)||b.t-a.t);
+const msOf=cid=>S.measures.filter(m=>m.client_id===cid).sort((a,b)=>a.date.localeCompare(b.date));
+const byTime=(a,b)=>a.time.localeCompare(b.time);
+const byDT=(a,b)=>(a.date+a.time).localeCompare(b.date+b.time);
+const lastTop=(c,n)=>{for(const w of wOf(c.id)){const x=w.ex.find(x=>x.n===n);if(x)return Math.max(...x.sets.map(s=>s.kg))}return null};
+
+/* ---------- sales: what a client bought, what's used, what's owed ---------- */
+const salesOf=cid=>S.sales.filter(s=>s.client_id===cid).sort((a,b)=>a.start.localeCompare(b.start)||a.created_at?.localeCompare(b.created_at||'')||0);
+const useMap=()=>{const m={};for(const w of S.workouts)if(w.sale_id)m[w.sale_id]=(m[w.sale_id]||0)+1;for(const a of S.appts)if(a.sale_id&&a.status==='done')m[a.sale_id]=(m[a.sale_id]||0)+1;return m};
+const paidOf=s=>sum(S.payments.filter(p=>p.sale_id===s.id),p=>p.amount);
+function info(s){
+ const used=saleUsage(s,S.workouts,S.appts),st=saleState(s,used,TODAY),paid=paidOf(s),debt=debtOf(s,S.payments),daysLeft=s.end?diffD(TODAY,s.end):null;
+ const state=st.left!=null&&st.left<=0?['Изчерпан','warn']:st.expired?['Изтекъл','bad']:((st.left!=null&&st.left<=2)||(daysLeft!=null&&daysLeft<=5))?['Изтича','warn']:['Активен','ok'];
+ return{s,used,...st,paid,debt,daysLeft,state};
+}
+const counts=s=>s.kind==='training'||(s.kind==='massage'&&(s.sessions==null||s.sessions>1));
+// the punch cards worth showing: every active pack, or the latest training one when nothing training is active
+function cards(cid){
+ const ss=salesOf(cid).filter(counts).map(info),act=ss.filter(i=>i.active);
+ if(!act.some(i=>i.s.kind==='training')){const lt=ss.filter(i=>i.s.kind==='training').pop();if(lt)act.unshift(lt)}
+ return act.sort((a,b)=>(a.s.kind==='training'?0:1)-(b.s.kind==='training'?0:1));
+}
+const mainCard=cid=>{const c=cards(cid)[0];return c?.s.kind==='training'?c:null};
+const clientDebt=cid=>sum(salesOf(cid),s=>debtOf(s,S.payments));
+function stat(c){
+ const card=mainCard(c.id),debt=clientDebt(c.id),paid=sum(S.payments.filter(p=>p.client_id===c.id&&p.sale_id),p=>p.amount);
+ const state=card?card.state:['Без карта','n'];
+ const pay=debt<=0?['Платен','ok']:paid>0?['Частично платен','warn']:['Неплатен','bad'];
+ return{card,debt,state,pay};
+}
+const cardLine=i=>i?`${esc(i.s.name)} · ${i.left==null?pl(i.used,'посещение','посещения'):`${i.used} от ${i.s.sessions}`}`:'Без активна карта';
+function newSale(c,svc,o={}){
+ const start=o.start||TODAY;
+ return{id:uid(),client_id:c.id,service_id:svc?.id||null,name:svc?.name||o.name||'Услуга',kind:svc?.kind||'other',sessions:svc?svc.sessions:null,list_price:Number(svc?.price||0),coupon_id:null,discount:0,price:Number(svc?.price||0),start,end:svc?.valid_days?addD(start,svc.valid_days-1):null,note:o.note||''};
+}
+
+/* ---------- training logic (plain rules) ---------- */
+function applyClient(prog,c){
+ const rs=risks(c.card.limits),swaps=[];
+ prog.days.forEach(d=>{d.id=uid();d.ex=d.ex.map(e=>{
+  const s=safeEx(e.n,rs);
+  if(s.n!==e.n){swaps.push(`${e.n} → ${s.n} (${s.r})`);e={...e,n:s.n,g:EX[s.n]?.g||e.g,note:`вместо ${e.n} — ${s.r}`}}
+  const lt=lastTop(c,e.n);return{...e,kg:lt!=null?lt:(e.kg||0)};
+ })});
+ return{prog,swaps};
+}
+function riskyIn(prog,c){const rs=risks(c.card.limits),out=[];prog.days.forEach(d=>d.ex.forEach(e=>{const r=rs.find(r=>EX[e.n]?.risk.includes(r));if(r)out.push(`${e.n} е рисково при ограничение „${RN[r]}“`)}));return out}
+function nextIdx(c){
+ const p=c.program;if(!p?.days?.length)return -1;
+ const ws=wOf(c.id),last=ws.find(w=>p.days.some(d=>d.id===w.day_id)),wd=pd(TODAY).getDay();
+ if(p.repeat){const i=p.days.findIndex(d=>d.wd===wd);if(i>=0&&!(last&&last.date===TODAY&&last.day_id===p.days[i].id))return i}
+ return last?(p.days.findIndex(d=>d.id===last.day_id)+1)%p.days.length:0;
+}
+function suggest(c,e){
+ const t=parseReps(e.reps),past=[];
+ for(const w of wOf(c.id)){const x=w.ex.find(x=>x.n===e.n);if(x)past.push(x);if(past.length===2)break}
+ const step=['Крака','Седалище'].includes(EX[e.n]?.g||e.g)?5:2.5;
+ if(!past.length)return{kg:e.kg||0,r:t.hi,why:e.kg?'Първи път — тежестта от програмата':'Първи път — определи тежестта',last:''};
+ const L=past[0],top=Math.max(...L.sets.map(s=>s.kg)),best=Math.max(...L.sets.map(s=>s.r)),last=L.sets.map(s=>fmtSet(s,t.unit)).join(', ');
+ if(t.unit!=='повт.')return{kg:top,r:best,why:'Задръж времето',last};
+ const hitTop=L.sets.every(s=>s.r>=t.hi),hitLo=L.sets.every(s=>s.r>=t.lo);
+ if(!top)return{kg:0,r:hitTop?best+1:best,why:hitTop?'Всички серии на горната граница — +1 повторение':'Задръж и добави повторения',last};
+ if(hitTop)return{kg:top+step,r:t.lo,why:`Всички серии на ${t.hi} — +${num(step)} кг`,last};
+ if(hitLo)return{kg:top,r:Math.min(t.hi,best+1),why:'В диапазона — същата тежест, +1 повторение',last};
+ if(past[1]?.sets.some(s=>s.r<t.lo))return{kg:r25(top*.9),r:t.lo,why:'Два пъти под долната граница — 10% по-леко',last};
+ return{kg:top,r:t.lo,why:'Под долната граница — повтори същата тежест',last};
+}
+const e1rm=s=>s.kg*(1+s.r/30);
+function liftSeries(c,n){return wOf(c.id).slice().reverse().map(w=>{const x=w.ex.find(x=>x.n===n);return x&&{d:w.date,v:+Math.max(...x.sets.map(e1rm)).toFixed(1)}}).filter(p=>p&&p.v>0)}
+function topLifts(c,k){const cnt={};wOf(c.id).forEach(w=>w.ex.forEach(x=>{if(x.sets.some(s=>s.kg>0))cnt[x.n]=(cnt[x.n]||0)+1}));return Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]).slice(0,k)}
+function analysis(c){
+ const out=[],ms=msOf(c.id),gk=GK(c.card.goal);
+ if(ms.length>1){const a=ms[0],b=ms[ms.length-1],wk=Math.max(1,diffD(a.date,b.date)/7);
+  if(a.w&&b.w){const dw=b.w-a.w;out.push(`Тегло ${sign(dw)} кг за ${Math.round(wk)} седмици (${sign(dw/wk,2)} кг на седмица).`);
+   const good=gk==='loss'?dw<0:gk==='mass'?dw>0:true;
+   if(!good)out.push(gk==='loss'?'Теглото не намалява — провери храненето и броя тренировки.':'Теглото не расте — нужен е калориен излишък.')}
+  if(a.fat&&b.fat)out.push(`Телесни мазнини ${num(a.fat)}% → ${num(b.fat)}%.`);
+  if(a.muscle&&b.muscle&&a.waist&&b.waist)out.push(`Мускулна маса ${sign(b.muscle-a.muscle)} кг, талия ${sign(b.waist-a.waist)} см.`);
+ }
+ const plan=c.program?.days.filter(d=>d.wd!=null).length||c.program?.days.length||3,w4=S.workouts.filter(w=>w.client_id===c.id&&diffD(w.date,TODAY)<28).length;
+ out.push(`Посещаемост ${num(w4/4)} тренировки на седмица при план ${plan}.`);
+ for(const n of topLifts(c,2)){const s=liftSeries(c,n);if(s.length>1){const f=s[0].v,l=s[s.length-1].v;out.push(`${n}: изчислен максимум ${num(f)} → ${num(l)} кг (${sign((l/f-1)*100,0)}%).`)}}
+ return out;
+}
+
+/* ---------- small UI pieces ---------- */
+const LOGO='<img src="logo.png" alt="" width="26" height="33">';
+const cap=s=>s?s[0].toUpperCase()+s.slice(1):s;
+const empty=t=>`<p class="empty">${t}</p>`;
+const chip=(t,cls='')=>`<span class="chip ${cls}">${t}</span>`;
+const stt=(t,c)=>`<span class="st ${c}">${t}</span>`;
+const hd=(t,r='')=>`<div class="hd"><h2>${t}</h2>${r}</div>`;
+const score=(cells,cls='s4')=>`<div class="score ${cls}">${cells.map(([v,l,c])=>`<div><b class="${c||''}">${v}</b><span>${l}</span></div>`).join('')}</div>`;
+let stamp=null; // last saved workout: its cell stamps in for a moment
+function punch(used,total,big,o={}){
+ if(total==null)return `<p class="unl${big?' big':''}">${big?`<b>${used}</b> `:''}${big?(used===1?'посещение':'посещения'):pl(used,'посещение','посещения')} · неограничено</p>`;
+ const n=Math.max(total,used+(o.next?1:0)),st=stamp&&stamp.sale===o.sale&&Date.now()-stamp.t<1500?stamp.i:-1;let h='';
+ for(let i=0;i<n;i++)h+=`<i class="${i<used?(i>=total?'x':'u'):o.next&&i===used?'n':''}${i===st?' new':''}">${big?i+1:''}</i>`;
+ return `<div class="${big?'punch':'pmini'}" role="img" aria-label="Използвани ${used} от ${total}">${h}</div>`;
+}
+const cardPunch=(i,big,o={})=>i?punch(i.used,i.s.sessions,big,{sale:i.s.id,...o}):'';
+const dh=(t,s='')=>`<div class="dh"><div class="dt"><h2>${t}</h2>${s?`<small>${s}</small>`:''}</div><button class="ib" data-act="close" aria-label="Затвори" autofocus>${I('x')}</button></div>`;
+const purl={}; // storage path → signed URL
+const photo=(p,del=true)=>`<figure class="pho"><div class="pic"><img data-path="${esc(p.path)}" ${purl[p.path]?`src="${esc(purl[p.path])}"`:''} alt="${esc(p.label)}"></div><figcaption>${esc(p.label)} · ${fD(p.date)}</figcaption>${del?`<button class="ib" data-act="delPhoto" data-id="${p.id}" aria-label="Изтрий снимката">${I('x',16)}</button>`:''}</figure>`;
+async function signPhotos(){
+ const imgs=[...document.querySelectorAll('img[data-path]:not([src])')],paths=[...new Set(imgs.map(i=>i.dataset.path))];if(!paths.length)return;
+ const{data}=await sb.storage.from('photos').createSignedUrls(paths,3600);
+ (data||[]).forEach(d=>{if(d.signedUrl)purl[d.path]=d.signedUrl});
+ imgs.forEach(i=>{const u=purl[i.dataset.path];if(u)i.src=u});
+}
+const photosOf=cid=>S.photos.filter(p=>p.client_id===cid).sort((a,b)=>a.date.localeCompare(b.date));
+function tlRow(a,next){
+ const c=byId(a.client_id),end=fromMin(toMin(a.time)+a.dur),svc=svcById(a.service_id);
+ const sub=(svc?svc.name:a.kind)+(a.status==='done'?' · проведен':a.status==='cancel'?' · отменен':next?' · следващ':'');
+ return `<div class="tl ${a.status}${next?' next':''}${a.kind==='Масаж'?' mas':''}"><button class="tl-b" data-act="appt" data-id="${a.id}"><span class="tl-t"><b>${a.time}</b><small>до ${end}</small></span><span class="tl-c"><b>${esc(name(c))}</b><small>${esc(sub)}</small></span></button>${a.status==='planned'&&a.kind==='Тренировка'?`<button class="btn sm${next?' pri':''}" data-act="logAppt" data-id="${a.id}">${I('play',15)}Започни</button>`:a.status==='planned'?`<button class="btn sm" data-act="apDone" data-id="${a.id}">${I('check',15)}Проведен</button>`:a.status==='done'?`<span class="tl-ok" aria-hidden="true">${I('check',18)}</span>`:''}</div>`;
+}
+function alerts(){
+ const out=[];
+ for(const c of S.clients){if(c.archived)continue;const st=stat(c),i=st.card,t=[];let lv='warn',act='sale',btn='Поднови';
+  if(st.debt>0){t.push(`дължи ${money(st.debt)}`);lv='bad';act='pay';btn='Плащане'}
+  if(i){if(i.left!=null&&i.left<=0)t.push('картата е изчерпана');
+   else if(i.expired){t.push('картата е изтекла');lv='bad'}
+   else if(i.left!=null&&i.left<=2)t.push(`${i.left===1?'остава':'остават'} ${pl(i.left,'тренировка','тренировки')}`);
+   else if(i.daysLeft!=null&&i.daysLeft<=5)t.push(`изтича след ${pl(i.daysLeft,'ден','дни')}`)}
+  if(t.length){t[0]=cap(t[0]);out.push([lv,c,t.join(' · '),act,btn])}
+ }
+ return out.sort((a,b)=>(a[0]==='bad'?0:1)-(b[0]==='bad'?0:1));
+}
+
+/* ---------- charts ---------- */
+const CH={};
+function drawCharts(){document.querySelectorAll('svg[data-c]').forEach(svg=>{const o=CH[svg.dataset.c];if(o)svg.innerHTML=lineSVG(svg.clientWidth||320,+svg.getAttribute('height'),o.pts,o.unit)})}
+function lineSVG(W,H,pts,unit){
+ if(pts.length<2)return `<text x="0" y="${H/2}" fill="var(--dim)" font-size="15">Нужни са поне две стойности</text>`;
+ const pl=2,pr=2,pt=30,pb=26,xs=pts.map(p=>pd(p.d).getTime()),ys=pts.map(p=>p.v);
+ const x0=Math.min(...xs),x1=Math.max(...xs);let y0=Math.min(...ys),y1=Math.max(...ys);const py=(y1-y0)*.18||1;y0-=py;y1+=py;
+ const X=t=>pl+(t-x0)/(x1-x0||1)*(W-pl-pr),Y=v=>pt+(1-(v-y0)/(y1-y0))*(H-pt-pb);
+ const d=pts.map((p,i)=>`${i?'L':'M'}${X(xs[i]).toFixed(1)},${Y(p.v).toFixed(1)}`).join('');
+ const f=pts[0],l=pts[pts.length-1],grid=[0,1,2,3].map(k=>{const y=pt+k*(H-pt-pb)/3;return `<line x1="0" x2="${W}" y1="${y}" y2="${y}" stroke="var(--rule)" stroke-width="1"/>`}).join('');
+ return `${grid}<path d="${d}" fill="none" stroke="var(--v)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>${pts.length<40?pts.map((p,i)=>`<rect x="${(X(xs[i])-3).toFixed(1)}" y="${(Y(p.v)-3).toFixed(1)}" width="6" height="6" fill="var(--bg)" stroke="var(--v)" stroke-width="2"/>`).join(''):''}
+ <text x="0" y="${H-6}" font-size="13" fill="var(--dim)">${fD(f.d)}</text><text x="${W}" y="${H-6}" font-size="13" fill="var(--dim)" text-anchor="end">${fD(l.d)}</text>
+ <text x="${Math.max(0,X(xs[0]))}" y="${Y(f.v)-12}" font-size="14" fill="var(--mute)">${num(f.v)}</text><text x="${W-pr}" y="${Math.max(20,Y(l.v)-12)}" font-size="22" fill="var(--ink)" text-anchor="end" font-family="Yeseva One,serif">${num(l.v)} ${unit}</text>`;
+}
+
+/* ---------- views ---------- */
+let cq='',cf='all',pm='w',px='',cal={d:TODAY,m:'day'};
+const wide=matchMedia('(min-width:1100px)');
+const live=()=>S.clients.filter(c=>!c.archived);
+
+function vLogin(err=''){
+ return `<div class="login"><form id="lf" class="login-f"><div class="brand big">${LOGO}<b>Тимов</b></div><h1>Вход</h1>
+ <label>Потребител<input name="u" autocomplete="username" autocapitalize="none" required autofocus></label>
+ <label>Парола<input name="p" type="password" autocomplete="current-password" required></label>
+ ${err?`<p class="err" role="alert">${esc(err)}</p>`:''}<button class="btn pri wide" data-act="login">Вход</button></form></div>`;
+}
+function vToday(){
+ const ap=S.appts.filter(a=>a.date===TODAY).sort(byTime),act=ap.filter(a=>a.status!=='cancel');
+ const psum=f=>sum(S.payments.filter(f),p=>p.amount),m=TODAY.slice(0,7),d=pd(TODAY);
+ const debts=live().map(c=>clientDebt(c.id)),debt=sum(debts,x=>x),debtN=debts.filter(x=>x>0).length,al=alerts();
+ const nowM=new Date().getHours()*60+new Date().getMinutes(),nx=ap.find(a=>a.status==='planned'&&toMin(a.time)+a.dur>nowM)||ap.find(a=>a.status==='planned');
+ const lead=nx?`Следващ час: <b>${esc(name(byId(nx.client_id)))}</b> в ${nx.time}.`:act.length?`Всички ${pl(act.length,'час','часа')} за днес са минали.`:'Днес няма записани часове.';
+ return `<div class="mbrand brand">${LOGO}<b>Тимов</b></div>
+ <header class="top"><div><h1>${cap(WDF[d.getDay()])}, ${d.getDate()} ${MF[d.getMonth()]}</h1><p class="lead">${lead}</p></div><button class="btn pri" data-act="logPick">${I('dumb')}Запиши тренировка</button></header>
+ ${score([[act.length,act.length===1?'час днес':'часа днес'],[money(psum(p=>p.date===TODAY)),'приход днес'],[money(psum(p=>p.date.slice(0,7)===m)),'приход за '+MF[d.getMonth()]],[money(debt),`неплатени · ${pl(debtN,'клиент','клиента')}`,debt?'bad':'']])}
+ <div class="grid2">
+  <section class="sec">${hd('График днес','<a class="btn ghost sm" href="#calendar">Седмицата</a>')}${ap.length?ap.map(a=>tlRow(a,a===nx)).join(''):empty('Няма часове днес.')}</section>
+  <section class="sec">${hd('Внимание',`<span class="dim">${al.length||''}</span>`)}${al.length?`<ul class="ledger">${al.map(([lv,c,t,a,b])=>`<li class="lr"><a class="lr-m" href="#c-${c.id}"><b>${esc(name(c))}</b><span class="st ${lv}">${t}</span></a><button class="btn sm" data-act="${a}" data-id="${c.id}">${b}</button></li>`).join('')}</ul>`:empty(S.clients.length?'Всичко е наред.':'Още няма клиенти. Започни от „Клиенти“ → „Нов клиент“.')}</section>
+ </div>`;
+}
+
+function clientList(sel){
+ const q=cq.trim().toLowerCase();
+ const L=live().filter(c=>(name(c)+' '+c.phone).toLowerCase().includes(q)).filter(c=>{const st=stat(c);return cf==='debt'?st.debt>0:cf==='exp'?st.card&&st.state[0]!=='Активен':true}).sort((a,b)=>a.first.localeCompare(b.first,'bg'));
+ if(!L.length)return empty(S.clients.length?'Няма клиенти по този филтър.':'Още няма клиенти.');
+ return `<ul class="ledger">${L.map(c=>{const st=stat(c),i=st.card,fl=(st.debt>0?stt(st.pay[0],st.pay[1]):'')+(i&&st.state[0]!=='Активен'?stt(st.state[0],st.state[1]):'');
+  return `<li><a class="lr" href="#c-${c.id}" ${c.id===sel?'aria-current="page"':''}><span class="lr-m"><b>${esc(name(c))}</b><small>${cardLine(i)}</small>${cardPunch(i,false)}${fl?`<span class="sts" style="margin-top:8px">${fl}</span>`:''}</span>${i&&i.left!=null?`<span class="lr-n"><b>${Math.max(0,i.left)}</b><small>остават</small></span>`:''}</a></li>`}).join('')}</ul>`;
+}
+function listCol(sel){
+ return `<div class="search">${I('search',18)}<input id="cq" type="search" placeholder="Търси по име или телефон" value="${esc(cq)}" aria-label="Търсене на клиент"></div><div class="chips" style="margin:12px 0 6px">${[['all','Всички'],['debt','Дължат'],['exp','Изтичащи']].map(([k,t])=>`<button class="chip ${cf===k?'on':''}" data-act="cf" data-x="${k}">${t}</button>`).join('')}</div><div id="clist">${clientList(sel)}</div>`;
+}
+function vClients(){
+ const debtN=live().filter(c=>clientDebt(c.id)>0).length;
+ const head=`<header class="top"><div><h1>Клиенти</h1><p class="lead">${pl(live().length,'клиент','клиента')}${debtN?` · <b>${debtN}</b> с неплатена сума`:''}</p></div><button class="btn pri" data-act="newClient">${I('plus')}Нов клиент</button></header>`;
+ return wide.matches?`<div class="split"><div class="list-col">${listCol()}</div><div class="prof">${head}<p class="mute">${S.clients.length?'Избери клиент от списъка вляво.':'Добави първия си клиент.'}</p></div></div>`:head+listCol();
+}
+
+const TABS=[['overview','Преглед'],['card','Картон'],['program','Програма'],['history','История'],['progress','Прогрес'],['money','Плащания']];
+function vClient(id,tab){
+ const c=byId(id);if(!c)return empty('Няма такъв клиент.');
+ const st=stat(c),i=st.card;
+ const body={overview:tOverview,card:tCard,program:tProgram,history:tHistory,progress:tProgress,money:tMoney}[tab]||tOverview;
+ return `<div class="split"><div class="list-col">${listCol(id)}</div><div class="prof">
+ <a class="btn ghost sm back" href="#clients">${I('left',18)}Клиенти</a>
+ <header class="ph"><div><h1>${esc(name(c))}</h1><p class="meta">${esc(c.card.goal||'')}${c.card.exp?' · '+esc(c.card.exp):''}</p><div class="sts" style="margin-top:14px">${stt(st.state[0],st.state[1])}${st.debt>0||i?stt(st.pay[0],st.pay[1]):''}</div>${tab!=='overview'&&tab!=='money'&&i?`<div style="max-width:300px">${cardPunch(i,false)}<small class="dim">${cardLine(i)}${i.left!=null?` · остават ${Math.max(0,i.left)}`:''}</small></div>`:''}</div>
+ <div class="row">${c.phone?`<a class="btn" href="tel:${esc(c.phone.replace(/\s/g,''))}">${I('phone',17)}${esc(c.phone)}</a>`:''}<button class="btn pri" data-act="log" data-id="${id}">${I('play',16)}Тренировка</button></div></header>
+ <nav class="tabs" aria-label="Раздели на профила">${TABS.map(([k,t])=>`<a href="#c-${id}-${k}" ${k===tab?'aria-current="page"':''}>${t}</a>`).join('')}</nav>
+ ${body(c,st)}</div></div>`;
+}
+function cardBlock(i){
+ const s=i.s,lim=s.sessions!=null;
+ return `<section class="cardb">${hd(esc(s.name),stt(i.state[0],i.state[1]))}
+ ${score([[lim?Math.max(0,i.left):i.used,lim?`остават от ${s.sessions}`:'посещения','v'],[money(i.paid),`платено от ${money(s.price)}`],[money(i.debt),'дължи',i.debt?'bad':''],[s.end?fD(s.end):'—',s.end?(i.daysLeft>=0?`край · след ${pl(i.daysLeft,'ден','дни')}`:'изтекла'):'без срок',i.expired?'bad':'']],'s4 flat')}
+ ${cardPunch(i,true)}
+ <p class="hint">${i.used} използвани от ${fD(s.start)}${i.left!=null&&i.left<0?` · ${-i.left} над пакета`:''}.${s.kind==='training'?' Всяка записана тренировка запълва едно квадратче.':' Всеки проведен час запълва едно квадратче.'}</p></section>`;
+}
+function salesBlock(c){
+ const cs=cards(c.id);
+ return `${cs.length?cs.map(cardBlock).join(''):`<section>${hd('Без активна карта')}<p class="mute" style="margin:14px 0 0">Продай карта или услуга, за да се отчитат посещенията и плащанията.</p></section>`}
+ <div class="row" style="margin-top:16px"><button class="btn sm pri" data-act="sale" data-id="${c.id}">${I('tag',17)}Продажба</button><button class="btn sm" data-act="pay" data-id="${c.id}">${I('wallet',17)}Плащане</button></div>`;
+}
+function tOverview(c){
+ const i=nextIdx(c),day=i>=0?c.program.days[i]:null,ms=msOf(c.id).filter(m=>m.w),w0=ms[0],w1=ms[ms.length-1];
+ const nextAp=S.appts.filter(a=>a.client_id===c.id&&a.status==='planned'&&a.date>=TODAY).sort(byDT)[0],lastW=wOf(c.id)[0];
+ const w4=S.workouts.filter(w=>w.client_id===c.id&&diffD(w.date,TODAY)<28).length,mf=msOf(c.id).filter(m=>m.fat),f0=mf[0],f1=mf[mf.length-1];
+ CH.ov={pts:ms.map(m=>({d:m.date,v:+m.w})),unit:'кг'};
+ return `${salesBlock(c)}
+ ${c.card.limits?`<div class="note sec" style="margin-top:34px">${I('alert',18)}<span><b>Ограничения.</b> ${esc(c.card.limits)}</span></div>`:''}
+ <div class="cols sec">
+ <section>${day?`${hd('Следваща тренировка',`<span class="mute">${esc(day.name)}</span>`)}<ul class="nx">${day.ex.map(e=>{const s=suggest(c,e),u=parseReps(e.reps).unit;return `<li><span>${esc(e.n)}<small>${esc(s.why)}</small></span><b>${u==='повт.'?(s.kg?`${num(s.kg)} кг × ${s.r}`:`${s.r} повт.`):`${s.r} ${u}`}</b></li>`}).join('')}</ul><button class="btn pri wide" style="margin-top:18px" data-act="logDay" data-id="${c.id}" data-x="${day.id}">${I('play',17)}Започни по предложението</button>`
+  :`${hd('Няма програма')}<p class="mute" style="margin:14px 0 16px">Без програма предложенията за следваща тренировка не работят.</p><a class="btn" href="#c-${c.id}-program">Създай програма</a>`}</section>
+ <section>${hd('Прогрес',`<a class="btn ghost sm" href="#c-${c.id}-progress">Подробно</a>`)}
+ ${score([[w1?num(w1.w):'—',w1?`кг · ${sign(w1.w-w0.w)} от началото`:'тегло'],[f1?num(f1.fat)+'%':'—',f1?`мазнини · ${sign(f1.fat-f0.fat)}`:'мазнини'],[w4,'тренировки за 4 седмици']],'s3 sm flat')}
+ <svg class="chart" data-c="ov" height="140" style="margin-top:6px" role="img" aria-label="Тегло във времето"></svg>
+ <dl class="dl" style="margin-top:20px"><div><dt>Следващ час</dt><dd>${nextAp?`${fD(nextAp.date)}, ${nextAp.time}`:'—'}</dd></div><div><dt>Последна тренировка</dt><dd>${lastW?`${fD(lastW.date)} · ${esc(lastW.day_name)}`:'—'}</dd></div><div><dt>Клиент от</dt><dd>${fD(c.created_at?.slice(0,10))}</dd></div></dl></section>
+ </div>`;
+}
+function tCard(c){
+ const k=c.card,m=msOf(c.id)[0],rs=risks(k.limits),ph=photosOf(c.id);
+ return `<div class="cols">
+ <section>${hd('Клиентски картон',`<button class="btn ghost sm" data-act="editClient" data-id="${c.id}">${I('edit',17)}Редактирай</button>`)}
+ <dl class="dl" style="margin-top:14px"><div><dt>Възраст</dt><dd>${c.age?c.age+' г.':'—'}</dd></div><div><dt>Пол</dt><dd>${c.sex==='ж'?'Жена':c.sex==='м'?'Мъж':'—'}</dd></div><div><dt>Ръст</dt><dd>${k.height?k.height+' см':'—'}</dd></div><div><dt>Начално тегло</dt><dd>${k.weight?num(k.weight)+' кг':'—'}</dd></div><div><dt>Основна цел</dt><dd>${esc(k.goal)||'—'}</dd></div><div><dt>Тренировъчен опит</dt><dd>${esc(k.exp)||'—'}</dd></div><div><dt>Телефон</dt><dd>${esc(c.phone)||'—'}</dd></div><div><dt>Имейл</dt><dd>${esc(c.email)||'—'}</dd></div></dl></section>
+ <section>${hd('Ограничения и бележки')}<div style="margin-top:16px;display:grid;gap:16px">${k.limits?`<div class="note">${I('alert',18)}<span>${esc(k.limits)}</span></div>`:'<p class="mute">Няма ограничения.</p>'}${rs.length?`<p class="hint">При готова програма приложението сменя рисковите упражнения: ${rs.map(r=>RN[r]).join(', ')}.</p>`:''}<div><p class="dim" style="font-size:13px;margin-bottom:4px">Бележки от треньора</p><p style="white-space:pre-wrap">${esc(k.notes)||'—'}</p></div></div></section>
+ <section>${hd('Начални измервания',m?`<span class="mute">${fD(m.date)}</span>`:'')}${m?`<dl class="dl" style="margin-top:14px">${METRICS.map(([key,l,u])=>`<div><dt>${l}</dt><dd>${m[key]!=null?num(m[key])+' '+u:'—'}</dd></div>`).join('')}</dl>`:empty('Няма измервания.')}</section>
+ <section>${hd('Снимки',`<label class="btn ghost sm">${I('camera',17)}Добави<input type="file" accept="image/*" multiple hidden data-photo="${c.id}"></label>`)}${ph.length?`<div class="photos" style="margin-top:16px">${ph.map(p=>photo(p)).join('')}</div>`:empty('Добави начални снимки отпред, отстрани и отзад.')}</section>
+ </div>`;
+}
+function progView(c,p){
+ return p.days.map(d=>`<section>${hd(esc(d.name),d.wd!=null?`<span class="mute">${WDF[d.wd]}</span>`:'')}<table class="ex"><tbody>${d.ex.map(e=>`<tr><td>${esc(e.n)}<small>${esc(e.g)}${e.note?' · '+esc(e.note):''}</small></td><td>${e.sets}×${esc(e.reps)}</td><td class="m">${e.kg?num(e.kg)+' кг':'—'}</td></tr>`).join('')}</tbody></table><button class="btn sm" style="margin-top:14px" data-act="logDay" data-id="${c.id}" data-x="${d.id}">${I('play',15)}Започни този ден</button></section>`).join('');
+}
+function tProgram(c){
+ const p=c.program;
+ if(!p)return `${hd('Няма програма')}<p class="mute" style="margin:14px 0 18px">Започни от готова програма или от нулата.</p><div class="row"><button class="btn pri" data-act="tplPick" data-id="${c.id}">Готова програма</button><button class="btn" data-act="newProg" data-id="${c.id}">От нулата</button></div>`;
+ return `<header class="top" style="margin-bottom:26px"><div><h2 style="font-size:clamp(28px,3.4vw,36px)">${esc(p.name)}</h2><p class="mute" style="margin-top:8px">${pl(p.days.length,'ден','дни')} в седмицата${p.repeat?' · повтаря се всяка седмица':''}</p></div><div class="row"><button class="btn sm" data-act="editProg" data-id="${c.id}">${I('edit',17)}Редактирай</button><button class="btn sm" data-act="tplPick" data-id="${c.id}">Готова програма</button><button class="btn sm ghost" data-act="saveTpl" data-id="${c.id}">Запази като готова</button></div></header>
+ <div class="cols">${progView(c,p)}</div>`;
+}
+function tHistory(c){
+ const ws=wOf(c.id);let lastM='';
+ return `<header class="top" style="margin-bottom:6px"><p class="lead" style="margin:0">${pl(ws.length,'тренировка','тренировки')} в историята</p><button class="btn pri sm" data-act="log" data-id="${c.id}">${I('plus',17)}Нова тренировка</button></header>
+ ${ws.length?ws.map((w,i)=>{const d=pd(w.date),m=cap(MF[d.getMonth()])+' '+d.getFullYear(),head=m!==lastM?`<h3 class="month">${m}</h3>`:'';lastM=m;const sale=S.sales.find(s=>s.id===w.sale_id);
+  return head+`<details class="wk" ${i===0?'open':''}><summary><span class="date"><b>${d.getDate()}</b><small>${WD[d.getDay()]}</small></span><span class="grow"><b>${esc(w.day_name)}</b><small>${[...new Set(w.ex.map(e=>e.g))].map(esc).join(' · ')}</small></span>${I('right',18)}</summary>
+  <div class="body"><div class="lines">${w.ex.map(e=>`<div><b>${esc(e.n)}</b><span>${e.sets.map(s=>fmtSet(s,parseReps(e.target).unit)).join('  ·  ')}</span></div>`).join('')}</div>
+  ${w.note?`<p class="quote"><span class="dim">Бележка: </span>${esc(w.note)}</p>`:''}
+  <div class="row" style="justify-content:space-between"><small class="dim">${w.day_id?'По програмата':'Свободна тренировка'} · ${sale?esc(sale.name):'без карта'}</small><button class="btn sm ghost danger" data-act="delW" data-id="${w.id}">${I('trash',16)}Изтрий</button></div></div></details>`}).join(''):empty('Още няма тренировки.')}`;
+}
+const METRICS=[['w','Тегло','кг'],['fat','Мазнини','%'],['muscle','Мускулна маса','кг'],['waist','Талия','см'],['chest','Гърди','см'],['hips','Ханш','см'],['thigh','Бедро','см'],['arm','Ръка','см']];
+function tProgress(c){
+ const ms=msOf(c.id),M=METRICS.find(m=>m[0]===pm)||METRICS[0],lifts=topLifts(c,8);if(!lifts.includes(px))px=lifts[0]||'';
+ CH.pm={pts:ms.filter(m=>m[M[0]]!=null).map(m=>({d:m.date,v:+m[M[0]]})),unit:M[2]};
+ CH.px={pts:px?liftSeries(c,px):[],unit:'кг'};
+ const ph=photosOf(c.id);
+ return `<header class="top" style="margin-bottom:22px"><p class="lead" style="margin:0">${pl(ms.length,'измерване','измервания')}</p><button class="btn pri sm" data-act="measure" data-id="${c.id}">${I('plus',17)}Ново измерване</button></header>
+ <div class="cols">
+ <section>${hd(M[1])}<div class="chips sx" style="margin:14px 0 8px">${METRICS.map(([k,t])=>`<button class="chip ${k===M[0]?'on':''}" data-act="pm" data-x="${k}">${t}</button>`).join('')}</div><svg class="chart" data-c="pm" height="210" role="img" aria-label="${M[1]} във времето"></svg></section>
+ <section>${hd('Сила')}${lifts.length?`<label style="margin:14px 0 8px">Изчислен максимум за едно повторение<select data-sel="px">${lifts.map(n=>`<option ${n===px?'selected':''}>${esc(n)}</option>`).join('')}</select></label><svg class="chart" data-c="px" height="180" role="img" aria-label="Сила във времето"></svg>`:empty('Няма тренировки с тежести.')}</section>
+ <section>${hd('Анализ',`<span class="dim">по правила</span>`)}<ul class="nx" style="margin-top:4px">${analysis(c).map(t=>`<li><span>${esc(t)}</span></li>`).join('')}</ul></section>
+ <section>${hd('Преди и след',`<label class="btn ghost sm">${I('camera',17)}Снимка<input type="file" accept="image/*" multiple hidden data-photo="${c.id}"></label>`)}${ph.length>1?`<div class="cmp">${photo(ph[0],false)}${photo(ph[ph.length-1],false)}</div>`:empty('Нужни са поне две снимки.')}</section>
+ </div>
+ <section class="sec">${hd('Всички измервания')}${ms.length?`<div class="scroll"><table class="t" style="min-width:640px"><thead><tr><th>Дата</th>${METRICS.map(m=>`<th class="n">${m[1]}</th>`).join('')}<th></th></tr></thead><tbody>${ms.slice().reverse().map(m=>`<tr><td>${fD(m.date)}</td>${METRICS.map(([k])=>`<td class="n">${m[k]!=null?num(m[k]):'—'}</td>`).join('')}<td class="n"><button class="ib" data-act="delM" data-id="${m.id}" aria-label="Изтрий измерването от ${fD(m.date)}">${I('trash',16)}</button></td></tr>`).join('')}</tbody></table></div>`:empty('Няма измервания.')}</section>`;
+}
+function tMoney(c){
+ const ps=S.payments.filter(p=>p.client_id===c.id).sort((a,b)=>b.date.localeCompare(a.date)),ss=salesOf(c.id).reverse();
+ return `${salesBlock(c)}<div class="cols sec">
+ <section>${hd('Продажби',`<span class="mute">${money(sum(ss,s=>s.price))} общо</span>`)}${ss.length?`<ul class="ledger">${ss.map(s=>{const i=info(s);return `<li><button class="lr" data-act="editSale" data-id="${s.id}"><span class="lr-m"><b>${esc(s.name)}</b><small>${fD(s.start)}${s.end?' – '+fD(s.end):''}${s.sessions!=null&&counts(s)?` · ${i.used} от ${s.sessions}`:s.sessions==null&&counts(s)?` · ${pl(i.used,'посещение','посещения')}`:''}${Number(s.discount)?` · отстъпка ${money(s.discount)}`:''}</small>${i.debt>0?stt('дължи '+money(i.debt),'bad'):''}</span><span class="lr-n"><b style="font-size:24px">${money(s.price)}</b><small>платено ${money(i.paid)}</small></span></button></li>`}).join('')}</ul>`:empty('Няма продажби.')}</section>
+ <section>${hd('Плащания',`<span class="mute">${money(sum(ps,p=>p.amount))} общо</span>`)}${ps.length?`<table class="t"><tbody>${ps.map(p=>`<tr><td>${fD(p.date)}<br><small class="dim">${esc(p.method)}</small></td><td>${esc(p.note)}</td><td class="n"><b>${money(p.amount)}</b></td><td class="n"><button class="ib" data-act="delPay" data-id="${p.id}" aria-label="Изтрий плащането">${I('trash',16)}</button></td></tr>`).join('')}</tbody></table>`:empty('Няма плащания.')}</section></div>`;
+}
+
+// group same-slot clients into one block, then give overlapping blocks side-by-side columns
+function lay(list){
+ const g={};for(const a of list)(g[a.time+'|'+a.dur+'|'+a.kind]??=[]).push(a);
+ const ev=Object.values(g).map(as=>({as,s:toMin(as[0].time),e:toMin(as[0].time)+as[0].dur})).sort((a,b)=>a.s-b.s||b.e-a.e);
+ let cl=[],ends=[],end=-1;
+ const close=()=>{for(const x of cl)x.n=ends.length;cl=[];ends=[]};
+ for(const x of ev){if(x.s>=end)close();let c=ends.findIndex(t=>t<=x.s);if(c<0)c=ends.length;ends[c]=x.e;x.c=c;cl.push(x);end=Math.max(end,x.e)}
+ close();return ev;
+}
+function grid(days,wk){
+ const all=S.appts.filter(a=>days.includes(a.date));
+ const h0=Math.max(0,Math.min(7,...all.map(a=>Math.floor(toMin(a.time)/60)))),h1=Math.min(24,Math.max(21,...all.map(a=>Math.ceil((toMin(a.time)+a.dur)/60))));
+ const now=new Date(),nowM=now.getHours()*60+now.getMinutes(),T=m=>`calc(var(--h)*${(m/60-h0).toFixed(3)})`;
+ const nx=S.appts.filter(a=>a.date===TODAY&&a.status==='planned'&&toMin(a.time)+a.dur>nowM).sort(byTime)[0];
+ const ev=x=>{const as=x.as,a0=as[0],end=fromMin(x.e),st=as.some(a=>a.status==='planned')?'planned':as.some(a=>a.status==='done')?'done':'cancel',svc=svcById(a0.service_id);
+  const nn=as.map(a=>{const c=byId(a.client_id);return `<span class="${a.status==='cancel'?'x':''}">${esc(wk?c?.first:name(c))}</span>`}),nm=wk?nn.join(''):`<span>${nn.join(', ')}</span>`; // week: stacked first names; day: full names in one wrapping line
+  const lbl=`${a0.time} до ${end}, ${svc?svc.name:a0.kind}, ${as.map(a=>name(byId(a.client_id))+(a.status==='planned'?'':' ('+ST[a.status].toLowerCase()+')')).join(', ')}`;
+  return `<button class="ev ${st}${a0.kind==='Масаж'?' m':a0.kind==='Консултация'?' c':''}${as.includes(nx)?' next':''}" style="top:${T(x.s)};height:calc(var(--h)*${(x.e-x.s)/60} - 2px);left:calc(${x.c/x.n*100}% + 2px);width:calc(${100/x.n}% - 4px)" data-act="ev" data-id="${as.map(a=>a.id).join(',')}" aria-label="${esc(lbl)}" aria-haspopup="menu">${wk?nm+`<small>${a0.time}</small>`:`<b>${a0.time} – ${end}</b>${nm}${a0.kind!=='Тренировка'?`<small>${esc(svc?svc.name:a0.kind)}</small>`:''}`}</button>`};
+ return `<div class="cg ${wk?'wk':'dy'}" style="--n:${days.length};--rows:${h1-h0}">
+ ${wk?`<div class="cg-head"><span></span>${days.map(d=>`<button class="cg-d${d===TODAY?' td':''}" data-act="calDay" data-x="${d}" aria-label="${fDL(d)}"><small>${WD[pd(d).getDay()]}</small><b>${pd(d).getDate()}</b></button>`).join('')}</div>`:''}
+ <div class="cg-body"><div class="cg-hrs">${[...Array(h1-h0)].map((_,i)=>`<span style="top:calc(var(--h)*${i})">${pad(h0+i)}:00</span>`).join('')}</div>${days.map(d=>`<div class="cg-col${d===TODAY?' td':''}" data-act="slot" data-x="${d}" data-h="${h0},${h1}">${lay(S.appts.filter(a=>a.date===d)).map(ev).join('')}${d===TODAY&&nowM>=h0*60&&nowM<=h1*60?`<i class="cg-now" style="top:${T(nowM)}"></i>`:''}</div>`).join('')}</div></div>`;
+}
+function vCal(){
+ const ws=addD(cal.d,-((pd(cal.d).getDay()+6)%7)),days=[...Array(7)].map((_,i)=>addD(ws,i));
+ const of=d=>S.appts.filter(a=>a.date===d&&a.status!=='cancel'),dd=pd(cal.d),n=of(cal.d).length,wn=days.reduce((t,d)=>t+of(d).length,0);
+ return `<header class="top"><div><h1>График</h1><p class="lead">${cal.m==='day'?`${cap(WDF[dd.getDay()])}, ${dd.getDate()} ${MF[dd.getMonth()]} · <b>${pl(n,'час','часа')}</b>`:`${fD(days[0])} – ${fD(days[6])} · <b>${pl(wn,'час','часа')}</b>`}</p></div><div class="row"><div class="chips">${[['day','Ден'],['week','Седмица']].map(([k,t])=>`<button class="chip ${cal.m===k?'on':''}" data-act="calM" data-x="${k}">${t}</button>`).join('')}</div><button class="btn pri" data-act="newAppt">${I('plus')}Нов час</button></div></header>
+ <div class="row" style="justify-content:space-between;margin-bottom:10px"><div class="row" style="gap:2px"><button class="ib" data-act="calNav" data-x="-1" aria-label="Предишна седмица">${I('left')}</button><button class="ib" data-act="calNav" data-x="1" aria-label="Следваща седмица">${I('right')}</button></div><button class="btn sm ghost" data-act="calToday">Днес</button></div>
+ ${cal.m==='week'?'':`<div class="strip">${days.map(d=>{const k=of(d).length;return `<button class="${d===cal.d?'on':''} ${d===TODAY?'td':''}" data-act="calDay" data-x="${d}" aria-label="${fDL(d)}, ${pl(k,'час','часа')}"><small>${WD[pd(d).getDay()]}</small><b>${pd(d).getDate()}</b><i class="${k?'':'no'}"></i></button>`}).join('')}</div>`}
+ ${grid(cal.m==='week'?days:[cal.d],cal.m==='week')}
+ <p class="hint" style="margin-top:14px">Докосни празно място, за да запишеш час. Плъзни час, за да го преместиш (на телефон — задръж, после плъзни). Десен бутон или задържане отваря менюто.</p>`;
+}
+
+function vMoney(){
+ const psum=f=>sum(S.payments.filter(f),p=>p.amount),m=TODAY.slice(0,7),lm=addM(m+'-01',-1).slice(0,7);
+ const tm=psum(p=>p.date.slice(0,7)===m),lmv=psum(p=>p.date.slice(0,7)===lm),mi=+m.slice(5)-1,lmi=+lm.slice(5)-1;
+ const first=S.payments.reduce((a,p)=>p.date<a?p.date:a,TODAY).slice(0,7),months=[...Array(6)].map((_,i)=>addM(m+'-01',i-5).slice(0,7)).filter(k=>k>=first),vals=months.map(k=>psum(p=>p.date.slice(0,7)===k)),mx=Math.max(...vals,1);
+ const debtors=live().map(c=>[c,clientDebt(c.id)]).filter(([,d])=>d>0),debt=sum(debtors,x=>x[1]);
+ const ps=S.payments.slice().sort((a,b)=>b.date.localeCompare(a.date)||(b.created_at||'').localeCompare(a.created_at||'')).slice(0,30);
+ return `<header class="top"><div><h1>Финанси</h1><p class="lead">${cap(MF[mi])} досега: <b>${money(tm)}</b>. ${cap(MF[lmi])} завърши с ${money(lmv)}.${debt?` Неплатени: <b>${money(debt)}</b>.`:''}</p></div><div class="row"><button class="btn" data-act="sale">${I('tag')}Продажба</button><button class="btn pri" data-act="pay">${I('plus')}Плащане</button></div></header>
+ ${score([[money(psum(p=>p.date===TODAY)),'днес'],[money(tm),MF[mi]+' досега','v'],[money(lmv),MF[lmi]],[money(debt),`неплатени · ${pl(debtors.length,'клиент','клиента')}`,debt?'bad':'']])}
+ <div class="grid2"><section class="sec">${hd('По месеци')}<div class="bars">${months.map((k,i)=>`<div class="${k===m?'cur':''}"><span>${MS[+k.slice(5)-1]}</span><em><i style="width:${vals[i]/mx*100}%"></i></em><b>${money(vals[i])}</b></div>`).join('')}</div></section>
+ <section class="sec">${hd('Кой дължи',`<span class="dim">${debtors.length||''}</span>`)}${debtors.length?`<ul class="ledger">${debtors.map(([c,d])=>`<li class="lr"><a class="lr-m" href="#c-${c.id}-money"><b>${esc(name(c))}</b><small>${salesOf(c.id).filter(s=>debtOf(s,S.payments)>0).map(s=>esc(s.name)).join(', ')}</small></a><button class="btn sm" data-act="pay" data-id="${c.id}">${money(d)}</button></li>`).join('')}</ul>`:empty('Всички са платили.')}</section></div>
+ <section class="sec">${hd('Последни плащания')}${ps.length?`<table class="t"><thead><tr><th>Дата</th><th>Клиент</th><th class="n">Сума</th></tr></thead><tbody>${ps.map(p=>`<tr><td>${fD(p.date)}</td><td><a href="#c-${p.client_id}-money">${esc(name(byId(p.client_id)))}</a><br><small class="dim">${esc(p.note)} · ${esc(p.method)}</small></td><td class="n"><b>${money(p.amount)}</b></td></tr>`).join('')}</tbody></table>`:empty('Още няма плащания.')}</section>`;
+}
+
+/* ---------- settings ---------- */
+const STABS=[['services','Услуги'],['coupons','Купони'],['exercises','Упражнения'],['export','Експорт'],['general','Общи']];
+function vSettings(tab){
+ const body={services:sServices,coupons:sCoupons,exercises:sExercises,export:sExport,general:sGeneral}[tab]||sServices;
+ return `<header class="top"><div><h1>Настройки</h1></div></header><nav class="tabs" aria-label="Настройки">${STABS.map(([k,t])=>`<a href="#settings-${k}" ${k===tab?'aria-current="page"':''}>${t}</a>`).join('')}</nav>${body()}`;
+}
+function sServices(){
+ const L=S.services.slice().sort((a,b)=>a.sort-b.sort||a.name.localeCompare(b.name,'bg'));
+ return `<header class="top" style="margin-bottom:8px"><p class="lead" style="margin:0">Каталог за продажба. Промяна на цена тук не пипа вече продадени услуги.</p><button class="btn pri" data-act="newSvc">${I('plus')}Нова услуга</button></header>
+ <ul class="ledger">${L.map(s=>`<li><button class="lr" data-act="editSvc" data-id="${s.id}"><span class="lr-m"><b>${esc(s.name)}</b><small>${SK[s.kind]}${counts(s)?` · ${s.sessions==null?'неограничено':pl(s.sessions,'посещение','посещения')}`:''}${s.valid_days?` · ${s.valid_days} дни`:''}</small>${s.active?'':stt('скрита','n')}</span><span class="lr-n"><b style="font-size:26px">${money(s.price)}</b></span></button></li>`).join('')}</ul>`;
+}
+const cUses=c=>S.sales.filter(s=>s.coupon_id===c.id).length;
+function sCoupons(){
+ return `<header class="top" style="margin-bottom:8px"><p class="lead" style="margin:0">Кодовете се въвеждат при продажба.</p><button class="btn pri" data-act="newCpn">${I('plus')}Нов купон</button></header>
+ ${S.coupons.length?`<ul class="ledger">${S.coupons.slice().sort((a,b)=>a.code.localeCompare(b.code)).map(c=>{const ok=couponCheck(c,{serviceId:c.service_ids?.[0],date:TODAY,uses:cUses(c)});return `<li><button class="lr" data-act="editCpn" data-id="${c.id}"><span class="lr-m"><b>${esc(c.code)}</b><small>${c.type==='percent'?num(c.value)+'%':money(c.value)} отстъпка · ${c.service_ids?.length?c.service_ids.map(id=>esc(svcById(id)?.name||'?')).join(', '):'всички услуги'}${c.valid_to?' · до '+fD(c.valid_to):''}</small>${ok.ok?stt('валиден','ok'):stt(esc(ok.why.replace(/\.$/,'')),'n')}</span><span class="lr-n"><b style="font-size:26px">${cUses(c)}${c.max_uses?'/'+c.max_uses:''}</b><small>ползвания</small></span></button></li>`}).join('')}</ul>`:empty('Още няма купони.')}`;
+}
+function sExercises(){return empty('Скоро.')}
+function sExport(){return empty('Скоро.')}
+function sGeneral(){
+ const t=localStorage.getItem('theme')||'system';
+ return `<section>${hd('Тема')}<div class="chips" style="margin:14px 0 0">${[['system','Като системата'],['light','Светла'],['dark','Тъмна']].map(([k,l])=>`<button class="chip ${t===k?'on':''}" data-act="theme" data-x="${k}">${l}</button>`).join('')}</div></section>
+ <section class="sec">${hd('Профил')}<p class="mute" style="margin:14px 0 16px">Влязъл като ${esc(me?.email?.replace(/@ltimov\.eu$/,''))}.</p><button class="btn" data-act="logout">${I('out',18)}Изход</button></section>`;
+}
+function setTheme(t){
+ if(t==='system')localStorage.removeItem('theme');else localStorage.setItem('theme',t);
+ const dark=t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme: dark)').matches);
+ document.documentElement.dataset.theme=dark?'dark':'light';
+ document.querySelector('meta[name=theme-color]')?.setAttribute('content',getComputedStyle(document.documentElement).getPropertyValue('--bg').trim());
+}
+
+/* ---------- routing & render ---------- */
+function route(){
+ const h=location.hash.slice(1)||'today',m=h.match(/^c-([0-9a-f-]{36})(?:-([a-z]+))?$/),s=h.match(/^settings(?:-([a-z]+))?$/);
+ if(m)return{v:'client',id:m[1],tab:m[2]||'overview'};if(s)return{v:'settings',tab:s[1]||'services'};
+ return{v:['today','clients','calendar','money'].includes(h)?h:'today'};
+}
+let lastKey='';
+function render(){
+ if(!S){document.body.classList.add('out');$('#main').innerHTML=vLogin(render.err||'');return}
+ document.body.classList.remove('out');
+ const r=route(),nav=r.v==='client'?'clients':r.v;
+ document.querySelectorAll('#nav a').forEach(a=>{if(a.dataset.v===nav)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+ $('#main').innerHTML=r.v==='client'?vClient(r.id,r.tab):r.v==='clients'?vClients():r.v==='calendar'?vCal():r.v==='money'?vMoney():r.v==='settings'?vSettings(r.tab):vToday();
+ const key=r.v+(r.id||'')+(r.tab||'');if(key!==lastKey){window.scrollTo(0,0);lastKey=key}
+ drawCharts();signPhotos();
+}
+const NAV=[['today','home','Днес'],['clients','users','Клиенти'],['calendar','cal','График'],['money','wallet','Финанси'],['settings','gear','Настройки']];
+NAV.forEach(([v,i,t])=>{$(`#nav a[data-v="${v}"]`).innerHTML=I(i,22)+`<span>${t}</span>`});
+$('#nav .fab').innerHTML=I('plus',24)+'<span>Бързо добавяне</span>';
+
+/* ---------- dialogs ---------- */
+const dlg=$('#dlg');
+const scr={};
+function dlgSet(html,cls='',key=cls){const b=dlg.querySelector('.db');if(dlg.open&&b)scr[dlg.dataset.k]=b.scrollTop;else for(const k in scr)delete scr[k];dlg.className=cls;dlg.dataset.k=key;dlg.innerHTML=html;if(!dlg.open)dlg.showModal();const nb=dlg.querySelector('.db');if(nb&&scr[key])nb.scrollTop=scr[key]}
+dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
+const form=()=>Object.fromEntries(new FormData($('#df')));
+// error bubble at the field, in Bulgarian whatever the browser language; blank-only text counts as empty
+function valid(){const f=$('#df');for(const el of f.querySelectorAll('[required]'))el.setCustomValidity(!el.value.trim()?'Попълни това поле.':el.inputMode==='decimal'&&!(pnum(el.value)>0)?'Въведи число над нула.':'');return f.reportValidity()}
+function toast(t,o={}){const el=$('#toast');el.innerHTML=`<span>${esc(t)}</span>${o.undo?'<button data-act="undo">Отмени</button>':''}`;toast.undo=o.undo||null;el.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>{el.classList.remove('on');toast.undo=null},o.undo?6000:3200)}
+let confirmFn=null;
+function dConfirm(text,yes,fn){confirmFn=fn;dlgSet(`${dh('Потвърди')}<div class="db"><p>${text}</p></div><div class="df"><button class="btn" data-act="close">Отказ</button><button class="btn pri" data-act="confirmYes" data-primary>${yes}</button></div>`)}
+let pickCb=null;
+function dPickClient(title,cb){pickCb=cb;const L=live().sort((a,b)=>a.first.localeCompare(b.first,'bg'));dlgSet(`${dh(title)}<div class="db">${L.length?`<ul class="ledger">${L.map(c=>{const i=stat(c).card;return `<li><button class="lr" data-act="pickC" data-id="${c.id}"><span class="lr-m"><b>${esc(name(c))}</b><small>${cardLine(i)}</small>${cardPunch(i,false)}</span>${i&&i.left!=null?`<span class="lr-n"><b>${Math.max(0,i.left)}</b><small>остават</small></span>`:''}</button></li>`}).join('')}</ul>`:empty('Още няма клиенти.')}</div>`)}
+function dQuick(){dlgSet(`${dh('Бързо добавяне')}<div class="db"><ul class="list">${[['logPick','dumb','Запиши тренировка','От програмата или напълно нова'],['newAppt','cal','Нов час','Тренировка, масаж или консултация'],['sale','tag','Продажба','Карта, пакет или услуга — с купон или своя цена'],['pay','wallet','Плащане','Получена сума от клиент'],['newClient','users','Нов клиент','Профил и картон']].map(([a,i,t,s])=>`<li><button class="li" data-act="${a}"><span class="av">${I(i)}</span><span class="grow"><b>${t}</b><small>${s}</small></span>${I('right')}</button></li>`).join('')}</ul></div>`)}
+const sel=(nm,arr,v,extra='')=>`<select name="${nm}" ${extra}>${arr.map(([val,t])=>`<option value="${esc(val)}" ${String(val)===String(v??'')?'selected':''}>${esc(t)}</option>`).join('')}</select>`;
+const cOpts=v=>live().sort((a,b)=>a.first.localeCompare(b.first,'bg')).map(c=>`<option value="${c.id}" ${c.id===v?'selected':''}>${esc(name(c))}</option>`).join('');
+
+function dClient(c){
+ const n=!c,k=c?.card||{};
+ dlgSet(`${dh(n?'Нов клиент':'Редактирай клиента',n?'Профил и клиентски картон':esc(name(c)))}<form id="df" class="db">
+ <fieldset><legend>Лични данни</legend><div class="fg"><label>Име<input name="first" required value="${esc(c?.first)}" autocomplete="off"></label><label>Фамилия<input name="last" value="${esc(c?.last)}" autocomplete="off"></label><label>Телефон<input name="phone" type="tel" value="${esc(c?.phone)}"></label><label>Имейл<input name="email" type="email" value="${esc(c?.email)}"></label><label>Възраст<input name="age" inputmode="numeric" value="${esc(c?.age)}"></label><label>Пол${sel('sex',[['ж','Жена'],['м','Мъж'],['','—']],c?.sex??'')}</label></div></fieldset>
+ <fieldset><legend>Клиентски картон</legend><div class="fg"><label>Ръст (см)<input name="height" inputmode="numeric" value="${esc(k.height)}"></label><label>Начално тегло (кг)<input name="weight" inputmode="decimal" value="${esc(k.weight)}"></label><label>Основна цел<input name="goal" list="goals" value="${esc(k.goal)}"></label><label>Тренировъчен опит<input name="exp" list="exps" value="${esc(k.exp)}"></label></div>
+ <datalist id="goals">${GOALS.map(g=>`<option value="${g}">`).join('')}</datalist><datalist id="exps">${EXPS.map(g=>`<option value="${g}">`).join('')}</datalist>
+ <label>Ограничения, травми и важни бележки<textarea name="limits" rows="2" placeholder="Например: болка в коляното при клек">${esc(k.limits)}</textarea></label>
+ <label>Допълнителни бележки от треньора<textarea name="notes" rows="2">${esc(k.notes)}</textarea></label></fieldset>
+ ${n?`<fieldset><legend>Начални измервания</legend><div class="fg">${METRICS.slice(1).map(([key,t,u])=>`<label>${t} (${u})<input name="m_${key}" inputmode="decimal"></label>`).join('')}</div><label>Снимки за проследяване<input type="file" name="photos" accept="image/*" multiple></label></fieldset>`:''}
+ </form><div class="df">${n?'':`<button class="btn danger" data-act="delClient" data-id="${c.id}">${I('trash',16)}Изтрий</button><span class="mute"></span>`}<button class="btn" data-act="close">Отказ</button><button class="btn pri" data-act="saveClient" data-id="${c?.id||''}" data-primary>${n?'Създай клиента':'Запази'}</button></div>`);
+}
+const toThumb=f=>new Promise((res,rej)=>{const img=new Image();img.onload=()=>{const k=Math.min(1,1024/Math.max(img.width,img.height)),cv=document.createElement('canvas');cv.width=Math.round(img.width*k);cv.height=Math.round(img.height*k);cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);URL.revokeObjectURL(img.src);cv.toBlob(b=>b?res(b):rej(),'image/jpeg',.82)};img.onerror=rej;img.src=URL.createObjectURL(f)});
+async function addPhotos(c,files){
+ let ok=0;
+ for(const f of files){try{
+  const blob=await toThumb(f),path=`${me.id}/${c.id}/${uid()}.jpg`;
+  const{error}=await sb.storage.from('photos').upload(path,blob,{contentType:'image/jpeg'});if(error)throw error;
+  if(await db.save('photos',{id:uid(),client_id:c.id,date:TODAY,label:photosOf(c.id).length?'Прогрес':'Начало',path}))ok++;
+ }catch(e){console.error(e);toast('Снимката не може да се качи.')}}
+ return ok;
+}
+
+// sale: service from the catalog → price (editable) → coupon → dates → paid now
+let sd=null;
+function dSale(cid){
+ const c=cid&&byId(cid),svcs=S.services.filter(s=>s.active).sort((a,b)=>a.sort-b.sort),s0=svcs[0];
+ if(!s0){toast('Няма активни услуги — добави от Настройки → Услуги.');return}
+ if(!live().length){toast('Първо добави клиент.');return}
+ sd={coupon:null};
+ const groups=Object.keys(SK).map(k=>[k,svcs.filter(s=>s.kind===k)]).filter(g=>g[1].length);
+ dlgSet(`${dh('Продажба',c?esc(name(c)):'')}<form id="df" class="db">
+ ${c?`<input type="hidden" name="cid" value="${c.id}">`:`<label>Клиент<select name="cid">${cOpts()}</select></label>`}
+ <label>Услуга<select name="svc" data-sd>${groups.map(([k,L])=>`<optgroup label="${SK[k]}">${L.map(s=>`<option value="${s.id}">${esc(s.name)} — ${money(s.price)}</option>`).join('')}</optgroup>`).join('')}</select></label>
+ <div class="fg"><label>Код на купон<input name="code" data-sd autocomplete="off" autocapitalize="characters" placeholder="по желание"></label><label>Цена (€)<input name="price" inputmode="decimal" data-sd value="${s0.price}"></label></div>
+ <p class="hint" id="sdh">Каталожна цена ${money(s0.price)}. Цената може да се промени ръчно.</p>
+ <div class="fg"><label>Посещения<input name="sessions" inputmode="numeric" value="${s0.sessions??''}" placeholder="неограничено"></label><label>Начало<input type="date" name="start" data-sd value="${TODAY}"></label><label>Край<input type="date" name="end" value="${s0.valid_days?addD(TODAY,s0.valid_days-1):''}"></label></div>
+ <label class="tog"><input type="checkbox" name="paid" checked> Плащането е получено сега</label>
+ <div class="fg"><label>Платена сума (€)<input name="paid_amt" inputmode="decimal" placeholder="цялата цена"></label><label>Начин${sel('method',METHODS.map(m=>[m,m]),METHODS[0])}</label></div>
+ <label>Бележка<input name="note"></label></form>
+ <div class="df"><button class="btn" data-act="close">Отказ</button><button class="btn pri" data-act="saveSale" data-primary>Продай</button></div>`);
+}
+function sdUpdate(t){
+ const f=$('#df'),svc=svcById(f.svc.value),code=f.code.value.trim().toUpperCase(),h=$('#sdh');
+ if(t.name==='svc'){f.sessions.value=svc.sessions??'';}
+ if(t.name==='svc'||t.name==='start')f.end.value=svc.valid_days?addD(f.start.value||TODAY,svc.valid_days-1):'';
+ if(t.name==='price')return;
+ sd.coupon=null;let msg=`Каталожна цена ${money(svc.price)}.`;
+ if(code){const cp=S.coupons.find(x=>x.code.toUpperCase()===code);
+  if(!cp)msg+=' Няма такъв купон.';
+  else{const ok=couponCheck(cp,{serviceId:svc.id,date:f.start.value||TODAY,uses:cUses(cp)});
+   if(ok.ok){sd.coupon=cp;msg+=` Купон ${esc(cp.code)}: −${money(discountOf(Number(svc.price),cp))}.`}else msg+=' '+esc(ok.why)}}
+ f.price.value=Number(svc.price)-discountOf(Number(svc.price),sd.coupon);
+ h.innerHTML=msg+' Цената може да се промени ръчно.';h.classList.toggle('bad',!!code&&!sd.coupon);
+}
+function dEditSale(s){
+ const i=info(s),c=byId(s.client_id);
+ dlgSet(`${dh(esc(s.name),`${esc(name(c))} · продадена ${fD(s.start)}`)}<form id="df" class="db"><div class="fg"><label style="grid-column:1/-1">Име<input name="name" required value="${esc(s.name)}"></label><label>Цена (€)<input name="price" inputmode="decimal" value="${s.price}"></label><label>Посещения<input name="sessions" inputmode="numeric" value="${s.sessions??''}" placeholder="неограничено"></label><label>Начало<input type="date" name="start" value="${s.start}"></label><label>Край<input type="date" name="end" value="${s.end||''}"></label></div><label>Бележка<input name="note" value="${esc(s.note)}"></label>
+ <p class="hint">Каталожна цена ${money(s.list_price)}${Number(s.discount)?`, отстъпка ${money(s.discount)}`:''}. Използвани ${i.used}, платено ${money(i.paid)}.</p></form>
+ <div class="df"><button class="btn danger" data-act="delSale" data-id="${s.id}">${I('trash',16)}Изтрий</button><span class="mute"></span><button class="btn" data-act="close">Отказ</button><button class="btn pri" data-act="saveEditSale" data-id="${s.id}" data-primary>Запази</button></div>`);
+}
+function payFor(cid,v){const ss=salesOf(cid).reverse(),dd=ss.filter(s=>debtOf(s,S.payments)>0);v=v??dd[0]?.id??'';return [...dd,...ss.filter(s=>!dd.includes(s))].map(s=>[s.id,`${s.name} · ${fD(s.start)}${debtOf(s,S.payments)>0?' — дължи '+money(debtOf(s,S.payments)):''}`]).concat([['','Друго (без продажба)']]).map(([val,t])=>`<option value="${val}" ${val===v?'selected':''}>${esc(t)}</option>`).join('')}
+function dPay(cid){
+ const c=cid&&byId(cid),first=c||live().find(x=>clientDebt(x.id)>0)||live()[0];
+ if(!first){toast('Първо добави клиент.');return}
+ const s0=salesOf(first.id).reverse().find(s=>debtOf(s,S.payments)>0);
+ dlgSet(`${dh('Запиши плащане',c?esc(name(c)):'')}<form id="df" class="db"><div class="fg">${c?`<input type="hidden" name="cid" value="${c.id}">`:`<label style="grid-column:1/-1">Клиент<select name="cid" data-pay>${live().map(x=>`<option value="${x.id}" ${x===first?'selected':''}>${esc(name(x))}${clientDebt(x.id)?' — дължи '+money(clientDebt(x.id)):''}</option>`).join('')}</select></label>`}
+ <label style="grid-column:1/-1">За<select name="sale" data-pay>${payFor(first.id)}</select></label>
+ <label>Сума (€)<input name="amount" inputmode="decimal" required value="${s0?debtOf(s0,S.payments):''}"></label><label>Дата<input type="date" name="date" value="${TODAY}"></label><label>Начин${sel('method',METHODS.map(m=>[m,m]),METHODS[0])}</label></div><label>Бележка<input name="note"></label></form><div class="df"><button class="btn" data-act="close">Отказ</button><button class="btn pri" data-act="savePay" data-primary>Запиши</button></div>`);
+}
+function dMeasure(cid){
+ const c=byId(cid),l=msOf(cid).pop()||{};
+ dlgSet(`${dh('Ново измерване',esc(name(c)))}<form id="df" class="db"><div class="fg"><label>Дата<input type="date" name="date" value="${TODAY}"></label>${METRICS.map(([k,t,u])=>`<label>${t} (${u})<input name="${k}" inputmode="decimal" placeholder="${l[k]!=null?num(l[k]):''}"></label>`).join('')}</div><p class="hint">Сивите стойности са от последното измерване. Празно поле — не е мерено.</p></form><div class="df"><button class="btn" data-act="close">Отказ</button><button class="btn pri" data-act="saveMeasure" data-id="${cid}" data-primary>Запиши</button></div>`);
+}
+const svcOpts=(kind,v)=>{const ks=APK[kind];if(!ks)return '';const L=S.services.filter(s=>ks.includes(s.kind)&&(s.active||s.id===v));return `<label id="apsvc">Услуга<select name="service_id"><option value="">— без отчитане —</option>${L.map(s=>`<option value="${s.id}" ${s.id===v?'selected':''}>${esc(s.name)} — ${money(s.price)}</option>`).join('')}</select></label>`};
+function dAppt(a,def={}){
+ if(!live().length){toast('Първо добави клиент.');return}
+ const n=!a;a=a||{client_id:def.cid||live()[0].id,date:def.date||cal.d,time:def.time||'10:00',dur:def.dur||60,kind:def.kind||'Тренировка',service_id:def.service_id||null,status:'planned',note:''};
+ dlgSet(`${dh(n?'Нов час':'Час',n?'':`${ST[a.status]} · ${fDL(a.date)}`)}<form id="df" class="db"><div class="fg"><div id="cids" style="grid-column:1/-1;display:grid;gap:8px"><label>${n?'Клиенти':'Клиент'}<select name="cid">${cOpts(a.client_id)}</select></label></div>${n?`<button type="button" class="btn ghost sm" data-act="apAddC" style="grid-column:1/-1;justify-self:start">${I('plus',16)}Още един клиент в същия час</button>`:''}<label>Вид<select name="kind" data-apk>${KINDS.map(k=>`<option ${k===a.kind?'selected':''}>${k}</option>`).join('')}</select></label><div id="apsvcw" style="display:contents">${svcOpts(a.kind,a.service_id)}</div><label>Дата<input type="date" name="date" value="${a.date}"></label><label>Час<input type="time" name="time" value="${a.time}" step="300"></label><label>Продължителност<select name="dur">${[30,45,50,60,75,90,120].map(d=>`<option value="${d}" ${d===a.dur?'selected':''}>${d} мин</option>`).join('')}</select></label></div><label>Бележка<input name="note" value="${esc(a.note)}"></label></form>
+ <div class="df">${n?'':a.status==='planned'?`<button class="btn danger" data-act="apSet" data-id="${a.id}" data-x="cancel">Отмени часа</button><button class="btn" data-act="apDone" data-id="${a.id}">${a.kind==='Тренировка'?`${I('play',16)}Започни`:`${I('check',17)}Проведен`}</button>`:`<button class="btn" data-act="apSet" data-id="${a.id}" data-x="planned">Върни като планиран</button>`}<button class="btn pri" data-act="saveAppt" data-id="${a.id||''}" data-primary>${n?'Запази':'Запази промените'}</button></div>`);
+}
+function dSlot(ids){
+ const as=ids.map(id=>S.appts.find(a=>a.id===id)),a0=as[0];
+ dlgSet(`${dh(`${a0.time} – ${fromMin(toMin(a0.time)+a0.dur)}`,`${a0.kind} · ${fDL(a0.date)} · ${pl(as.length,'клиент','клиента')}`)}<div class="db"><ul class="ledger">${as.map(a=>`<li class="lr"><button class="lr-m" data-act="appt" data-id="${a.id}"><b>${esc(name(byId(a.client_id)))}</b>${stt(ST[a.status],a.status==='done'?'ok':a.status==='cancel'?'bad':'n')}</button>${a.status==='planned'&&a.kind==='Тренировка'?`<button class="btn sm" data-act="logAppt" data-id="${a.id}">${I('play',15)}Започни</button>`:a.status==='planned'?`<button class="btn sm" data-act="apDone" data-id="${a.id}">${I('check',15)}Проведен</button>`:''}</li>`).join('')}</ul><button class="btn ghost sm" data-act="slotAdd" data-id="${a0.id}" style="justify-self:start">${I('plus',16)}Добави клиент към часа</button></div>`);
+}
+function dTplPick(cid){dlgSet(`${dh('Готова програма','Рисковите упражнения се сменят според картона')}<div class="db"><ul class="list">${allTpl().map(t=>`<li><div class="row" style="flex-wrap:nowrap"><button class="li" data-act="useTpl" data-id="${cid}" data-x="${t.id}"><span class="av">${I('repeat')}</span><span class="grow"><b>${esc(t.name)}</b><small>${t.days.map(d=>esc(d.name)).join(' · ')}</small></span>${I('right')}</button>${t.builtin?'':`<button class="ib" data-act="delTpl" data-id="${t.id}" aria-label="Изтрий ${esc(t.name)}">${I('trash',18)}</button>`}</div></li>`).join('')}</ul></div>`)}
+function dService(s){
+ const n=!s;s=s||{name:'',kind:'training',price:'',sessions:null,valid_days:30,active:true};
+ dlgSet(`${dh(n?'Нова услуга':'Услуга',n?'':esc(s.name))}<form id="df" class="db"><div class="fg"><label style="grid-column:1/-1">Име<input name="name" required value="${esc(s.name)}"></label><label>Вид${sel('kind',Object.entries(SK),s.kind)}</label><label>Цена (€)<input name="price" inputmode="decimal" required value="${s.price}"></label><label>Посещения<input name="sessions" inputmode="numeric" value="${s.sessions??''}" placeholder="неограничено"></label><label>Валидност (дни)<input name="valid_days" inputmode="numeric" value="${s.valid_days??''}" placeholder="без срок"></label></div>
+ <label class="tog"><input type="checkbox" name="active" ${s.active?'checked':''}> Предлага се при продажба</label>
+ <p class="hint">Тренировките се отчитат по карти от вид „Тренировки“. Масаж с повече от едно посещение е пакет и се отчита при проведен час. „План“ и „Друго“ се продават еднократно.</p></form>
+ <div class="df">${n?'':`<button class="btn danger" data-act="delSvc" data-id="${s.id}">${I('trash',16)}Изтрий</button><span class="mute"></span>`}<button class="btn" data-act="close">Отказ</button><button class="btn pri" data-act="saveSvc" data-id="${s.id||''}" data-primary>Запази</button></div>`);
+}
+function dCoupon(c){
+ const n=!c;c=c||{code:'',type:'percent',value:'',valid_from:null,valid_to:null,max_uses:null,service_ids:null,active:true};
+ dlgSet(`${dh(n?'Нов купон':'Купон',n?'':esc(c.code))}<form id="df" class="db"><div class="fg"><label>Код<input name="code" required value="${esc(c.code)}" autocapitalize="characters" autocomplete="off"></label><label>Вид${sel('type',[['percent','Процент'],['fixed','Сума (€)']],c.type)}</label><label>Стойност<input name="value" inputmode="decimal" required value="${c.value}"></label><label>Валиден от<input type="date" name="valid_from" value="${c.valid_from||''}"></label><label>Валиден до<input type="date" name="valid_to" value="${c.valid_to||''}"></label><label>Максимум ползвания<input name="max_uses" inputmode="numeric" value="${c.max_uses??''}" placeholder="без ограничение"></label></div>
+ <fieldset><legend style="font-size:20px">Важи за</legend><p class="hint">Нищо отметнато — важи за всички услуги.</p>${S.services.slice().sort((a,b)=>a.sort-b.sort).map(s=>`<label class="tog"><input type="checkbox" name="svc" value="${s.id}" ${c.service_ids?.includes(s.id)?'checked':''}> ${esc(s.name)}</label>`).join('')}</fieldset>
+ <label class="tog"><input type="checkbox" name="active" ${c.active?'checked':''}> Активен</label>${n?'':`<p class="hint">Използван ${pl(cUses(c),'път','пъти')}.</p>`}</form>
+ <div class="df">${n?'':`<button class="btn danger" data-act="delCpn" data-id="${c.id}">${I('trash',16)}Изтрий</button><span class="mute"></span>`}<button class="btn" data-act="close">Отказ</button><button class="btn pri" data-act="saveCpn" data-id="${c.id||''}" data-primary>Запази</button></div>`);
+}
+
+/* ---------- workout logger ---------- */
+let draft=null;
+function mkEx(c,e){const s=suggest(c,e);return{n:e.n,g:e.g||EX[e.n]?.g||'Друго',target:e.reps,why:s.why,last:s.last,sets:Array.from({length:+e.sets||3},()=>({kg:s.kg,r:s.r}))}}
+function openLogger(cid,o={}){
+ const c=byId(cid),p=c.program,i=nextIdx(c);
+ draft={cid,date:o.date||TODAY,apptId:o.apptId||null,note:'',dayId:o.free?null:(o.dayId||(i>=0?p.days[i].id:null)),ex:[]};
+ fillDraft();renderLogger();
+}
+function fillDraft(){const c=byId(draft.cid),d=c.program?.days.find(d=>d.id===draft.dayId);draft.ex=d?d.ex.map(e=>mkEx(c,e)):[]}
+const trainingPick=(cid,date)=>pickSale(salesOf(cid),useMap(),{kind:'training',date});
+function renderLogger(){
+ const c=byId(draft.cid),p=c.program,i=nextIdx(c),sid=i>=0?p.days[i].id:null,pk=trainingPick(c.id,draft.date),ci=pk&&info(pk.sale);
+ const sub=!ci?'Без карта — тренировката се записва само в историята.':ci.left==null?`${esc(ci.s.name)} · посещение ${ci.used+1}`:`Това ще е тренировка ${ci.used+1} от ${ci.s.sessions}${pk.over?' — над пакета':''} · ${esc(ci.s.name)}`;
+ dlgSet(`${dh('Тренировка — '+esc(name(c)))}<div class="db">
+ <div class="lg-sub">${ci?cardPunch(ci,false,{next:1}):''}<small class="mute">${sub}</small></div>
+ <label style="max-width:220px">Дата<input type="date" value="${draft.date}" data-lg="date"></label>
+ <div><p class="hint" style="margin-bottom:8px">Избери ден от програмата или започни нова тренировка</p><div class="segs">${p?p.days.map(d=>`<button class="seg ${draft.dayId===d.id?'on':''}" data-act="lgDay" data-x="${d.id}">${esc(d.name)}${d.id===sid?'<small>предложен</small>':''}</button>`).join(''):''}<button class="seg ${!draft.dayId?'on':''}" data-act="lgDay" data-x="">Нова тренировка<small style="color:var(--mute)">за днешния ден</small></button></div></div>
+ ${c.card.limits?`<div class="warnbox">${I('alert',18)}<span>${esc(c.card.limits)}</span></div>`:''}
+ ${draft.ex.map((e,i)=>{const u=parseReps(e.target).unit;return `<article class="exc"><div class="ch"><span class="exn">${pad(i+1)}</span><div><h3>${esc(e.n)}</h3><small class="mute">${esc(e.g)}${e.target?' · цел '+esc(e.target):''}</small></div><button class="ib" data-act="lgDel" data-x="${i}" aria-label="Премахни ${esc(e.n)}">${I('trash',18)}</button></div>
+  ${e.last?`<p class="hint">Миналия път: ${esc(e.last)}</p>`:''}${e.why?`<p class="sug">${I('spark',16)}${esc(e.why)}</p>`:''}
+  <div class="sets"><div class="sh"><span>№</span><span>кг</span><span>${u}</span><span></span></div>${e.sets.map((s,j)=>`<div class="sr"><span>${j+1}</span><input inputmode="decimal" value="${s.kg||''}" placeholder="—" data-lg="${i}.${j}.kg" aria-label="Тежест, серия ${j+1}"><input inputmode="numeric" value="${s.r}" data-lg="${i}.${j}.r" aria-label="${u}, серия ${j+1}"><button class="ib" data-act="lgDelSet" data-x="${i}.${j}" aria-label="Премахни серия ${j+1}">${I('x',16)}</button></div>`).join('')}</div>
+  <button class="btn ghost sm" data-act="lgAddSet" data-x="${i}" style="justify-self:start">${I('plus',16)}Серия</button></article>`}).join('')||empty('Добави упражненията за днешната тренировка.')}
+ <button class="btn wide" data-act="lgAdd">${I('plus')}Добави упражнение</button>
+ <label>Бележки от треньора<textarea rows="3" data-lg="note" placeholder="Как мина, какво да следим следващия път">${esc(draft.note)}</textarea></label></div>
+ <div class="df"><button class="btn pri" data-act="lgSave" data-primary>${I('check',18)}Запиши тренировката</button></div>`,'wide full','lg');
+}
+async function saveLogger(){
+ const c=byId(draft.cid),ex=draft.ex.map(e=>({n:e.n,g:e.g,target:e.target,sets:e.sets.filter(s=>pnum(s.r)>0).map(s=>({kg:pnum(s.kg),r:pnum(s.r)}))})).filter(e=>e.sets.length);
+ if(!ex.length){toast('Добави поне едно упражнение със серия.');return}
+ const d=c.program?.days.find(d=>d.id===draft.dayId),pk=trainingPick(c.id,draft.date);
+ const ap=draft.apptId?S.appts.find(a=>a.id===draft.apptId):S.appts.find(a=>a.client_id===c.id&&a.date===draft.date&&a.kind==='Тренировка'&&a.status==='planned');
+ const w={id:uid(),client_id:c.id,sale_id:pk?.sale.id||null,appointment_id:ap?.id||null,date:draft.date,t:Date.now(),day_name:d?d.name:'Свободна тренировка',day_id:d?.id||null,ex,note:draft.note.trim()};
+ if(!await db.save('workouts',w))return;
+ if(pk)stamp={sale:pk.sale.id,i:info(pk.sale).used-1,t:Date.now()};
+ if(ap){ap.status='done';await db.save('appts',ap)}
+ dlg.close();const i=pk&&info(pk.sale);
+ toast(`Записано в историята.${!i?'':i.left==null?'':i.left>0?` Остават ${pl(i.left,'тренировка','тренировки')}.`:' Картата е изчерпана — време за подновяване.'}`);
+ location.hash='#c-'+c.id+'-history';render();
+}
+
+/* ---------- exercise picker ---------- */
+let pick=null;
+function openPicker(cb,back,c){pick={cb,back,c,q:'',g:''};delete scr.pk;renderPicker()}
+function pickList(){
+ const q=pick.q.trim().toLowerCase(),rs=pick.c?risks(pick.c.card.limits):[];
+ const L=CAT.filter(e=>(!pick.g||e.g===pick.g)&&e.n.toLowerCase().includes(q));
+ return `<ul class="list">${L.map(e=>{const r=rs.find(r=>e.risk.includes(r));return `<li><button class="li" data-act="pkSel" data-x="${esc(e.n)}"><span class="grow"><b>${esc(e.n)}</b><small>${esc(e.g)}${e.builtin?'':' · собствено'}${r?` · <span style="color:var(--warn)">рисково при ограничение „${RN[r]}“</span>`:''}</small></span>${I('plus')}</button></li>`}).join('')}${q&&!CAT.some(e=>e.n.toLowerCase()===q)?`<li><button class="li" data-act="pkNew" data-x="${esc(pick.q.trim())}"><span class="grow"><b>Добави „${esc(pick.q.trim())}“</b><small>Ново собствено упражнение — остава в каталога</small></span>${I('plus')}</button></li>`:''}</ul>`;
+}
+function renderPicker(){dlgSet(`<div class="dh"><button class="ib" data-act="pkBack" aria-label="Назад">${I('left')}</button><div class="dt"><h2>Добави упражнение</h2></div></div><div class="db"><div class="search">${I('search',18)}<input id="pkq" type="search" placeholder="Търси упражнение" value="${esc(pick.q)}" aria-label="Търси упражнение"></div><div class="chips">${['',...GROUPS].map(g=>`<button class="chip ${pick.g===g?'on':''}" data-act="pkG" data-x="${g}">${g||'Всички'}</button>`).join('')}</div><div id="pkl">${pickList()}</div></div>`,'wide full','pk')}
+
+/* ---------- program editor ---------- */
+let pe=null;
+function openPE(o){pe=o;renderPE()}
+function renderPE(){
+ const P=pe.prog,c=pe.cid&&byId(pe.cid),risky=c?riskyIn(P,c):[];
+ dlgSet(`${dh('Програма'+(c?' — '+esc(name(c)):''))}<div class="db">
+ ${pe.swaps?.length?`<div class="warnbox">${I('alert',18)}<span><b>Сменено заради ограниченията:</b><br>${pe.swaps.map(esc).join('<br>')}</span></div>`:''}
+ ${risky.length?`<div class="warnbox">${I('alert',18)}<span>${risky.map(esc).join('<br>')}</span></div>`:''}
+ <div class="fg"><label style="grid-column:1/-1">Име на програмата<input data-pe="name" value="${esc(P.name)}"></label><label class="tog" style="align-self:end"><input type="checkbox" data-pe="repeat" ${P.repeat?'checked':''}> Повтаря се всяка седмица</label></div>
+ ${pe.mode==='client'?`<label>Зареди готова програма<select data-pe="tpl"><option value="">— избери —</option>${allTpl().map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join('')}</select></label>`:''}
+ ${P.days.map((d,i)=>`<article class="exc"><div class="ch"><input class="dn" data-pe="d.${i}.name" value="${esc(d.name)}" aria-label="Име на деня"><select data-pe="d.${i}.wd" aria-label="Ден от седмицата" style="width:auto;min-width:150px"><option value="">Без ден</option>${[1,2,3,4,5,6,0].map(w=>`<option value="${w}" ${d.wd===w?'selected':''}>${WDF[w]}</option>`).join('')}</select><button class="ib" data-act="peDelDay" data-x="${i}" aria-label="Изтрий деня">${I('trash',18)}</button></div>
+  ${d.ex.map((e,j)=>`<div class="pe-r"><button class="pe-n" data-act="peSwap" data-x="${i}.${j}" aria-label="Смени ${esc(e.n)}"><b>${esc(e.n)}</b><small>${esc(e.g)}${e.note?' · '+esc(e.note):''}</small></button><label>Серии<input inputmode="numeric" data-pe="d.${i}.e.${j}.sets" value="${e.sets}"></label><label>Повторения<input data-pe="d.${i}.e.${j}.reps" value="${esc(e.reps)}"></label><label>кг<input inputmode="decimal" data-pe="d.${i}.e.${j}.kg" value="${e.kg||''}" placeholder="—"></label><button class="ib" data-act="peDelEx" data-x="${i}.${j}" aria-label="Премахни ${esc(e.n)}">${I('x',16)}</button></div>`).join('')}
+  <button class="btn ghost sm" data-act="peAddEx" data-x="${i}" style="justify-self:start">${I('plus',16)}Упражнение</button></article>`).join('')}
+ <button class="btn wide" data-act="peAddDay">${I('plus')}Добави ден</button></div>
+ <div class="df"><button class="btn" data-act="close">Отказ</button><button class="btn pri" data-act="peSave" data-primary>${I('check',18)}Запази</button></div>`,'wide full','pe');
+}
+async function savePE(){
+ const P=clone(pe.prog);P.days=P.days.filter(d=>d.ex.length);
+ if(!P.days.length){toast('Програмата няма упражнения.');return}
+ const c=byId(pe.cid);c.program=P;
+ if(!await db.save('clients',c))return;
+ dlg.close();toast('Програмата е запазена.');
+ location.hash='#c-'+c.id+'-program';render();
+}
+const progToTpl=p=>({id:uid(),name:p.name,repeat:p.repeat,days:clone(p.days).map(d=>({name:d.name,wd:d.wd,ex:d.ex.map(e=>({n:e.n,g:e.g,sets:e.sets,reps:e.reps,kg:0}))}))});
+
+/* ---------- appointments: done / undo ---------- */
+async function markDone(a){
+ let sid=null;const svc=svcById(a.service_id);
+ if(svc){
+  const pk=pickSale(salesOf(a.client_id),useMap(),{kind:svc.kind,serviceId:svc.id,date:a.date});
+  if(pk)sid=pk.sale.id;
+  else{const s=newSale(byId(a.client_id),svc,{start:a.date,note:'авт.'});if(!await db.save('sales',s))return false;sid=s.id}
+ }
+ a.status='done';a.sale_id=sid;return db.save('appts',a);
+}
+async function unmarkDone(a,status){
+ const s=a.sale_id&&S.sales.find(x=>x.id===a.sale_id);a.status=status;a.sale_id=null;
+ if(!await db.save('appts',a))return false;
+ // a sale that only existed because of this visit goes away with it, unless someone paid for it
+ if(s&&s.note==='авт.'&&!paidOf(s)&&!saleUsage(s,S.workouts,S.appts))await db.del('sales',s.id);
+ return true;
+}
+async function delSaleRows(id){
+ if(!await db.del('sales',id))return false;
+ for(const k of ['payments','workouts','appts'])S[k].forEach(r=>{if(r.sale_id===id){r.sale_id=null;keep(r)}});
+ return true;
+}
+
+/* ---------- actions ---------- */
+const A={
+ close:()=>dlg.close(),
+ quick:dQuick,
+ undo:()=>{const f=toast.undo;toast.undo=null;$('#toast').classList.remove('on');f&&f()},
+ confirmYes:()=>{const f=confirmFn;dlg.close();f&&f()},
+ pickC:id=>{const f=pickCb;f&&f(id)},
+ async login(){
+  const f=$('#lf');if(!f.reportValidity())return;const u=f.u.value,p=f.p.value;
+  const{data,error}=await sb.auth.signInWithPassword({email:loginEmail(u),password:p});
+  if(error){render.err=/invalid/i.test(error.message)?'Грешно име или парола.':'Входът не успя — провери връзката.';render();return}
+  render.err='';me=data.user;await start();
+ },
+ logout:()=>dConfirm('Да изляза ли от профила на това устройство?','Изход',async()=>{await sb.auth.signOut();S=null;me=null;location.hash='';render()}),
+ theme:(_,x)=>{setTheme(x);render()},
+ logPick:()=>dPickClient('Тренировка за кой клиент?',id=>openLogger(id)),
+ log:id=>openLogger(id),
+ logDay:(id,x)=>openLogger(id,{dayId:x}),
+ logAppt:id=>{const a=S.appts.find(a=>a.id===id);openLogger(a.client_id,{apptId:id,date:a.date})},
+ lgDay:(_,x)=>{draft.dayId=x||null;fillDraft();renderLogger()},
+ lgAdd:()=>openPicker(n=>{const c=byId(draft.cid);draft.ex.push(mkEx(c,{n,g:EX[n]?.g,sets:3,reps:'8-12',kg:lastTop(c,n)||0}))},renderLogger,byId(draft.cid)),
+ lgDel:(_,x)=>{draft.ex.splice(+x,1);renderLogger()},
+ lgAddSet:(_,x)=>{const e=draft.ex[+x],l=e.sets[e.sets.length-1]||{kg:0,r:10};e.sets.push({...l});renderLogger()},
+ lgDelSet:(_,x)=>{const[i,j]=x.split('.').map(Number);draft.ex[i].sets.splice(j,1);renderLogger()},
+ lgSave:saveLogger,
+ pkBack:()=>pick.back(),
+ pkG:(_,x)=>{pick.g=x;renderPicker()},
+ pkSel:(_,x)=>{pick.cb(x);pick.back()},
+ async pkNew(_,x){const row={id:uid(),name:x,grp:pick.g||'Друго',risk:'',alt:'',hidden:false};if(!await db.save('exercises',row))return;rebuildCat();toast(`„${x}“ е добавено в упражненията.`);pick.cb(x);pick.back()},
+ cf:(_,x)=>{cf=x;render()},
+ pm:(_,x)=>{pm=x;render()},
+ newClient:()=>dClient(),
+ editClient:id=>dClient(byId(id)),
+ async saveClient(id){
+  if(!valid())return;
+  const f=form(),files=$('#df [name=photos]')?.files;
+  const card={height:pnum(f.height)||'',weight:pnum(f.weight)||'',goal:f.goal.trim(),exp:f.exp.trim(),limits:f.limits.trim(),notes:f.notes.trim()};
+  const base={first:f.first.trim(),last:f.last.trim(),phone:f.phone.trim(),email:f.email.trim(),age:Math.round(pnum(f.age))||null,sex:f.sex};
+  let c=id&&byId(id);
+  if(c){Object.assign(c,base,{card:{...c.card,...card}});if(!await db.save('clients',c))return}
+  else{
+   c={id:uid(),...base,card,program:null,archived:false};
+   if(!await db.save('clients',c))return;
+   const m={id:uid(),client_id:c.id,date:TODAY};let any=false;METRICS.forEach(([k])=>{const v=k==='w'?card.weight:pnum(f['m_'+k]);m[k]=v||null;if(v)any=true});if(any)await db.save('measures',m);
+   if(files?.length)await addPhotos(c,files);
+  }
+  dlg.close();toast(id?'Промените са запазени.':'Клиентът е добавен. Следваща стъпка: продажба на карта.');
+  location.hash='#c-'+c.id+(id?'-card':'');render();
+  if(!id)dSale(c.id);
+ },
+ delClient:id=>dConfirm(`Да изтрия ли <b>${esc(name(byId(id)))}</b> заедно с всички тренировки, часове, продажби, плащания, измервания и снимки? Това не може да се върне.`,'Изтрий завинаги',async()=>{
+  const paths=photosOf(id).map(p=>p.path);if(paths.length)await sb.storage.from('photos').remove(paths);
+  if(!await db.del('clients',id))return;
+  for(const k of ['sales','payments','appts','workouts','measures','photos'])S[k]=S[k].filter(r=>r.client_id!==id);
+  location.hash='#clients';toast('Клиентът е изтрит.');render()}),
+ sale:id=>dSale(id),
+ async saveSale(){
+  if(!valid())return;const f=form(),c=byId(f.cid),svc=svcById(f.svc);
+  const s=newSale(c,svc,{start:f.start||TODAY,note:f.note.trim()});
+  Object.assign(s,{price:pnum(f.price),sessions:f.sessions.trim()===''?null:Math.max(1,Math.round(pnum(f.sessions))),end:f.end||null,coupon_id:sd.coupon?.id||null,discount:discountOf(Number(svc.price),sd.coupon)});
+  if(!await db.save('sales',s))return;
+  if(f.paid){const amt=f.paid_amt.trim()?pnum(f.paid_amt):s.price;if(amt>0)await db.save('payments',{id:uid(),client_id:c.id,sale_id:s.id,date:TODAY,amount:amt,method:f.method,note:s.name})}
+  dlg.close();const d=debtOf(s,S.payments);toast(`Продадено: ${s.name} за ${money(s.price)}.${d>0?` Дължи ${money(d)}.`:''}`);render();
+ },
+ editSale:id=>dEditSale(S.sales.find(s=>s.id===id)),
+ async saveEditSale(id){if(!valid())return;const s=S.sales.find(x=>x.id===id),f=form();
+  Object.assign(s,{name:f.name.trim(),price:pnum(f.price),sessions:f.sessions.trim()===''?null:Math.max(1,Math.round(pnum(f.sessions))),start:f.start||s.start,end:f.end||null,note:f.note.trim()});
+  if(!await db.save('sales',s))return;dlg.close();toast('Продажбата е променена.');render()},
+ delSale:id=>dConfirm('Да изтрия ли продажбата? Плащанията и посещенията по нея остават, но вече няма да са към карта.','Изтрий',async()=>{if(await delSaleRows(id)){toast('Продажбата е изтрита.');render()}}),
+ pay:id=>dPay(id),
+ async savePay(){if(!valid())return;const f=form(),c=byId(f.cid),s=f.sale&&S.sales.find(x=>x.id===f.sale);
+  if(!await db.save('payments',{id:uid(),client_id:c.id,sale_id:s?.id||null,date:f.date||TODAY,amount:pnum(f.amount),method:f.method,note:(s?s.name:'Друго')+(f.note.trim()?' — '+f.note.trim():'')}))return;
+  dlg.close();const d=s?debtOf(s,S.payments):0;toast(s?(d>0?`Записано. Остава да доплати ${money(d)}.`:'Записано. Изплатено.'):'Плащането е записано.');render()},
+ delPay:id=>dConfirm('Да изтрия ли плащането?','Изтрий',async()=>{if(await db.del('payments',id))render()}),
+ measure:id=>dMeasure(id),
+ async saveMeasure(id){const f=form(),m={id:uid(),client_id:id,date:f.date||TODAY};let any=false;METRICS.forEach(([k])=>{const v=pnum(f[k]);m[k]=v||null;if(v)any=true});if(!any){toast('Въведи поне една стойност.');return}
+  if(!await db.save('measures',m))return;dlg.close();toast('Измерването е записано.');render()},
+ delM:id=>dConfirm('Да изтрия ли измерването?','Изтрий',async()=>{if(await db.del('measures',id))render()}),
+ appt:id=>dAppt(S.appts.find(a=>a.id===id)),
+ newAppt:id=>{const r=route();dAppt(null,{cid:id||(r.v==='client'?r.id:undefined)})},
+ async saveAppt(id){const fd=new FormData($('#df')),f=form(),ids=id?[f.cid]:[...new Set(fd.getAll('cid'))],mine=[];
+  for(const cid of ids){const a=id?S.appts.find(a=>a.id===id):{id:uid(),status:'planned',sale_id:null};Object.assign(a,{client_id:cid,kind:f.kind,service_id:f.service_id||null,date:f.date,time:f.time,dur:+f.dur,note:f.note.trim()});if(!await db.save('appts',a))return;mine.push(a)}
+  // overlaps are allowed (group work): just say who else is there
+  const a=mine[0],st=toMin(a.time),also=S.appts.filter(b=>!mine.includes(b)&&b.date===a.date&&b.status!=='cancel'&&toMin(b.time)<st+a.dur&&st<toMin(b.time)+b.dur);
+  dlg.close();toast((id?'Часът е променен.':mine.length>1?`Записани ${mine.length} клиента в ${a.time}.`:'Часът е записан.')+(also.length?` По същото време: ${also.map(b=>byId(b.client_id)?.first).join(', ')}.`:''));cal.d=a.date;render()},
+ apAddC(){const used=new FormData($('#df')).getAll('cid'),free=live().find(c=>!used.includes(c.id));$('#cids').insertAdjacentHTML('beforeend',`<div class="row" style="flex-wrap:nowrap"><select name="cid" aria-label="Още един клиент">${cOpts(free?.id)}</select><button type="button" class="ib" data-act="apDelC" aria-label="Махни клиента">${I('x',16)}</button></div>`)},
+ apDelC:(_,__,b)=>b.parentElement.remove(),
+ ev:id=>{const ids=id.split(',');ids.length>1?dSlot(ids):dAppt(S.appts.find(a=>a.id===ids[0]))},
+ slot(_,x,b,e){const[h0,h1]=b.dataset.h.split(',').map(Number),r=b.getBoundingClientRect(),m=h0*60+Math.floor((e.clientY-r.top)/r.height*(h1-h0)*2)*30;dAppt(null,{date:x,time:fromMin(Math.min(m,23*60))})},
+ slotAdd:id=>{const a=S.appts.find(a=>a.id===id);dAppt(null,{date:a.date,time:a.time,dur:a.dur,kind:a.kind,service_id:a.service_id})},
+ async apSet(id,x){const a=S.appts.find(a=>a.id===id);const ok=a.status==='done'?await unmarkDone(a,x):(a.status=x,await db.save('appts',a));if(!ok)return;dlg.close();toast(x==='cancel'?'Часът е отменен — посещението не се отчита.':'Часът е планиран отново.');render()},
+ async apDone(id){const a=S.appts.find(a=>a.id===id);if(a.kind==='Тренировка'){openLogger(a.client_id,{apptId:id,date:a.date});return}
+  if(!await markDone(a))return;dlg.close();const s=S.sales.find(x=>x.id===a.sale_id);toast(s?`Отбелязан като проведен · ${s.name}${s.note==='авт.'?` — продажба ${money(s.price)}`:''}.`:'Отбелязан като проведен.');render()},
+ calM:(_,x)=>{cal.m=x;render()},
+ calNav:(_,x)=>{cal.d=addD(cal.d,7*x);render()},
+ calToday:()=>{cal.d=TODAY;render()},
+ calDay:(_,x)=>{cal.d=x;cal.m='day';render()},
+ tplPick:id=>dTplPick(id),
+ useTpl(id,x){const c=byId(id),r=applyClient(tplProg(allTpl().find(t=>t.id===x)),c);openPE({mode:'client',cid:id,prog:r.prog,swaps:r.swaps})},
+ delTpl:id=>{const t=S.templates.find(t=>t.id===id);dConfirm(`Да изтрия ли готовата програма „${esc(t.name)}“?`,'Изтрий',async()=>{if(await db.del('templates',id))toast('Изтрита.')})},
+ editProg:id=>openPE({mode:'client',cid:id,prog:clone(byId(id).program)}),
+ newProg:id=>openPE({mode:'client',cid:id,prog:{name:'Нова програма',repeat:true,days:[{id:uid(),name:'Ден 1',wd:null,ex:[]}]}}),
+ async saveTpl(id){if(await db.save('templates',progToTpl(byId(id).program)))toast('Добавена в готовите програми.')},
+ peAddDay:()=>{pe.prog.days.push({id:uid(),name:'Ден '+(pe.prog.days.length+1),wd:null,ex:[]});renderPE()},
+ peDelDay:(_,x)=>{pe.prog.days.splice(+x,1);renderPE()},
+ peAddEx:(_,x)=>openPicker(n=>{const c=pe.cid&&byId(pe.cid);pe.prog.days[+x].ex.push({n,g:EX[n]?.g||'Друго',sets:3,reps:'8-12',kg:c?lastTop(c,n)||0:0})},renderPE,pe.cid&&byId(pe.cid)),
+ peDelEx:(_,x)=>{const[i,j]=x.split('.').map(Number);pe.prog.days[i].ex.splice(j,1);renderPE()},
+ peSwap:(_,x)=>{const[i,j]=x.split('.').map(Number);openPicker(n=>{const e=pe.prog.days[i].ex[j];Object.assign(e,{n,g:EX[n]?.g||e.g,note:''})},renderPE,pe.cid&&byId(pe.cid))},
+ peSave:savePE,
+ delW:id=>dConfirm('Да изтрия ли тренировката? Посещението се връща в картата.','Изтрий',async()=>{if(await db.del('workouts',id))render()}),
+ delPhoto:id=>dConfirm('Да изтрия ли снимката?','Изтрий',async()=>{const p=S.photos.find(p=>p.id===id);if(!await db.del('photos',id))return;await sb.storage.from('photos').remove([p.path]);render()}),
+ newSvc:()=>dService(),
+ editSvc:id=>dService(svcById(id)),
+ async saveSvc(id){if(!valid())return;const f=form(),s=id?svcById(id):{id:uid(),sort:Math.max(0,...S.services.map(s=>s.sort))+1};
+  Object.assign(s,{name:f.name.trim(),kind:f.kind,price:pnum(f.price),sessions:f.sessions.trim()===''?null:Math.max(1,Math.round(pnum(f.sessions))),valid_days:f.valid_days.trim()===''?null:Math.max(1,Math.round(pnum(f.valid_days))),active:!!f.active});
+  if(!await db.save('services',s))return;dlg.close();toast('Услугата е запазена.');render()},
+ delSvc:id=>dConfirm('Да изтрия ли услугата от каталога? Вече продадените остават непроменени.','Изтрий',async()=>{if(!await db.del('services',id))return;
+  for(const k of ['sales','appts'])S[k].forEach(r=>{if(r.service_id===id){r.service_id=null;keep(r)}});
+  for(const c of S.coupons)if(c.service_ids?.includes(id)){c.service_ids=c.service_ids.filter(x=>x!==id);if(!c.service_ids.length)c.service_ids=null;await db.save('coupons',c)}
+  toast('Услугата е изтрита.');render()}),
+ newCpn:()=>dCoupon(),
+ editCpn:id=>dCoupon(S.coupons.find(c=>c.id===id)),
+ async saveCpn(id){if(!valid())return;const fd=new FormData($('#df')),f=form(),code=f.code.trim().toUpperCase();
+  if(S.coupons.some(c=>c.id!==id&&c.code.toUpperCase()===code)){toast('Вече има купон с този код.');return}
+  if(f.type==='percent'&&pnum(f.value)>100){toast('Процентът не може да е над 100.');return}
+  const c=id?S.coupons.find(c=>c.id===id):{id:uid()},svc=fd.getAll('svc');
+  Object.assign(c,{code,type:f.type,value:pnum(f.value),valid_from:f.valid_from||null,valid_to:f.valid_to||null,max_uses:f.max_uses.trim()===''?null:Math.max(1,Math.round(pnum(f.max_uses))),service_ids:svc.length?svc:null,active:!!f.active});
+  if(!await db.save('coupons',c))return;dlg.close();toast('Купонът е запазен.');render()},
+ delCpn:id=>dConfirm('Да изтрия ли купона? Продажбите с него запазват отстъпката си.','Изтрий',async()=>{if(await db.del('coupons',id)){S.sales.forEach(s=>{if(s.coupon_id===id){s.coupon_id=null;keep(s)}});render()}})
+};
+
+/* ---------- events ---------- */
+const run=(f,...a)=>Promise.resolve().then(()=>f(...a)).catch(err=>{console.error(err);toast('Нещо се обърка: '+(err?.message||err))});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b.dataset.dragged)return;e.preventDefault();const f=A[b.dataset.act];if(f)run(f,b.dataset.id,b.dataset.x,b,e)});
+document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='lf'){run(A.login);return}e.target.closest('dialog')?.querySelector('[data-primary]')?.click()});
+document.addEventListener('input',e=>{
+ const t=e.target;
+ if(t.id==='cq'){cq=t.value;const r=route();$('#clist').innerHTML=clientList(r.id);return}
+ if(t.id==='pkq'){pick.q=t.value;$('#pkl').innerHTML=pickList();return}
+ if(t.dataset.sd!=null){sdUpdate(t);return}
+ if(t.dataset.lg){const k=t.dataset.lg;if(k==='date'){draft.date=t.value||TODAY;renderLogger()}else if(k==='note')draft.note=t.value;else{const[i,j,f]=k.split('.');draft.ex[+i].sets[+j][f]=t.value}return}
+ if(t.dataset.pe){const k=t.dataset.pe.split('.'),P=pe.prog;
+  if(k[0]==='name')P.name=t.value;else if(k[0]==='repeat')P.repeat=t.checked;else if(k[0]==='tpl'){}
+  else if(k.length===3){const d=P.days[+k[1]];if(k[2]==='wd')d.wd=t.value===''?null:+t.value;else d.name=t.value}
+  else{const e=P.days[+k[1]].ex[+k[3]],f=k[4];e[f]=f==='reps'?t.value:f==='sets'?Math.max(1,Math.round(pnum(t.value))):pnum(t.value)}}
+});
+document.addEventListener('change',e=>run(async()=>{
+ const t=e.target;
+ if(t.dataset.sel==='px'){px=t.value;render();return}
+ if(t.dataset.pe==='tpl'&&t.value){const c=byId(pe.cid),r=applyClient(tplProg(allTpl().find(x=>x.id===t.value)),c);pe.prog=r.prog;pe.swaps=r.swaps;renderPE();return}
+ if(t.dataset.photo){const c=byId(t.dataset.photo),n=await addPhotos(c,t.files);if(n)toast(n===1?'Снимката е добавена.':`Добавени ${n} снимки.`);render();return}
+ if(t.dataset.apk!=null){$('#apsvcw').innerHTML=svcOpts(t.value,null);return}
+ if(t.dataset.pay!=null){const f=$('#df');if(t.name==='cid')f.sale.innerHTML=payFor(t.value);const s=S.sales.find(x=>x.id===f.sale.value);f.amount.value=s?debtOf(s,S.payments)||'':'';return}
+}));
+addEventListener('hashchange',()=>S&&render());
+wide.addEventListener('change',()=>S&&render());
+let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(drawCharts,120)});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible'||!S||dlg.open)return;TODAY=iso(new Date());run(async()=>{await loadAll();render()})});
+
+/* ---------- boot ---------- */
+async function start(){
+ $('#main').innerHTML='<p class="empty">Зареждане…</p>';
+ try{await loadAll()}catch(e){console.error(e);S=null;render.err='Данните не се заредиха — провери връзката и опитай пак.';await sb.auth.signOut();render();return}
+ render();
+}
+setTheme(localStorage.getItem('theme')||'system');
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>setTheme(localStorage.getItem('theme')||'system'));
+sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'&&S){S=null;me=null;render()}});
+const{data:{session}}=await sb.auth.getSession();
+if(session){me=session.user;await start()}else render();
