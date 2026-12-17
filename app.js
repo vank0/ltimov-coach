@@ -25,7 +25,7 @@ const fDL=s=>{const d=pd(s);return `${WDF[d.getDay()]}, ${d.getDate()} ${MF[d.ge
 const num=(n,d=1)=>Number(n).toLocaleString('bg-BG',{maximumFractionDigits:d});
 const sign=(n,d=1)=>(n>0?'+':n<0?'−':'')+num(Math.abs(n),d);
 const money=n=>new Intl.NumberFormat('bg-BG',{style:'currency',currency:'EUR',minimumFractionDigits:n%1?2:0,maximumFractionDigits:2}).format(n);
-const pl=(n,a,b)=>`${n} ${Math.abs(n)===1?a:b}`;
+const pl=(n,a,b)=>`${n}\u00a0${Math.abs(n)===1?a:b}`; // number and unit never split across lines
 const toMin=t=>{const[h,m]=t.split(':').map(Number);return h*60+m};
 const fromMin=m=>`${pad(Math.floor(m/60))}:${pad(m%60)}`;
 const r25=x=>Math.round(x/2.5)*2.5;
