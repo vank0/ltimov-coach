@@ -390,7 +390,7 @@ function tOverview(c){
 function tCard(c){
  const k=c.card,m=msOf(c.id)[0],rs=risks(k.limits),ph=photosOf(c.id);
  return `<div class="cols">
- <section>${hd('Клиентски картон',`<button class="btn ghost sm" data-act="editClient" data-id="${c.id}">${I('edit',17)}Редактирай</button>`)}
+ <section>${hd('Клиентски картон',`<span class="row" style="gap:2px"><button class="btn ghost sm" data-act="expClient" data-id="${c.id}">${I('down',17)}Експорт</button><button class="btn ghost sm" data-act="editClient" data-id="${c.id}">${I('edit',17)}Редактирай</button></span>`)}
  <dl class="dl" style="margin-top:14px"><div><dt>Възраст</dt><dd>${c.age?c.age+' г.':'—'}</dd></div><div><dt>Пол</dt><dd>${c.sex==='ж'?'Жена':c.sex==='м'?'Мъж':'—'}</dd></div><div><dt>Ръст</dt><dd>${k.height?k.height+' см':'—'}</dd></div><div><dt>Начално тегло</dt><dd>${k.weight?num(k.weight)+' кг':'—'}</dd></div><div><dt>Основна цел</dt><dd>${esc(k.goal)||'—'}</dd></div><div><dt>Тренировъчен опит</dt><dd>${esc(k.exp)||'—'}</dd></div><div><dt>Телефон</dt><dd>${esc(c.phone)||'—'}</dd></div><div><dt>Имейл</dt><dd>${esc(c.email)||'—'}</dd></div></dl></section>
  <section>${hd('Ограничения и бележки')}<div style="margin-top:16px;display:grid;gap:16px">${k.limits?`<div class="note">${I('alert',18)}<span>${esc(k.limits)}</span></div>`:'<p class="mute">Няма ограничения.</p>'}${rs.length?`<p class="hint">При готова програма приложението сменя рисковите упражнения: ${rs.map(r=>RN[r]).join(', ')}.</p>`:''}<div><p class="dim" style="font-size:13px;margin-bottom:4px">Бележки от треньора</p><p style="white-space:pre-wrap">${esc(k.notes)||'—'}</p></div></div></section>
  <section>${hd('Начални измервания',m?`<span class="mute">${fD(m.date)}</span>`:'')}${m?`<dl class="dl" style="margin-top:14px">${METRICS.map(([key,l,u])=>`<div><dt>${l}</dt><dd>${m[key]!=null?num(m[key])+' '+u:'—'}</dd></div>`).join('')}</dl>`:empty('Няма измервания.')}</section>
@@ -498,8 +498,38 @@ function sCoupons(){
  return `<header class="top" style="margin-bottom:8px"><p class="lead" style="margin:0">Кодовете се въвеждат при продажба.</p><button class="btn pri" data-act="newCpn">${I('plus')}Нов купон</button></header>
  ${S.coupons.length?`<ul class="ledger">${S.coupons.slice().sort((a,b)=>a.code.localeCompare(b.code)).map(c=>{const ok=couponCheck(c,{serviceId:c.service_ids?.[0],date:TODAY,uses:cUses(c)});return `<li><button class="lr" data-act="editCpn" data-id="${c.id}"><span class="lr-m"><b>${esc(c.code)}</b><small>${c.type==='percent'?num(c.value)+'%':money(c.value)} отстъпка · ${c.service_ids?.length?c.service_ids.map(id=>esc(svcById(id)?.name||'?')).join(', '):'всички услуги'}${c.valid_to?' · до '+fD(c.valid_to):''}</small>${ok.ok?stt('валиден','ok'):stt(esc(ok.why.replace(/\.$/,'')),'n')}</span><span class="lr-n"><b style="font-size:26px">${cUses(c)}${c.max_uses?'/'+c.max_uses:''}</b><small>ползвания</small></span></button></li>`}).join('')}</ul>`:empty('Още няма купони.')}`;
 }
-function sExercises(){return empty('Скоро.')}
-function sExport(){return empty('Скоро.')}
+function sExercises(){
+ const own=S.exercises.filter(e=>!e.hidden&&!BUILTIN.some(b=>b.n===e.name)).sort((a,b)=>a.name.localeCompare(b.name,'bg')),hid=new Set(S.exercises.filter(e=>e.hidden).map(e=>e.name));
+ return `<header class="top" style="margin-bottom:8px"><p class="lead" style="margin:0">Собствените упражнения се появяват при избор на упражнение, в програмите и в историята.</p><button class="btn pri" data-act="newExe">${I('plus')}Ново упражнение</button></header>
+ <section>${hd('Твоите',`<span class="dim">${own.length||''}</span>`)}${own.length?`<ul class="ledger">${own.map(e=>`<li><button class="lr" data-act="editExe" data-id="${e.id}"><span class="lr-m"><b>${esc(e.name)}</b><small>${esc(e.grp)}${e.risk?` · рисково за ${[...e.risk].map(r=>RN[r]).join(', ')}`:''}${e.alt?` · иначе ${esc(e.alt)}`:''}</small></span>${I('right')}</button></li>`).join('')}</ul>`:empty('Още няма. Добави от бутона или направо при избор на упражнение.')}</section>
+ <section class="sec">${hd('Вградени',`<span class="dim">${hid.size?`${hid.size} скрити`:''}</span>`)}<p class="hint" style="margin:12px 0 4px">Скритите не се предлагат при избор, но остават в историята.</p>${GROUPS.filter(g=>BUILTIN.some(e=>e.g===g)).map(g=>`<details class="wk"><summary><span class="grow"><b>${g}</b><small>${pl(BUILTIN.filter(e=>e.g===g).length,'упражнение','упражнения')}</small></span>${I('right',18)}</summary><ul class="ledger" style="padding-bottom:12px">${BUILTIN.filter(e=>e.g===g).map(e=>`<li class="lr" style="min-height:48px;padding:8px 0"><span class="lr-m"><b style="font-size:16px;${hid.has(e.n)?'color:var(--dim);text-decoration:line-through':''}">${esc(e.n)}</b></span><button class="btn sm ghost" data-act="hideExe" data-x="${esc(e.n)}">${hid.has(e.n)?'Покажи':'Скрий'}</button></li>`).join('')}</ul></details>`).join('')}</section>`;
+}
+function dExercise(e){
+ const n=!e;e=e||{name:'',grp:'Друго',risk:'',alt:''};
+ dlgSet(`${dh(n?'Ново упражнение':'Упражнение',n?'':esc(e.name))}<form id="df" class="db"><div class="fg"><label style="grid-column:1/-1">Име<input name="name" required value="${esc(e.name)}"></label><label>Група${sel('grp',GROUPS.map(g=>[g,g]),e.grp)}</label><label>По-безопасна алтернатива<input name="alt" list="exl" value="${esc(e.alt)}" placeholder="по желание"></label></div><datalist id="exl">${CAT.map(x=>`<option value="${esc(x.n)}">`).join('')}</datalist>
+ <fieldset><legend style="font-size:20px">Рисково при ограничение</legend><p class="hint">Ако клиентът има такова ограничение в картона, програмата предлага алтернативата.</p>${Object.entries(RN).map(([k,t])=>`<label class="tog"><input type="checkbox" name="risk" value="${k}" ${e.risk.includes(k)?'checked':''}> ${cap(t)}</label>`).join('')}</fieldset></form>
+ <div class="df">${n?'':`<button class="btn danger" data-act="delExe" data-id="${e.id}">${I('trash',16)}Изтрий</button><span class="mute"></span>`}<button class="btn" data-act="close">Отказ</button><button class="btn pri" data-act="saveExe" data-id="${e.id||''}" data-primary>Запази</button></div>`);
+}
+
+/* ---------- export ---------- */
+const stampD=()=>TODAY;
+function download(fname,text,type){const a=document.createElement('a'),u=URL.createObjectURL(new Blob([text],{type}));a.href=u;a.download=fname;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}
+const cname=id=>name(byId(id));
+const EXPORTS={
+ clients:['Клиенти',()=>S.clients.map(c=>({...c,height:c.card.height,weight:c.card.weight,goal:c.card.goal,exp:c.card.exp,limits:c.card.limits,notes:c.card.notes,debt:clientDebt(c.id),since:c.created_at?.slice(0,10)})),[['first','Име'],['last','Фамилия'],['phone','Телефон'],['email','Имейл'],['sex','Пол'],['age','Възраст'],['height','Ръст'],['weight','Начално тегло'],['goal','Цел'],['exp','Опит'],['limits','Ограничения'],['notes','Бележки'],['debt','Дължи'],['since','Клиент от']]],
+ sales:['Продажби',()=>S.sales.map(s=>{const i=info(s);return{...s,client:cname(s.client_id),kindl:SK[s.kind]||s.kind,used:i.used,paid:i.paid,debt:i.debt,coupon:S.coupons.find(c=>c.id===s.coupon_id)?.code||''}}),[['start','Начало'],['end','Край'],['client','Клиент'],['name','Услуга'],['kindl','Вид'],['sessions','Посещения'],['used','Използвани'],['list_price','Каталожна цена'],['coupon','Купон'],['discount','Отстъпка'],['price','Цена'],['paid','Платено'],['debt','Дължи'],['note','Бележка']]],
+ payments:['Плащания',()=>S.payments.map(p=>({...p,client:cname(p.client_id)})),[['date','Дата'],['client','Клиент'],['amount','Сума'],['method','Начин'],['note','За']]],
+ appts:['Часове',()=>S.appts.slice().sort(byDT).map(a=>({...a,client:cname(a.client_id),svc:svcById(a.service_id)?.name||'',st:ST[a.status]})),[['date','Дата'],['time','Час'],['dur','Минути'],['client','Клиент'],['kind','Вид'],['svc','Услуга'],['st','Статус'],['note','Бележка']]],
+ workouts:['Тренировки',()=>S.workouts.slice().sort((a,b)=>a.date.localeCompare(b.date)).flatMap(w=>w.ex.flatMap(e=>e.sets.map((s,i)=>({date:w.date,client:cname(w.client_id),day:w.day_name,n:e.n,g:e.g,set:i+1,kg:s.kg,r:s.r,note:i===0?w.note:''})))),[['date','Дата'],['client','Клиент'],['day','Ден'],['n','Упражнение'],['g','Група'],['set','Серия'],['kg','кг'],['r','Повторения'],['note','Бележка']]],
+ measures:['Измервания',()=>S.measures.slice().sort((a,b)=>a.date.localeCompare(b.date)).map(m=>({...m,client:cname(m.client_id)})),[['date','Дата'],['client','Клиент'],...METRICS.map(([k,t,u])=>[k,`${t} (${u})`])]]
+};
+function sExport(){
+ return `<p class="lead" style="margin:0 0 18px">CSV файловете се отварят в Excel и Numbers. Архивното копие съдържа всичко освен самите снимки.</p>
+ <ul class="list">${Object.entries(EXPORTS).map(([k,[t,rows]])=>`<li><button class="li" data-act="expCsv" data-x="${k}"><span class="av">${I('down')}</span><span class="grow"><b>${t}</b><small>CSV · ${pl(rows().length,'ред','реда')}</small></span></button></li>`).join('')}
+ <li><button class="li" data-act="expAll"><span class="av">${I('copy')}</span><span class="grow"><b>Пълно архивно копие</b><small>JSON · всички таблици</small></span></button></li></ul>
+ <p class="hint" style="margin-top:18px">Данни само за един клиент: профил на клиента → Картон → Експорт.</p>`;
+}
+
 function sGeneral(){
  const t=localStorage.getItem('theme')||'system';
  return `<section>${hd('Тема')}<div class="chips" style="margin:14px 0 0">${[['system','Като системата'],['light','Светла'],['dark','Тъмна']].map(([k,l])=>`<button class="chip ${t===k?'on':''}" data-act="theme" data-x="${k}">${l}</button>`).join('')}</div></section>
@@ -776,7 +806,7 @@ const A={
  pkBack:()=>pick.back(),
  pkG:(_,x)=>{pick.g=x;renderPicker()},
  pkSel:(_,x)=>{pick.cb(x);pick.back()},
- async pkNew(_,x){const row={id:uid(),name:x,grp:pick.g||'Друго',risk:'',alt:'',hidden:false};if(!await db.save('exercises',row))return;rebuildCat();toast(`„${x}“ е добавено в упражненията.`);pick.cb(x);pick.back()},
+ async pkNew(_,x){const hidRow=S.exercises.find(e=>e.hidden&&e.name.toLowerCase()===x.toLowerCase());if(hidRow){if(!await db.del('exercises',hidRow.id))return;rebuildCat();pick.cb(hidRow.name);pick.back();return}const row={id:uid(),name:x,grp:pick.g||'Друго',risk:'',alt:'',hidden:false};if(!await db.save('exercises',row))return;rebuildCat();toast(`„${x}“ е добавено в упражненията.`);pick.cb(x);pick.back()},
  cf:(_,x)=>{cf=x;render()},
  pm:(_,x)=>{pm=x;render()},
  newClient:()=>dClient(),
@@ -874,6 +904,20 @@ const A={
   for(const k of ['sales','appts'])S[k].forEach(r=>{if(r.service_id===id){r.service_id=null;keep(r)}});
   for(const c of S.coupons)if(c.service_ids?.includes(id)){c.service_ids=c.service_ids.filter(x=>x!==id);if(!c.service_ids.length)c.service_ids=null;await db.save('coupons',c)}
   toast('Услугата е изтрита.');render()}),
+ newExe:()=>dExercise(),
+ editExe:id=>dExercise(S.exercises.find(e=>e.id===id)),
+ async saveExe(id){if(!valid())return;const fd=new FormData($('#df')),f=form(),nm=f.name.trim();
+  if(BUILTIN.some(b=>b.n.toLowerCase()===nm.toLowerCase())||S.exercises.some(e=>e.id!==id&&e.name.toLowerCase()===nm.toLowerCase())){toast('Вече има упражнение с това име.');return}
+  const e=id?S.exercises.find(e=>e.id===id):{id:uid(),hidden:false};Object.assign(e,{name:nm,grp:f.grp,risk:fd.getAll('risk').join(''),alt:f.alt.trim()});
+  if(!await db.save('exercises',e))return;rebuildCat();dlg.close();toast('Упражнението е запазено.');render()},
+ delExe:id=>dConfirm('Да изтрия ли упражнението? Минали тренировки и програми с него остават непроменени.','Изтрий',async()=>{if(await db.del('exercises',id)){rebuildCat();render()}}),
+ async hideExe(_,x){const e=S.exercises.find(e=>e.name===x);
+  if(e){if(!await db.del('exercises',e.id))return}else if(!await db.save('exercises',{id:uid(),name:x,grp:BUILTIN.find(b=>b.n===x).g,risk:'',alt:'',hidden:true}))return;
+  rebuildCat();render()},
+ expCsv:(_,k)=>{const[t,rows,cols]=EXPORTS[k];download(`ltimov-${k}-${stampD()}.csv`,toCSV(rows(),cols),'text/csv;charset=utf-8')},
+ expAll:()=>{const o={exported:new Date().toISOString()};for(const k in TB)o[TB[k]]=S[k];download(`ltimov-backup-${stampD()}.json`,JSON.stringify(o,null,1),'application/json')},
+ expClient:id=>{const c=byId(id),o={exported:new Date().toISOString(),client:c};for(const k of ['sales','payments','appts','workouts','measures','photos'])o[TB[k]]=S[k].filter(r=>r.client_id===id);
+  download(`ltimov-${(c.first+'-'+c.last).replace(/\s+/g,'-')}-${stampD()}.json`,JSON.stringify(o,null,1),'application/json')},
  newCpn:()=>dCoupon(),
  editCpn:id=>dCoupon(S.coupons.find(c=>c.id===id)),
  async saveCpn(id){if(!valid())return;const fd=new FormData($('#df')),f=form(),code=f.code.trim().toUpperCase();
