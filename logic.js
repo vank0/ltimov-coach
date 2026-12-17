@@ -7,7 +7,7 @@ const r2 = n => Math.round(n * 100) / 100;
 // Is this coupon usable for this service on this date? `uses` = sales already carrying it.
 export function couponCheck(c, { serviceId, date, uses }) {
   if (!c || !c.active) return { ok: false, why: 'Купонът не е активен.' };
-  if (c.valid_from && date < c.valid_from) return { ok: false, why: `Купонът е валиден от ${c.valid_from}.` };
+  if (c.valid_from && date < c.valid_from) return { ok: false, why: `Купонът е валиден от ${c.valid_from.split('-').reverse().join('.')}.` };
   if (c.valid_to && date > c.valid_to) return { ok: false, why: 'Купонът е изтекъл.' };
   if (c.max_uses != null && uses >= c.max_uses) return { ok: false, why: 'Купонът вече е използван максималния брой пъти.' };
   if (c.service_ids?.length && !c.service_ids.includes(serviceId)) return { ok: false, why: 'Купонът не важи за тази услуга.' };
@@ -34,7 +34,7 @@ export function saleState(sale, used, today) {
 // renewal doesn't burn the sessions left on the old pack. Training falls back to the
 // newest pack ("over the package"); other kinds return null so the caller sells a new one.
 export function pickSale(sales, usageById, { kind, serviceId, date }) {
-  const cand = sales.filter(s => s.kind === kind && (!serviceId || s.service_id === serviceId))
+  const cand = sales.filter(s => s.kind === kind && s.start <= date && (!serviceId || s.service_id === serviceId))
     .sort((a, b) => a.start.localeCompare(b.start));
   const act = cand.find(s => saleState(s, usageById[s.id] || 0, date).active);
   if (act) return { sale: act, over: false };
@@ -45,10 +45,12 @@ export function pickSale(sales, usageById, { kind, serviceId, date }) {
 export const debtOf = (sale, payments) =>
   Math.max(0, r2(sale.price - payments.filter(p => p.sale_id === sale.id).reduce((a, p) => a + Number(p.amount), 0)));
 
-// Excel-friendly CSV for Bulgarian locale: BOM, `;`, CRLF.
+// Excel-friendly CSV for Bulgarian locale: BOM, `;`, CRLF, decimal comma.
+// Text starting with = + - @ gets a leading ' so Excel shows it instead of running it.
 export function toCSV(rows, cols) {
   const cell = v => {
-    const s = v == null ? '' : String(v);
+    let s = v == null ? '' : typeof v === 'number' ? String(v).replace('.', ',') : String(v);
+    if (typeof v === 'string' && /^[=+\-@]/.test(s)) s = "'" + s;
     return /[;"\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
   return '﻿' + [cols.map(c => cell(c[1])).join(';'), ...rows.map(r => cols.map(c => cell(r[c[0]])).join(';'))].join('\r\n');

@@ -134,12 +134,12 @@ let S=null,me=null;
 const snap=new Map(); // id → last saved JSON, for rollback when a write fails
 const keep=r=>{snap.set(r.id,JSON.stringify(r));return r};
 async function selectAll(t){
- const out=[];for(let from=0;;from+=1000){const{data,error}=await sb.from(t).select('*').range(from,from+999);if(error)throw error;out.push(...data);if(data.length<1000)return out}
+ const out=[];for(let from=0;;from+=1000){const{data,error}=await sb.from(t).select('*').order('id').range(from,from+999);if(error)throw error;out.push(...data);if(data.length<1000)return out}
 }
 async function loadAll(){
  const keys=Object.keys(TB),res=await Promise.all(keys.map(k=>selectAll(TB[k])));
  const n={};keys.forEach((k,i)=>n[k]=res[i]);S=n;snap.clear();keys.forEach(k=>S[k].forEach(keep));
- if(!S.services.length)for(const[i,[name,kind,price,sessions,valid_days]]of STARTER.entries())await db.save('services',{id:uid(),name,kind,price,sessions,valid_days,active:true,sort:i});
+ if(!S.services.length&&!S.sales.length&&!S.clients.length)for(const[i,[name,kind,price,sessions,valid_days]]of STARTER.entries())await db.save('services',{id:uid(),name,kind,price,sessions,valid_days,active:true,sort:i});
  rebuildCat();
 }
 const db={
@@ -607,7 +607,7 @@ function dSale(cid){
  const c=cid&&byId(cid),svcs=S.services.filter(s=>s.active).sort((a,b)=>a.sort-b.sort),s0=svcs[0];
  if(!s0){toast('Няма активни услуги — добави от Настройки → Услуги.');return}
  if(!live().length){toast('Първо добави клиент.');return}
- sd={coupon:null};
+ sd={coupon:null,key:''};
  const groups=Object.keys(SK).map(k=>[k,svcs.filter(s=>s.kind===k)]).filter(g=>g[1].length);
  dlgSet(`${dh('Продажба',c?esc(name(c)):'')}<form id="df" class="db">
  ${c?`<input type="hidden" name="cid" value="${c.id}">`:`<label>Клиент<select name="cid">${cOpts()}</select></label>`}
@@ -628,9 +628,10 @@ function sdUpdate(t){
  sd.coupon=null;let msg=`Каталожна цена ${money(svc.price)}.`;
  if(code){const cp=S.coupons.find(x=>x.code.toUpperCase()===code);
   if(!cp)msg+=' Няма такъв купон.';
-  else{const ok=couponCheck(cp,{serviceId:svc.id,date:f.start.value||TODAY,uses:cUses(cp)});
+  else{const ok=couponCheck(cp,{serviceId:svc.id,date:TODAY,uses:cUses(cp)});
    if(ok.ok){sd.coupon=cp;msg+=` Купон ${esc(cp.code)}: −${money(discountOf(Number(svc.price),cp))}.`}else msg+=' '+esc(ok.why)}}
- f.price.value=Number(svc.price)-discountOf(Number(svc.price),sd.coupon);
+ // the price field is the coach's: only a new service or a new coupon result overwrites it
+ const key=svc.id+'|'+(sd.coupon?.id||'');if(key!==sd.key){sd.key=key;f.price.value=Number(svc.price)-discountOf(Number(svc.price),sd.coupon)}
  h.innerHTML=msg+' Цената може да се промени ръчно.';h.classList.toggle('bad',!!code&&!sd.coupon);
 }
 function dEditSale(s){
@@ -713,7 +714,7 @@ async function saveLogger(){
  const w={id:uid(),client_id:c.id,sale_id:pk?.sale.id||null,appointment_id:ap?.id||null,date:draft.date,t:Date.now(),day_name:d?d.name:'Свободна тренировка',day_id:d?.id||null,ex,note:draft.note.trim()};
  if(!await db.save('workouts',w))return;
  if(pk)stamp={sale:pk.sale.id,i:info(pk.sale).used-1,t:Date.now()};
- if(ap){ap.status='done';await db.save('appts',ap)}
+ if(ap){ap.status='done';if(!await db.save('appts',ap)){dlg.close();render();toast('Тренировката е записана, но часът не е отбелязан като проведен — отбележи го от графика.');return}}
  dlg.close();const i=pk&&info(pk.sale);
  toast(`Записано в историята.${!i?'':i.left==null?'':i.left>0?` Остават ${pl(i.left,'тренировка','тренировки')}.`:' Картата е изчерпана — време за подновяване.'}`);
  location.hash='#c-'+c.id+'-history';render();
@@ -757,13 +758,17 @@ const progToTpl=p=>({id:uid(),name:p.name,repeat:p.repeat,days:clone(p.days).map
 
 /* ---------- appointments: done / undo ---------- */
 async function markDone(a){
- let sid=null;const svc=svcById(a.service_id);
+ let sid=null,auto=null;const svc=svcById(a.service_id);
  if(svc){
-  const pk=pickSale(salesOf(a.client_id),useMap(),{kind:svc.kind,serviceId:svc.id,date:a.date});
+  // only packs are reused; a single visit or a one-off service is sold again each time
+  const pk=pickSale(salesOf(a.client_id).filter(counts),useMap(),{kind:svc.kind,serviceId:svc.id,date:a.date});
   if(pk)sid=pk.sale.id;
-  else{const s=newSale(byId(a.client_id),svc,{start:a.date,note:'авт.'});if(!await db.save('sales',s))return false;sid=s.id}
+  else{auto=newSale(byId(a.client_id),svc,{start:a.date,note:'авт.'});if(!await db.save('sales',auto))return false;sid=auto.id}
  }
- a.status='done';a.sale_id=sid;return db.save('appts',a);
+ a.status='done';a.sale_id=sid;
+ if(await db.save('appts',a))return true;
+ if(auto)await db.del('sales',auto.id);
+ return false;
 }
 async function unmarkDone(a,status){
  const s=a.sale_id&&S.sales.find(x=>x.id===a.sale_id);a.status=status;a.sale_id=null;
@@ -791,6 +796,7 @@ const A={
   if(error){render.err=/invalid/i.test(error.message)?'Грешно име или парола.':'Входът не успя — провери връзката.';render();return}
   render.err='';me=data.user;await start();
  },
+ retry:()=>start(),
  logout:()=>dConfirm('Да изляза ли от профила на това устройство?','Изход',async()=>{await sb.auth.signOut();S=null;me=null;location.hash='';render()}),
  theme:(_,x)=>{setTheme(x);render()},
  logPick:()=>dPickClient('Тренировка за кой клиент?',id=>openLogger(id)),
@@ -821,7 +827,7 @@ const A={
   else{
    c={id:uid(),...base,card,program:null,archived:false};
    if(!await db.save('clients',c))return;
-   const m={id:uid(),client_id:c.id,date:TODAY};let any=false;METRICS.forEach(([k])=>{const v=k==='w'?card.weight:pnum(f['m_'+k]);m[k]=v||null;if(v)any=true});if(any)await db.save('measures',m);
+   const m={id:uid(),client_id:c.id,date:TODAY};let any=false;METRICS.forEach(([k])=>{const v=k==='w'?card.weight:pnum(f['m_'+k]);m[k]=v||null;if(v)any=true});if(any&&!await db.save('measures',m))toast('Клиентът е добавен, но началните измервания не се записаха.');
    if(files?.length)await addPhotos(c,files);
   }
   dlg.close();toast(id?'Промените са запазени.':'Клиентът е добавен. Следваща стъпка: продажба на карта.');
@@ -829,8 +835,9 @@ const A={
   if(!id)dSale(c.id);
  },
  delClient:id=>dConfirm(`Да изтрия ли <b>${esc(name(byId(id)))}</b> заедно с всички тренировки, часове, продажби, плащания, измервания и снимки? Това не може да се върне.`,'Изтрий завинаги',async()=>{
-  const paths=photosOf(id).map(p=>p.path);if(paths.length)await sb.storage.from('photos').remove(paths);
+  const paths=photosOf(id).map(p=>p.path);
   if(!await db.del('clients',id))return;
+  if(paths.length)await sb.storage.from('photos').remove(paths);
   for(const k of ['sales','payments','appts','workouts','measures','photos'])S[k]=S[k].filter(r=>r.client_id!==id);
   location.hash='#clients';toast('Клиентът е изтрит.');render()}),
  sale:id=>dSale(id),
@@ -839,8 +846,9 @@ const A={
   const s=newSale(c,svc,{start:f.start||TODAY,note:f.note.trim()});
   Object.assign(s,{price:pnum(f.price),sessions:f.sessions.trim()===''?null:Math.max(1,Math.round(pnum(f.sessions))),end:f.end||null,coupon_id:sd.coupon?.id||null,discount:discountOf(Number(svc.price),sd.coupon)});
   if(!await db.save('sales',s))return;
-  if(f.paid){const amt=f.paid_amt.trim()?pnum(f.paid_amt):s.price;if(amt>0)await db.save('payments',{id:uid(),client_id:c.id,sale_id:s.id,date:TODAY,amount:amt,method:f.method,note:s.name})}
-  dlg.close();const d=debtOf(s,S.payments);toast(`Продадено: ${s.name} за ${money(s.price)}.${d>0?` Дължи ${money(d)}.`:''}`);render();
+  let payOk=true;if(f.paid){const amt=f.paid_amt.trim()?pnum(f.paid_amt):s.price;if(amt>0)payOk=await db.save('payments',{id:uid(),client_id:c.id,sale_id:s.id,date:TODAY,amount:amt,method:f.method,note:s.name})}
+  dlg.close();render();if(!payOk){toast('Продажбата е записана, но плащането не — запиши го отново от „Плащане“.');return}
+  const d=debtOf(s,S.payments);toast(`Продадено: ${s.name} за ${money(s.price)}.${d>0?` Дължи ${money(d)}.`:''}`);render();
  },
  editSale:id=>dEditSale(S.sales.find(s=>s.id===id)),
  async saveEditSale(id){if(!valid())return;const s=S.sales.find(x=>x.id===id),f=form();
@@ -859,6 +867,7 @@ const A={
  appt:id=>dAppt(S.appts.find(a=>a.id===id)),
  newAppt:id=>{const r=route();dAppt(null,{cid:id||(r.v==='client'?r.id:undefined)})},
  async saveAppt(id){const fd=new FormData($('#df')),f=form(),ids=id?[f.cid]:[...new Set(fd.getAll('cid'))],mine=[];
+  if(id){const a=S.appts.find(a=>a.id===id);if(a.status==='done'&&a.client_id!==f.cid){toast('Часът е проведен и отчетен към картата на клиента. Първо го върни като планиран.');return}}
   for(const cid of ids){const a=id?S.appts.find(a=>a.id===id):{id:uid(),status:'planned',sale_id:null};Object.assign(a,{client_id:cid,kind:f.kind,service_id:f.service_id||null,date:f.date,time:f.time,dur:+f.dur,note:f.note.trim()});if(!await db.save('appts',a))return;mine.push(a)}
   // overlaps are allowed (group work): just say who else is there
   const a=mine[0],st=toMin(a.time),also=S.appts.filter(b=>!mine.includes(b)&&b.date===a.date&&b.status!=='cancel'&&toMin(b.time)<st+a.dur&&st<toMin(b.time)+b.dur);
@@ -1029,7 +1038,7 @@ document.addEventListener('keydown',e=>{
 /* ---------- boot ---------- */
 async function start(){
  $('#main').innerHTML='<p class="empty">Зареждане…</p>';
- try{await loadAll()}catch(e){console.error(e);S=null;render.err='Данните не се заредиха — провери връзката и опитай пак.';await sb.auth.signOut();render();return}
+ try{await loadAll()}catch(e){console.error(e);S=null;document.body.classList.add('out');$('#main').innerHTML=`<div class="login"><div class="login-f"><div class="brand big">${LOGO}<b>Тимов</b></div><p class="err" role="alert">Данните не се заредиха — провери връзката.</p><button class="btn pri wide" data-act="retry">Опитай пак</button></div></div>`;return}
  render();
 }
 setTheme(localStorage.getItem('theme')||'system');

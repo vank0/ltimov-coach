@@ -74,3 +74,18 @@ test('toCSV escapes', () => {
   assert.equal(out, '﻿n;t\r\n"a;b";"he said ""hi""\nok"');
   assert.equal(toCSV([{ a: null, b: 0 }], [['a', 'A'], ['b', 'B']]), '﻿A;B\r\n;0');
 });
+
+test('toCSV writes decimals with a comma for Bulgarian Excel', () => {
+  assert.equal(toCSV([{ kg: 37.5, n: 12, s: '12.5' }], [['kg', 'kg'], ['n', 'n'], ['s', 's']]), '﻿kg;n;s\r\n37,5;12;12.5');
+});
+
+test('toCSV neutralises text that Excel would run as a formula', () => {
+  assert.equal(toCSV([{ t: '- болка в коляното' }, { t: '+359 888' }, { t: '=1+1' }, { t: '@x' }], [['t', 't']]), "﻿t\r\n'- болка в коляното\r\n'+359 888\r\n'=1+1\r\n'@x");
+  assert.equal(toCSV([{ n: -3 }], [['n', 'n']]), '﻿n\r\n-3');
+});
+
+test('pickSale ignores packs that start after the visit', () => {
+  const A = sale('A'), F = sale('F', { start: '2026-12-24', end: '2027-01-22' });
+  assert.deepEqual(pickSale([A, F], { A: 12, F: 0 }, { kind: 'training', date: '2026-12-17' }), { sale: A, over: true });
+  assert.equal(pickSale([F], {}, { kind: 'training', date: '2026-12-17' }), null);
+});
