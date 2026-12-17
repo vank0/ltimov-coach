@@ -1,5 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { loginEmail, couponCheck, discountOf, saleUsage, saleState, pickSale, debtOf, toCSV } from './logic.js';
+import { loginEmail, couponCheck, discountOf, saleUsage, saleState, pickSale, debtOf, toCSV, move, finishEx, exFilter } from './logic.js';
 
 const SB_URL='https://hkdyuzxdugxogntnnkik.supabase.co',SB_KEY='sb_publishable_Ig1zFuThi9Kv18Tm6vwaew_sWRzh0uS';
 const sb = createClient(SB_URL, SB_KEY);
@@ -55,7 +55,7 @@ spark:'<path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>',
 repeat:'<path d="M4 11V9a3 3 0 0 1 3-3h12l-3-3M20 13v2a3 3 0 0 1-3 3H5l3 3"/>',
 tag:'<path d="M3.5 12.5V4h8.5l8.5 8.5-8.5 8.5z"/><circle cx="8" cy="8.5" r="1.3"/>',
 copy:'<rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5V6a1.5 1.5 0 0 0-1.5-1.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5"/>',
-down:'<path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/>',
+down:'<path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/>',chev:'<path d="M6 9l6 6 6-6"/>',grip:'<path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01" stroke-width="3.2"/>',
 out:'<path d="M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10"/>',
 list:'<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>'
 };
@@ -130,7 +130,7 @@ const tplProg=t=>({name:t.name,repeat:true,days:clone(t.days).map(d=>({...d,id:u
 
 /* ---------- store: Supabase rows in memory ---------- */
 // S.<key> holds the rows of table TB[key]; rows are snake_case as in the DB.
-const TB={clients:'clients',services:'services',coupons:'coupons',sales:'sales',payments:'payments',appts:'appointments',workouts:'workouts',measures:'measures',exercises:'exercises',templates:'templates',photos:'photos'};
+const TB={clients:'clients',services:'services',coupons:'coupons',sales:'sales',payments:'payments',appts:'appointments',workouts:'workouts',measures:'measures',exercises:'exercises',templates:'templates',photos:'photos',routines:'routines',live:'workouts'};
 let S=null,me=null;
 const mfa={on:null,pending:null}; // on: id of the verified TOTP factor
 const snap=new Map(); // id → last saved JSON, for rollback when a write fails
@@ -139,8 +139,8 @@ async function selectAll(t){
  const out=[];for(let from=0;;from+=1000){const{data,error}=await sb.from(t).select('*').order('id').range(from,from+999);if(error)throw error;out.push(...data);if(data.length<1000)return out}
 }
 async function loadAll(){
- const keys=Object.keys(TB),res=await Promise.all(keys.map(k=>selectAll(TB[k])));
- const n={};keys.forEach((k,i)=>n[k]=res[i]);S=n;snap.clear();keys.forEach(k=>S[k].forEach(keep));
+ const keys=Object.keys(TB).filter(k=>k!=='live'),res=await Promise.all(keys.map(k=>selectAll(TB[k])));
+ const n={};keys.forEach((k,i)=>n[k]=res[i]);n.live=n.workouts.filter(w=>w.status==='live');n.workouts=n.workouts.filter(w=>w.status!=='live');S=n;snap.clear();[...keys,'live'].forEach(k=>S[k].forEach(keep));
  if(!S.services.length&&!S.sales.length&&!S.clients.length)for(const[i,[name,kind,price,sessions,valid_days]]of STARTER.entries())await db.save('services',{id:uid(),name,kind,price,sessions,valid_days,active:true,sort:i});
  rebuildCat();
 }
@@ -365,7 +365,7 @@ function vClient(id,tab){
  return `<div class="split"><div class="list-col">${listCol(id)}</div><div class="prof">
  <a class="btn ghost sm back" href="#clients">${I('left',18)}Клиенти</a>
  <header class="ph"><div><h1>${esc(name(c))}</h1><p class="meta">${esc(c.card.goal||'')}${c.card.exp?' · '+esc(c.card.exp):''}</p><div class="sts" style="margin-top:14px">${stt(st.state[0],st.state[1])}${st.debt>0||i?stt(st.pay[0],st.pay[1]):''}</div>${tab!=='overview'&&tab!=='money'&&i?`<div style="max-width:300px">${cardPunch(i,false)}<small class="dim">${cardLine(i)}${i.left!=null?` · остават ${Math.max(0,i.left)}`:''}</small></div>`:''}</div>
- <div class="row">${c.phone?`<a class="btn" href="tel:${esc(c.phone.replace(/\s/g,''))}">${I('phone',17)}${esc(c.phone)}</a>`:''}<button class="btn pri" data-act="log" data-id="${id}">${I('play',16)}Тренировка</button></div></header>
+ <div class="row">${c.phone?`<a class="btn" href="tel:${esc(c.phone.replace(/\s/g,''))}">${I('phone',17)}${esc(c.phone)}</a>`:''}<button class="btn pri" data-act="log" data-id="${id}">${I('play',16)}${liveOf(id)?'Продължи тренировката':'Тренировка'}</button></div></header>
  <nav class="tabs" aria-label="Раздели на профила">${TABS.map(([k,t])=>`<a href="#c-${id}-${k}" ${k===tab?'aria-current="page"':''}>${t}</a>`).join('')}</nav>
  ${body(c,st)}</div></div>`;
 }
@@ -580,7 +580,7 @@ function render(){
  document.querySelectorAll('#nav a').forEach(a=>{if(a.dataset.v===nav)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
  $('#main').innerHTML=r.v==='client'?vClient(r.id,r.tab):r.v==='clients'?vClients():r.v==='calendar'?vCal():r.v==='money'?vMoney():r.v==='settings'?vSettings(r.tab):vToday();
  const key=r.v+(r.id||'')+(r.tab||'');if(key!==lastKey){window.scrollTo(0,0);lastKey=key;enterFx()}
- drawCharts();signPhotos();
+ drawCharts();signPhotos();renderDock();
 }
 const NAV=[['today','home','Днес'],['clients','users','Клиенти'],['calendar','cal','График'],['money','wallet','Финанси'],['settings','gear','Настройки']];
 NAV.forEach(([v,i,t])=>{$(`#nav a[data-v="${v}"]`).innerHTML=I(i,22)+`<span>${t}</span>`});
@@ -712,45 +712,119 @@ function dCoupon(c){
  <div class="df">${n?'':`<button class="btn danger" data-act="delCpn" data-id="${c.id}">${I('trash',16)}Изтрий</button><span class="mute"></span>`}<button class="btn" data-act="close">Отказ</button><button class="btn pri" data-act="saveCpn" data-id="${c.id||''}" data-primary>Запази</button></div>`);
 }
 
-/* ---------- workout logger ---------- */
-let draft=null;
-function mkEx(c,e){const s=suggest(c,e);return{n:e.n,g:e.g||EX[e.n]?.g||'Друго',target:e.reps,why:s.why,last:s.last,sets:Array.from({length:+e.sets||3},()=>({kg:s.kg,r:s.r}))}}
-function openLogger(cid,o={}){
+/* ---------- live workouts: running from "Започни" until the coach clicks "Приключи" ---------- */
+// A live workout is a `workouts` row with status 'live', kept in S.live (never in S.workouts),
+// so nothing counts it before it is finished. Several clients can train at once: one live row each.
+let cur=null; // id of the live workout shown in the logger
+const liveOf=cid=>S.live.find(w=>w.client_id===cid);
+const curLive=()=>S.live.find(w=>w.id===cur);
+function mkEx(c,e){const s=suggest(c,e);return{n:e.n,g:e.g||EX[e.n]?.g||'Друго',target:e.reps,note:e.note||'',why:s.why,last:s.last,sets:Array.from({length:+e.sets||3},()=>({kg:s.kg,r:s.r}))}}
+function fillDay(w){const c=byId(w.client_id),d=c.program?.days.find(d=>d.id===w.day_id);w.day_name=d?d.name:'Свободна тренировка';w.ex=d?d.ex.map(e=>mkEx(c,e)):[]}
+async function startLive(cid,o={}){
+ const old=liveOf(cid);if(old){cur=old.id;renderLogger();return}
  const c=byId(cid),p=c.program,i=nextIdx(c);
- draft={cid,date:o.date||TODAY,apptId:o.apptId||null,note:'',dayId:o.free?null:(o.dayId||(i>=0?p.days[i].id:null)),ex:[]};
- fillDraft();renderLogger();
+ const w={id:uid(),client_id:cid,sale_id:null,appointment_id:o.apptId||null,date:o.date||TODAY,t:0,day_name:'',day_id:o.free?null:(o.dayId||(i>=0?p.days[i].id:null)),ex:[],note:'',status:'live',started_at:new Date().toISOString(),ended_at:null};
+ fillDay(w);
+ const saved=db.save('live',w); // in S.live at once; the logger opens without waiting for the network
+ cur=w.id;renderLogger();renderDock();
+ if(!await saved){if(cur===w.id){cur=null;if(dlg.open)dlg.close()}renderDock()}
 }
-function fillDraft(){const c=byId(draft.cid),d=c.program?.days.find(d=>d.id===draft.dayId);draft.ex=d?d.ex.map(e=>mkEx(c,e)):[]}
+// Every edit is written (debounced) so a reload or a closed phone loses nothing. A failed write keeps the
+// edits in memory and the next one retries them: unlike db.save there is no rollback and no echo, so
+// a reply arriving mid-typing cannot overwrite what was typed since.
+const lsT={};
+async function liveSave(w,now){
+ clearTimeout(lsT[w.id]);delete lsT[w.id];
+ if(!now){lsT[w.id]=setTimeout(()=>liveSave(w,true),500);return true}
+ if(!S.live.includes(w))return true;
+ const{error}=await sb.from('workouts').upsert(w);
+ if(error){console.error(error);toast('Тренировката не се записа — провери връзката. Промените остават тук.');return false}
+ keep(w);return true;
+}
+const since=s=>{const t=Math.max(0,Math.floor((Date.now()-Date.parse(s))/1000)),h=Math.floor(t/3600);return (h?h+':':'')+pad(Math.floor(t/60)%60)+':'+pad(t%60)};
+setInterval(()=>document.querySelectorAll('[data-since]').forEach(el=>{el.textContent=since(el.dataset.since)}),1000);
+function renderDock(){
+ const d=$('#dock'),L=S?.live||[];d.hidden=!L.length;
+ d.innerHTML=L.map(w=>`<button class="dk" data-act="lgOpen" data-id="${w.id}" aria-label="Продължи тренировката на ${esc(name(byId(w.client_id)))}"><i></i><b>${esc(byId(w.client_id)?.first||'—')}</b><span data-since="${w.started_at}">${since(w.started_at)}</span></button>`).join('');
+}
 const trainingPick=(cid,date)=>pickSale(salesOf(cid),useMap(),{kind:'training',date});
 function renderLogger(){
- const c=byId(draft.cid),p=c.program,i=nextIdx(c),sid=i>=0?p.days[i].id:null,pk=trainingPick(c.id,draft.date),ci=pk&&info(pk.sale);
+ const w=curLive();if(!w){if(dlg.open)dlg.close();return}
+ const c=byId(w.client_id),p=c.program,i=nextIdx(c),sid=i>=0?p.days[i].id:null,pk=trainingPick(c.id,w.date),ci=pk&&info(pk.sale);
  const sub=!ci?'Без карта — тренировката се записва само в историята.':ci.left==null?`${esc(ci.s.name)} · посещение ${ci.used+1}`:`Това ще е тренировка ${ci.used+1} от ${ci.s.sessions}${pk.over?' — над пакета':''} · ${esc(ci.s.name)}`;
- dlgSet(`${dh('Тренировка — '+esc(name(c)))}<div class="db">
- <div class="lg-sub">${ci?cardPunch(ci,false,{next:1}):''}<small class="mute">${sub}</small></div>
- <label style="max-width:220px">Дата<input type="date" value="${draft.date}" data-lg="date"></label>
- <div><p class="hint" style="margin-bottom:8px">Избери ден от програмата или започни нова тренировка</p><div class="segs">${p?p.days.map(d=>`<button class="seg ${draft.dayId===d.id?'on':''}" data-act="lgDay" data-x="${d.id}">${esc(d.name)}${d.id===sid?'<small>предложен</small>':''}</button>`).join(''):''}<button class="seg ${!draft.dayId?'on':''}" data-act="lgDay" data-x="">Нова тренировка<small style="color:var(--mute)">за днешния ден</small></button></div></div>
+ dlgSet(`<div class="dh"><div class="dt"><h2>${esc(name(c))}</h2><small class="lv"><i></i>Тече · <span data-since="${w.started_at}">${since(w.started_at)}</span></small></div><button class="btn sm ghost" data-act="lgHide" title="Тренировката продължава — върни се от лентата долу">${I('chev',16)}Скрий</button></div><div class="db">
+ ${S.live.length>1?`<div class="segs" aria-label="Тренировки, които текат">${S.live.map(x=>`<button class="seg ${x.id===w.id?'on':''}" data-act="lgOpen" data-id="${x.id}">${esc(byId(x.client_id)?.first||'—')}<small data-since="${x.started_at}">${since(x.started_at)}</small></button>`).join('')}</div>`:''}
+ <div class="lg-sub">${ci?cardPunch(ci,false,{next:1}):''}<small class="mute">${sub} Отчита се след „Приключи“.</small></div>
+ <label style="max-width:220px">Дата<input type="date" value="${w.date}" data-lg="date"></label>
+ <div><p class="hint" style="margin-bottom:8px">Ден от програмата или нова тренировка</p><div class="segs">${p?p.days.map(d=>`<button class="seg ${w.day_id===d.id?'on':''}" data-act="lgDay" data-x="${d.id}">${esc(d.name)}${d.id===sid?'<small>предложен</small>':''}</button>`).join(''):''}<button class="seg ${!w.day_id?'on':''}" data-act="lgDay" data-x="">Нова тренировка<small style="color:var(--mute)">${!w.day_id&&w.day_name!=='Свободна тренировка'?esc(w.day_name):'празна'}</small></button></div></div>
  ${c.card.limits?`<div class="warnbox">${I('alert',18)}<span>${esc(c.card.limits)}</span></div>`:''}
- ${draft.ex.map((e,i)=>{const u=parseReps(e.target).unit;return `<article class="exc"><div class="ch"><span class="exn">${pad(i+1)}</span><div><h3>${esc(e.n)}</h3><small class="mute">${esc(e.g)}${e.target?' · цел '+esc(e.target):''}</small></div><button class="ib" data-act="lgDel" data-x="${i}" aria-label="Премахни ${esc(e.n)}">${I('trash',18)}</button></div>
+ ${w.ex.length?`<div class="sortl" data-sort="lg">${w.ex.map((e,i)=>{const u=parseReps(e.target).unit;return `<article class="exc"><div class="ch">${grip(e.n)}<div><h3>${esc(e.n)}</h3><small class="mute">${esc(e.g)}${e.target?' · цел '+esc(e.target):''}${e.note?' · '+esc(e.note):''}</small></div><button class="ib" data-act="lgDel" data-x="${i}" aria-label="Премахни ${esc(e.n)}">${I('trash',18)}</button></div>
   ${e.last?`<p class="hint">Миналия път: ${esc(e.last)}</p>`:''}${e.why?`<p class="sug">${I('spark',16)}${esc(e.why)}</p>`:''}
   <div class="sets"><div class="sh"><span>№</span><span>кг</span><span>${u}</span><span></span></div>${e.sets.map((s,j)=>`<div class="sr"><span>${j+1}</span><input inputmode="decimal" value="${s.kg||''}" placeholder="—" data-lg="${i}.${j}.kg" aria-label="Тежест, серия ${j+1}"><input inputmode="numeric" value="${s.r}" data-lg="${i}.${j}.r" aria-label="${u}, серия ${j+1}"><button class="ib" data-act="lgDelSet" data-x="${i}.${j}" aria-label="Премахни серия ${j+1}">${I('x',16)}</button></div>`).join('')}</div>
-  <button class="btn ghost sm" data-act="lgAddSet" data-x="${i}" style="justify-self:start">${I('plus',16)}Серия</button></article>`}).join('')||empty('Добави упражненията за днешната тренировка.')}
+  <button class="btn ghost sm" data-act="lgAddSet" data-x="${i}" style="justify-self:start">${I('plus',16)}Серия</button></article>`}).join('')}</div>`:empty('Добави упражненията за днешната тренировка.')}
  <button class="btn wide" data-act="lgAdd">${I('plus')}Добави упражнение</button>
- <label>Бележки от треньора<textarea rows="3" data-lg="note" placeholder="Как мина, какво да следим следващия път">${esc(draft.note)}</textarea></label></div>
- <div class="df"><button class="btn pri" data-act="lgSave" data-primary>${I('check',18)}Запиши тренировката</button></div>`,'wide full','lg');
+ <label>Бележки от треньора<textarea rows="3" data-lg="note" placeholder="Как мина, какво да следим следващия път">${esc(w.note)}</textarea></label></div>
+ <div class="df"><button class="btn ghost danger" data-act="lgDiscard">Откажи</button><span class="mute"></span><button class="btn pri" data-act="lgFinish" data-primary>${I('check',18)}Приключи тренировката</button></div>`,'wide full','lg'+w.id);
 }
-async function saveLogger(){
- const c=byId(draft.cid),ex=draft.ex.map(e=>({n:e.n,g:e.g,target:e.target,sets:e.sets.filter(s=>pnum(s.r)>0).map(s=>({kg:pnum(s.kg),r:pnum(s.r)}))})).filter(e=>e.sets.length);
+async function finishLive(){
+ const w=curLive();if(!w)return;
+ const c=byId(w.client_id),ex=finishEx(w.ex);
  if(!ex.length){toast('Добави поне едно упражнение със серия.');return}
- const d=c.program?.days.find(d=>d.id===draft.dayId),pk=trainingPick(c.id,draft.date);
- const ap=draft.apptId?S.appts.find(a=>a.id===draft.apptId):S.appts.find(a=>a.client_id===c.id&&a.date===draft.date&&a.kind==='Тренировка'&&a.status==='planned');
- const w={id:uid(),client_id:c.id,sale_id:pk?.sale.id||null,appointment_id:ap?.id||null,date:draft.date,t:Date.now(),day_name:d?d.name:'Свободна тренировка',day_id:d?.id||null,ex,note:draft.note.trim()};
- if(!await db.save('workouts',w))return;
+ clearTimeout(lsT[w.id]);delete lsT[w.id];
+ const pk=trainingPick(c.id,w.date);
+ const ap=w.appointment_id?S.appts.find(a=>a.id===w.appointment_id):S.appts.find(a=>a.client_id===c.id&&a.date===w.date&&a.kind==='Тренировка'&&a.status==='planned');
+ const done={...w,ex,note:w.note.trim(),status:'done',ended_at:new Date().toISOString(),t:Date.now(),sale_id:pk?.sale.id||null,appointment_id:ap?.id||null};
+ const{error}=await sb.from('workouts').upsert(done);
+ if(error){console.error(error);toast('Тренировката не е приключена — провери връзката. Продължава да тече.');return}
+ S.live.splice(S.live.indexOf(w),1);S.workouts.push(keep(done));cur=null;
  if(pk)stamp={sale:pk.sale.id,i:info(pk.sale).used-1,t:Date.now()};
- if(ap){ap.status='done';if(!await db.save('appts',ap)){dlg.close();render();toast('Тренировката е записана, но часът не е отбелязан като проведен — отбележи го от графика.');return}}
+ if(ap&&ap.status!=='done'){ap.status='done';if(!await db.save('appts',ap)){dlg.close();render();toast('Тренировката е записана, но часът не е отбелязан като проведен — отбележи го от графика.');return}}
  dlg.close();const i=pk&&info(pk.sale);
- toast(`Записано в историята.${!i?'':i.left==null?'':i.left>0?` Остават ${pl(i.left,'тренировка','тренировки')}.`:' Картата е изчерпана — време за подновяване.'}`);
+ toast(`Приключена и записана в историята.${!i?'':i.left==null?'':i.left>0?` Остават ${pl(i.left,'тренировка','тренировки')}.`:' Картата е изчерпана — време за подновяване.'}`);
  location.hash='#c-'+c.id+'-history';render();
 }
+function lgDiscardAsk(){
+ const w=curLive();if(!w)return;
+ dlgSet(`${dh('Да откажа ли тренировката?')}<div class="db"><p>Тренировката на ${esc(name(byId(w.client_id)))} ще се изтрие с всичко записано в нея. Няма да се отчете.</p></div><div class="df"><button class="btn" data-act="lgOpen" data-id="${w.id}">Назад</button><button class="btn pri danger" data-act="lgDiscardYes" data-primary>Откажи тренировката</button></div>`);
+}
+
+/* ---------- drag to reorder: a [data-grip] handle in a direct child of a [data-sort] list ---------- */
+const grip=n=>`<button class="ib grip" data-grip aria-label="Премести ${esc(n)}: плъзни или със стрелките">${I('grip',18)}</button>`;
+function reorder(key,from,to){
+ if(from===to)return;
+ if(key==='lg'){const w=curLive();move(w.ex,from,to);liveSave(w);renderLogger()}
+ else if(key.startsWith('pe.')){move(pe.prog.days[+key.slice(3)].ex,from,to);renderPE()}
+ else if(key==='rt'){move(rt.ex,from,to);renderRT()}
+}
+// The item follows the pointer and the DOM reorders as it passes a neighbour's middle (neighbours slide,
+// FLIP); near the scroller's edge it scrolls. On drop the model moves and the list re-renders from it.
+let srt=null;
+function dragStep(){
+ const d=srt;if(!d)return;const{it,sc}=d,doc=sc===document.scrollingElement,r=doc?{top:0,bottom:innerHeight}:sc.getBoundingClientRect();
+ if(d.y<r.top+60)sc.scrollTop-=12;else if(d.y>r.bottom-60)sc.scrollTop+=12;
+ const want=d.top0+(d.y-d.y0)+(sc.scrollTop-d.s0),mid=want+it.offsetHeight/2;
+ const slide=(n,place)=>{const o=n.offsetTop;place();n.style.transition='none';n.style.transform=`translateY(${o-n.offsetTop}px)`;n.offsetWidth;n.style.transition='';n.style.transform=''};
+ let n;
+ while((n=it.previousElementSibling)&&mid<n.offsetTop+n.offsetHeight/2)slide(n,()=>it.after(n));
+ while((n=it.nextElementSibling)&&mid>n.offsetTop+n.offsetHeight/2)slide(n,()=>it.before(n));
+ it.style.transform=`translateY(${want-it.offsetTop}px)`;
+ d.raf=requestAnimationFrame(dragStep);
+}
+document.addEventListener('pointerdown',e=>{
+ const g=e.target.closest('[data-grip]');if(!g||e.button)return;
+ const it=g.closest('[data-sort]>*');if(!it)return;e.preventDefault();
+ const box=it.parentNode,sc=box.closest('.db')||document.scrollingElement;
+ srt={it,box,sc,y0:e.clientY,y:e.clientY,s0:sc.scrollTop,top0:it.offsetTop,from:[...box.children].indexOf(it)};
+ it.classList.add('drag');g.setPointerCapture(e.pointerId);dragStep();
+});
+document.addEventListener('pointermove',e=>{if(srt)srt.y=e.clientY});
+const dragEnd=()=>{const d=srt;if(!d)return;srt=null;cancelAnimationFrame(d.raf);d.it.classList.remove('drag');d.it.style.transform='';reorder(d.box.dataset.sort,d.from,[...d.box.children].indexOf(d.it))};
+document.addEventListener('pointerup',dragEnd);document.addEventListener('pointercancel',dragEnd);
+document.addEventListener('keydown',e=>{
+ const g=e.target.closest?.('[data-grip]');if(!g||(e.key!=='ArrowUp'&&e.key!=='ArrowDown'))return;e.preventDefault();
+ const it=g.closest('[data-sort]>*'),key=it.parentNode.dataset.sort,from=[...it.parentNode.children].indexOf(it),to=from+(e.key==='ArrowUp'?-1:1);
+ if(to<0||to>=it.parentNode.children.length)return;reorder(key,from,to);document.querySelector(`[data-sort="${key}"]`)?.children[to]?.querySelector('[data-grip]')?.focus();
+});
 
 /* ---------- exercise picker ---------- */
 let pick=null;
@@ -773,7 +847,7 @@ function renderPE(){
  <div class="fg"><label style="grid-column:1/-1">Име на програмата<input data-pe="name" value="${esc(P.name)}"></label><label class="tog" style="align-self:end"><input type="checkbox" data-pe="repeat" ${P.repeat?'checked':''}> Повтаря се всяка седмица</label></div>
  ${pe.mode==='client'?`<label>Зареди готова програма<select data-pe="tpl"><option value="">— избери —</option>${allTpl().map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join('')}</select></label>`:''}
  ${P.days.map((d,i)=>`<article class="exc"><div class="ch"><input class="dn" data-pe="d.${i}.name" value="${esc(d.name)}" aria-label="Име на деня"><select data-pe="d.${i}.wd" aria-label="Ден от седмицата" style="width:auto;min-width:150px"><option value="">Без ден</option>${[1,2,3,4,5,6,0].map(w=>`<option value="${w}" ${d.wd===w?'selected':''}>${WDF[w]}</option>`).join('')}</select><button class="ib" data-act="peDelDay" data-x="${i}" aria-label="Изтрий деня">${I('trash',18)}</button></div>
-  ${d.ex.map((e,j)=>`<div class="pe-r"><button class="pe-n" data-act="peSwap" data-x="${i}.${j}" aria-label="Смени ${esc(e.n)}"><b>${esc(e.n)}</b><small>${esc(e.g)}${e.note?' · '+esc(e.note):''}</small></button><label>Серии<input inputmode="numeric" data-pe="d.${i}.e.${j}.sets" value="${e.sets}"></label><label>Повторения<input data-pe="d.${i}.e.${j}.reps" value="${esc(e.reps)}"></label><label>кг<input inputmode="decimal" data-pe="d.${i}.e.${j}.kg" value="${e.kg||''}" placeholder="—"></label><button class="ib" data-act="peDelEx" data-x="${i}.${j}" aria-label="Премахни ${esc(e.n)}">${I('x',16)}</button></div>`).join('')}
+  <div class="sortl tight" data-sort="pe.${i}">${d.ex.map((e,j)=>`<div class="pe-r"><div class="pe-h">${grip(e.n)}<button class="pe-n" data-act="peSwap" data-x="${i}.${j}" aria-label="Смени ${esc(e.n)}"><b>${esc(e.n)}</b><small>${esc(e.g)}${e.note?' · '+esc(e.note):''}</small></button></div><label>Серии<input inputmode="numeric" data-pe="d.${i}.e.${j}.sets" value="${e.sets}"></label><label>Повторения<input data-pe="d.${i}.e.${j}.reps" value="${esc(e.reps)}"></label><label>кг<input inputmode="decimal" data-pe="d.${i}.e.${j}.kg" value="${e.kg||''}" placeholder="—"></label><button class="ib" data-act="peDelEx" data-x="${i}.${j}" aria-label="Премахни ${esc(e.n)}">${I('x',16)}</button></div>`).join('')}</div>
   <button class="btn ghost sm" data-act="peAddEx" data-x="${i}" style="justify-self:start">${I('plus',16)}Упражнение</button></article>`).join('')}
  <button class="btn wide" data-act="peAddDay">${I('plus')}Добави ден</button></div>
  <div class="df">${pe.mode==='client'&&c?.program?`<button class="btn danger" data-act="delProg" data-id="${c.id}">${I('trash',16)}Премахни</button><span class="mute"></span>`:''}<button class="btn" data-act="close">Отказ</button><button class="btn pri" data-act="peSave" data-primary>${I('check',18)}Запази</button></div>`,'wide full','pe');
@@ -866,16 +940,20 @@ const A={
   dlg.close();toast('Паролата е сменена.')},
  logout:()=>dConfirm('Да изляза ли от профила на това устройство?','Изход',async()=>{await sb.auth.signOut();S=null;me=null;location.hash='';render()}),
  theme:(_,x)=>{setTheme(x);render()},
- logPick:()=>dPickClient('Тренировка за кой клиент?',id=>openLogger(id)),
- log:id=>openLogger(id),
- logDay:(id,x)=>openLogger(id,{dayId:x}),
- logAppt:id=>{const a=S.appts.find(a=>a.id===id);openLogger(a.client_id,{apptId:id,date:a.date})},
- lgDay:(_,x)=>{draft.dayId=x||null;fillDraft();renderLogger()},
- lgAdd:()=>openPicker(n=>{const c=byId(draft.cid);draft.ex.push(mkEx(c,{n,g:EX[n]?.g,sets:3,reps:'8-12',kg:lastTop(c,n)||0}))},renderLogger,byId(draft.cid)),
- lgDel:(_,x)=>{draft.ex.splice(+x,1);renderLogger()},
- lgAddSet:(_,x)=>{const e=draft.ex[+x],l=e.sets[e.sets.length-1]||{kg:0,r:10};e.sets.push({...l});renderLogger()},
- lgDelSet:(_,x)=>{const[i,j]=x.split('.').map(Number);draft.ex[i].sets.splice(j,1);renderLogger()},
- lgSave:saveLogger,
+ logPick:()=>dPickClient('Тренировка за кой клиент?',id=>startLive(id)),
+ log:id=>startLive(id),
+ logDay:(id,x)=>startLive(id,{dayId:x}),
+ logAppt:id=>{const a=S.appts.find(a=>a.id===id);startLive(a.client_id,{apptId:id,date:a.date})},
+ lgOpen:id=>{cur=id;renderLogger()},
+ lgHide:()=>{cur=null;dlg.close();render()},
+ lgDay:(_,x)=>{const w=curLive();w.day_id=x||null;fillDay(w);liveSave(w);renderLogger()},
+ lgAdd:()=>{const w=curLive(),c=byId(w.client_id);openPicker(n=>{w.ex.push(mkEx(c,{n,g:EX[n]?.g,sets:3,reps:'8-12',kg:lastTop(c,n)||0}));liveSave(w)},renderLogger,c)},
+ lgDel:(_,x)=>{const w=curLive();w.ex.splice(+x,1);liveSave(w);renderLogger()},
+ lgAddSet:(_,x)=>{const w=curLive(),e=w.ex[+x],l=e.sets[e.sets.length-1]||{kg:0,r:10};e.sets.push({...l});liveSave(w);renderLogger()},
+ lgDelSet:(_,x)=>{const w=curLive(),[i,j]=x.split('.').map(Number);w.ex[i].sets.splice(j,1);liveSave(w);renderLogger()},
+ lgFinish:finishLive,
+ lgDiscard:lgDiscardAsk,
+ async lgDiscardYes(){const w=curLive();if(!w)return;clearTimeout(lsT[w.id]);delete lsT[w.id];if(!await db.del('live',w.id))return;cur=null;dlg.close();render();toast('Тренировката е отказана.')},
  pkBack:()=>pick.back(),
  pkG:(_,x)=>{pick.g=x;renderPicker()},
  pkSel:(_,x)=>{pick.cb(x);pick.back()},
@@ -945,7 +1023,7 @@ const A={
  slot(_,x,b,e){const[h0,h1]=b.dataset.h.split(',').map(Number),r=b.getBoundingClientRect(),m=h0*60+Math.floor((e.clientY-r.top)/r.height*(h1-h0)*2)*30;dAppt(null,{date:x,time:fromMin(Math.min(m,23*60))})},
  slotAdd:id=>{const a=S.appts.find(a=>a.id===id);dAppt(null,{date:a.date,time:a.time,dur:a.dur,kind:a.kind,service_id:a.service_id})},
  async apSet(id,x){const a=S.appts.find(a=>a.id===id);const ok=a.status==='done'?await unmarkDone(a,x):(a.status=x,await db.save('appts',a));if(!ok)return;dlg.close();toast(x==='cancel'?'Часът е отменен — посещението не се отчита.':'Часът е планиран отново.');render()},
- async apDone(id){const a=S.appts.find(a=>a.id===id);if(a.kind==='Тренировка'){openLogger(a.client_id,{apptId:id,date:a.date});return}
+ async apDone(id){const a=S.appts.find(a=>a.id===id);if(a.kind==='Тренировка'){startLive(a.client_id,{apptId:id,date:a.date});return}
   if(!await markDone(a))return;dlg.close();const s=S.sales.find(x=>x.id===a.sale_id);toast(s?`Отбелязан като проведен · ${s.name}${s.note==='авт.'?` — продажба ${money(s.price)}`:''}.`:'Отбелязан като проведен.');render()},
  async dupAppt(id){const as=id.split(',').map(i=>S.appts.find(a=>a.id===i)),to=addD(as[0].date,7);
   for(const a of as)if(!await db.save('appts',{id:uid(),client_id:a.client_id,date:to,time:a.time,dur:a.dur,kind:a.kind,service_id:a.service_id,status:'planned',note:a.note,sale_id:null}))return;
@@ -1019,7 +1097,7 @@ document.addEventListener('input',e=>{
  if(t.id==='cq'){cq=t.value;const r=route();$('#clist').innerHTML=clientList(r.id);return}
  if(t.id==='pkq'){pick.q=t.value;$('#pkl').innerHTML=pickList();return}
  if(t.dataset.sd!=null){sdUpdate(t);return}
- if(t.dataset.lg){const k=t.dataset.lg;if(k==='date'){draft.date=t.value||TODAY;renderLogger()}else if(k==='note')draft.note=t.value;else{const[i,j,f]=k.split('.');draft.ex[+i].sets[+j][f]=t.value}return}
+ if(t.dataset.lg){const w=curLive(),k=t.dataset.lg;if(!w)return;if(k==='date'){w.date=t.value||TODAY;renderLogger()}else if(k==='note')w.note=t.value;else{const[i,j,f]=k.split('.');w.ex[+i].sets[+j][f]=t.value}liveSave(w);return}
  if(t.dataset.pe){const k=t.dataset.pe.split('.'),P=pe.prog;
   if(k[0]==='name')P.name=t.value;else if(k[0]==='repeat')P.repeat=t.checked;else if(k[0]==='tpl'){}
   else if(k.length===3){const d=P.days[+k[1]];if(k[2]==='wd')d.wd=t.value===''?null:+t.value;else d.name=t.value}

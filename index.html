@@ -70,6 +70,24 @@ main{padding:calc(22px + env(safe-area-inset-top)) 18px calc(100px + env(safe-ar
  main{padding:40px 48px 64px;width:100%}
 }
 body.out #nav{display:none}
+body.out #dock{display:none}
+/* live workouts dock + drag to reorder */
+#dock{position:fixed;z-index:19;left:10px;right:10px;bottom:calc(72px + env(safe-area-inset-bottom));display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;pointer-events:none;padding:4px}
+#dock[hidden]{display:none}
+.dk{pointer-events:auto;flex:none;display:flex;align-items:center;gap:9px;min-height:46px;padding:0 16px;border-radius:99px;background:var(--ink);color:var(--bg);font-weight:600;font-size:15px;box-shadow:0 8px 24px rgb(0 0 0/.28)}
+.dk span{font-family:var(--d);font-variant-numeric:tabular-nums;opacity:.7}
+.dk i,.lv i{width:8px;height:8px;border-radius:50%;background:var(--v);flex:none;animation:beat 1.6s ease-in-out infinite}
+@keyframes beat{50%{opacity:.3}}
+.lv{display:flex;align-items:center;gap:7px}.lv span{font-variant-numeric:tabular-nums}
+body:has(#dock:not([hidden])) main{padding-bottom:calc(160px + env(safe-area-inset-bottom))}
+@media(min-width:900px){#dock{left:auto;right:24px;bottom:24px;flex-direction:column;align-items:flex-end}body:has(#dock:not([hidden])) main{padding-bottom:64px}}
+.sortl{position:relative;display:grid;gap:16px}.sortl.tight{gap:0}
+.sortl>*{transition:transform .22s cubic-bezier(.2,.8,.2,1)}
+.sortl>.drag{transition:none;z-index:5;background:var(--s1);border-radius:10px;box-shadow:0 12px 32px rgb(0 0 0/.22)}
+.grip{cursor:grab;touch-action:none;color:var(--dim);flex:none}.drag .grip{cursor:grabbing;color:var(--v2)}
+.pe-h{grid-column:1/-1;display:flex;align-items:center;gap:2px}.pe-h .pe-n{flex:1}
+@media(min-width:700px){.pe-h{grid-column:auto}}
+
 body.out{display:block}
 .brand b{font-family:var(--h);font-weight:400;font-size:20px;line-height:1;text-transform:uppercase;letter-spacing:.1em}
 .brand img{height:34px;width:auto;filter:drop-shadow(0 1px 3px oklch(0 0 0 / .35))}
@@ -453,6 +471,7 @@ dialog::backdrop{transition:background .25s,backdrop-filter .25s,overlay .28s al
  <a href="#settings" data-v="settings"></a>
 </nav>
 <main id="main"></main>
+<div id="dock" aria-label="Тренировки, които текат" hidden></div>
 <dialog id="dlg"></dialog>
 <div id="ctx" role="menu" aria-label="Действия с часа" hidden></div>
 <div id="toast" role="status" aria-live="polite" popover="manual"></div>
