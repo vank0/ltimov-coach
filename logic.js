@@ -1,0 +1,55 @@
+// Pure money and counting rules. No DOM, no network: tested by `node --test tests/`.
+
+export const loginEmail = u => `${String(u).trim().toLowerCase()}@ltimov.eu`;
+
+const r2 = n => Math.round(n * 100) / 100;
+
+// Is this coupon usable for this service on this date? `uses` = sales already carrying it.
+export function couponCheck(c, { serviceId, date, uses }) {
+  if (!c || !c.active) return { ok: false, why: 'Купонът не е активен.' };
+  if (c.valid_from && date < c.valid_from) return { ok: false, why: `Купонът е валиден от ${c.valid_from}.` };
+  if (c.valid_to && date > c.valid_to) return { ok: false, why: 'Купонът е изтекъл.' };
+  if (c.max_uses != null && uses >= c.max_uses) return { ok: false, why: 'Купонът вече е използван максималния брой пъти.' };
+  if (c.service_ids?.length && !c.service_ids.includes(serviceId)) return { ok: false, why: 'Купонът не важи за тази услуга.' };
+  return { ok: true };
+}
+
+export function discountOf(listPrice, c) {
+  if (!c) return 0;
+  const v = c.type === 'percent' ? listPrice * c.value / 100 : c.value;
+  return r2(Math.min(listPrice, Math.max(0, v)));
+}
+
+export const saleUsage = (sale, workouts, appts) =>
+  workouts.filter(w => w.sale_id === sale.id).length +
+  appts.filter(a => a.sale_id === sale.id && a.status === 'done').length;
+
+export function saleState(sale, used, today) {
+  const left = sale.sessions == null ? null : sale.sessions - used;
+  const expired = sale.end != null && sale.end < today;
+  return { left, expired, active: !expired && (left == null || left > 0) };
+}
+
+// Which sale does a visit on `date` count against? Oldest active first, so an early
+// renewal doesn't burn the sessions left on the old pack. Training falls back to the
+// newest pack ("over the package"); other kinds return null so the caller sells a new one.
+export function pickSale(sales, usageById, { kind, serviceId, date }) {
+  const cand = sales.filter(s => s.kind === kind && (!serviceId || s.service_id === serviceId))
+    .sort((a, b) => a.start.localeCompare(b.start));
+  const act = cand.find(s => saleState(s, usageById[s.id] || 0, date).active);
+  if (act) return { sale: act, over: false };
+  if (kind === 'training' && cand.length) return { sale: cand[cand.length - 1], over: true };
+  return null;
+}
+
+export const debtOf = (sale, payments) =>
+  Math.max(0, r2(sale.price - payments.filter(p => p.sale_id === sale.id).reduce((a, p) => a + Number(p.amount), 0)));
+
+// Excel-friendly CSV for Bulgarian locale: BOM, `;`, CRLF.
+export function toCSV(rows, cols) {
+  const cell = v => {
+    const s = v == null ? '' : String(v);
+    return /[;"\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  return '﻿' + [cols.map(c => cell(c[1])).join(';'), ...rows.map(r => cols.map(c => cell(r[c[0]])).join(';'))].join('\r\n');
+}

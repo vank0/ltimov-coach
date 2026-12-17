@@ -1,0 +1,76 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { loginEmail, couponCheck, discountOf, saleUsage, saleState, pickSale, debtOf, toCSV } from '../logic.js';
+
+test('loginEmail', () => {
+  assert.equal(loginEmail(' Lyubo '), 'lyubo@ltimov.eu');
+});
+
+const cp = (o = {}) => ({ active: true, type: 'percent', value: 10, valid_from: null, valid_to: null, max_uses: null, service_ids: null, ...o });
+
+test('couponCheck rejects expired, used up, other service, inactive', () => {
+  let r = couponCheck(cp({ valid_to: '2026-12-01' }), { serviceId: 'a', date: '2026-12-17', uses: 0 });
+  assert.equal(r.ok, false); assert.match(r.why, /изтекъл/);
+  r = couponCheck(cp({ valid_from: '2027-01-01' }), { serviceId: 'a', date: '2026-12-17', uses: 0 });
+  assert.equal(r.ok, false); assert.match(r.why, /валиден от/);
+  r = couponCheck(cp({ max_uses: 2 }), { serviceId: 'a', date: '2026-12-17', uses: 2 });
+  assert.equal(r.ok, false); assert.match(r.why, /използван/);
+  r = couponCheck(cp({ service_ids: ['a'] }), { serviceId: 'b', date: '2026-12-17', uses: 0 });
+  assert.equal(r.ok, false); assert.match(r.why, /услуга/);
+  r = couponCheck(cp({ active: false }), { serviceId: 'a', date: '2026-12-17', uses: 0 });
+  assert.equal(r.ok, false);
+  assert.deepEqual(couponCheck(cp({ service_ids: ['a'], max_uses: 3, valid_to: '2026-12-31' }), { serviceId: 'a', date: '2026-12-17', uses: 2 }), { ok: true });
+});
+
+test('discountOf', () => {
+  assert.equal(discountOf(80, { type: 'percent', value: 15 }), 12);
+  assert.equal(discountOf(31, { type: 'fixed', value: 50 }), 31);
+  assert.equal(discountOf(52, { type: 'percent', value: 33 }), 17.16);
+  assert.equal(discountOf(52, null), 0);
+});
+
+const sale = (id, o = {}) => ({ id, kind: 'training', service_id: 's12', sessions: 12, start: '2026-11-01', end: '2026-12-31', ...o });
+
+test('saleUsage counts workouts and done appointments of the sale', () => {
+  const w = [{ sale_id: 'A' }, { sale_id: 'A' }, { sale_id: 'B' }];
+  const a = [{ sale_id: 'A', status: 'done' }, { sale_id: 'A', status: 'planned' }, { sale_id: 'A', status: 'cancel' }];
+  assert.equal(saleUsage({ id: 'A' }, w, a), 3);
+});
+
+test('saleState', () => {
+  assert.deepEqual(saleState(sale('A'), 10, '2026-12-17'), { left: 2, expired: false, active: true });
+  assert.deepEqual(saleState(sale('A'), 12, '2026-12-17'), { left: 0, expired: false, active: false });
+  assert.deepEqual(saleState(sale('A'), 1, '2027-01-01'), { left: 11, expired: true, active: false });
+  assert.deepEqual(saleState(sale('U', { sessions: null }), 40, '2026-12-17'), { left: null, expired: false, active: true });
+  assert.equal(saleState(sale('N', { end: null }), 0, '2030-01-01').active, true);
+});
+
+test('pickSale prefers oldest active', () => {
+  const A = sale('A'), B = sale('B', { start: '2026-12-10', end: '2027-01-09' });
+  assert.deepEqual(pickSale([B, A], { A: 10, B: 0 }, { kind: 'training', date: '2026-12-17' }), { sale: A, over: false });
+  assert.deepEqual(pickSale([B, A], { A: 12, B: 0 }, { kind: 'training', date: '2026-12-17' }), { sale: B, over: false });
+});
+
+test('pickSale over the package and no sale', () => {
+  const A = sale('A');
+  assert.deepEqual(pickSale([A], { A: 12 }, { kind: 'training', date: '2026-12-17' }), { sale: A, over: true });
+  assert.equal(pickSale([], {}, { kind: 'training', date: '2026-12-17' }), null);
+});
+
+test('pickSale for massage needs the same service and never goes over', () => {
+  const anti = sale('P', { kind: 'massage', service_id: 'anti', sessions: 10 });
+  assert.equal(pickSale([anti], { P: 0 }, { kind: 'massage', serviceId: 'back', date: '2026-12-17' }), null);
+  assert.deepEqual(pickSale([anti], { P: 3 }, { kind: 'massage', serviceId: 'anti', date: '2026-12-17' }), { sale: anti, over: false });
+  assert.equal(pickSale([anti], { P: 10 }, { kind: 'massage', serviceId: 'anti', date: '2026-12-17' }), null);
+});
+
+test('debtOf', () => {
+  assert.equal(debtOf({ id: 's', price: 80 }, [{ sale_id: 's', amount: 30 }, { sale_id: 'x', amount: 99 }]), 50);
+  assert.equal(debtOf({ id: 's', price: 80 }, [{ sale_id: 's', amount: 100 }]), 0);
+});
+
+test('toCSV escapes', () => {
+  const out = toCSV([{ n: 'a;b', t: 'he said "hi"\nok' }], [['n', 'n'], ['t', 't']]);
+  assert.equal(out, '﻿n;t\r\n"a;b";"he said ""hi""\nok"');
+  assert.equal(toCSV([{ a: null, b: 0 }], [['a', 'A'], ['b', 'B']]), '﻿A;B\r\n;0');
+});
