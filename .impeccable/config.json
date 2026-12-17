@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "pulsing-dot",
+        "value": "*",
+        "files": [
+          "index.html"
+        ],
+        "createdAt": "2026-12-17T21:30:32.295Z",
+        "reason": "Dot marks a live workout whose timer is actually running; it disappears when the workout is finished or discarded"
+      }
+    ]
+  }
+}
