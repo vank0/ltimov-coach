@@ -841,6 +841,12 @@ const A={
  async apSet(id,x){const a=S.appts.find(a=>a.id===id);const ok=a.status==='done'?await unmarkDone(a,x):(a.status=x,await db.save('appts',a));if(!ok)return;dlg.close();toast(x==='cancel'?'Часът е отменен — посещението не се отчита.':'Часът е планиран отново.');render()},
  async apDone(id){const a=S.appts.find(a=>a.id===id);if(a.kind==='Тренировка'){openLogger(a.client_id,{apptId:id,date:a.date});return}
   if(!await markDone(a))return;dlg.close();const s=S.sales.find(x=>x.id===a.sale_id);toast(s?`Отбелязан като проведен · ${s.name}${s.note==='авт.'?` — продажба ${money(s.price)}`:''}.`:'Отбелязан като проведен.');render()},
+ async dupAppt(id){const as=id.split(',').map(i=>S.appts.find(a=>a.id===i)),to=addD(as[0].date,7);
+  for(const a of as)if(!await db.save('appts',{id:uid(),client_id:a.client_id,date:to,time:a.time,dur:a.dur,kind:a.kind,service_id:a.service_id,status:'planned',note:a.note,sale_id:null}))return;
+  cal.d=to;render();toast(`Копирано за ${fDL(to)}, ${as[0].time}.`)},
+ delAppt:id=>{const as=id.split(',').map(i=>S.appts.find(a=>a.id===i));dConfirm(as.length>1?`Да изтрия ли всичките ${as.length} часа в ${as[0].time}?`:`Да изтрия ли часа на ${esc(name(byId(as[0].client_id)))} в ${as[0].time}? Записаната тренировка (ако има) остава в историята.`,'Изтрий',async()=>{
+  for(const a of as){if(a.status==='done'&&!await unmarkDone(a,'cancel'))return;if(!await db.del('appts',a.id))return}
+  toast(as.length>1?'Часовете са изтрити.':'Часът е изтрит.');render()})},
  calM:(_,x)=>{cal.m=x;render()},
  calNav:(_,x)=>{cal.d=addD(cal.d,7*x);render()},
  calToday:()=>{cal.d=TODAY;render()},
@@ -881,7 +887,7 @@ const A={
 
 /* ---------- events ---------- */
 const run=(f,...a)=>Promise.resolve().then(()=>f(...a)).catch(err=>{console.error(err);toast('Нещо се обърка: '+(err?.message||err))});
-document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b.dataset.dragged)return;e.preventDefault();const f=A[b.dataset.act];if(f)run(f,b.dataset.id,b.dataset.x,b,e)});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;if(Date.now()<noClickUntil&&b.closest('.cg')){e.preventDefault();return}e.preventDefault();const f=A[b.dataset.act];if(f)run(f,b.dataset.id,b.dataset.x,b,e)});
 document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='lf'){run(A.login);return}e.target.closest('dialog')?.querySelector('[data-primary]')?.click()});
 document.addEventListener('input',e=>{
  const t=e.target;
@@ -906,6 +912,75 @@ addEventListener('hashchange',()=>S&&render());
 wide.addEventListener('change',()=>S&&render());
 let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(drawCharts,120)});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible'||!S||dlg.open)return;TODAY=iso(new Date());run(async()=>{await loadAll();render()})});
+
+/* ---------- calendar: drag to move, context menu ---------- */
+// mouse: press and move. touch/pen: hold 400 ms, then move (a plain swipe scrolls). Hold without moving, or right click: menu.
+let drag=null,noClickUntil=0;
+const evAppts=el=>el.dataset.id.split(',').map(id=>S.appts.find(a=>a.id===id)).filter(Boolean);
+document.addEventListener('pointerdown',e=>{
+ const el=e.target.closest('.ev');closeCtx(e);if(!el||e.button!==0)return;
+ const as=evAppts(el),col=el.closest('.cg-col'),r=el.getBoundingClientRect();
+ drag={el,as,col,x:e.clientX,y:e.clientY,pt:e.pointerType,id:e.pointerId,on:false,long:false,grab:e.clientY-r.top,movable:as.every(a=>a.status!=='done')};
+ if(drag.pt!=='mouse')drag.timer=setTimeout(()=>{if(!drag)return;drag.long=true;navigator.vibrate?.(10);el.classList.add('lift')},400);
+});
+document.addEventListener('pointermove',e=>{
+ if(!drag||e.pointerId!==drag.id)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y,far=Math.hypot(dx,dy);
+ if(!drag.on){
+  if(drag.pt!=='mouse'&&!drag.long){if(far>8){clearTimeout(drag.timer);drag=null}return} // let the page scroll
+  if(far<(drag.pt==='mouse'?4:6)||!drag.movable)return;
+  drag.on=true;drag.el.classList.add('drag');drag.el.setPointerCapture?.(e.pointerId);
+ }
+ const col=document.elementsFromPoint(e.clientX,e.clientY).find(x=>x.classList?.contains('cg-col'))||drag.col;
+ const[h0,h1]=col.dataset.h.split(',').map(Number),r=col.getBoundingClientRect(),dur=drag.as[0].dur;
+ let m=h0*60+Math.round(((e.clientY-drag.grab-r.top)/r.height*(h1-h0)*60)/15)*15;m=Math.max(0,Math.min(24*60-dur,m));
+ if(col!==drag.el.parentElement){col.appendChild(drag.el);drag.el.style.left='2px';drag.el.style.width='calc(100% - 4px)'}
+ drag.el.style.top=`calc(var(--h)*${(m/60-h0).toFixed(3)})`;drag.to={date:col.dataset.x,time:fromMin(m)};drag.el.dataset.t=drag.to.time;
+});
+// once a touch drag has started, the page must not scroll under the finger
+document.addEventListener('touchmove',e=>{if(drag?.long)e.preventDefault()},{passive:false});
+function endDrag(e,cancel){
+ if(!drag||e.pointerId!==drag.id)return;const d=drag;drag=null;clearTimeout(d.timer);d.el.classList.remove('lift');
+ if(d.on){noClickUntil=Date.now()+400;const a=d.as[0];
+  if(cancel||!d.to||(d.to.date===a.date&&d.to.time===a.time)){render();return}
+  run(moveAppts,d.as.map(a=>a.id),d.to.date,d.to.time);return}
+ if(d.long&&!cancel){noClickUntil=Date.now()+400;openCtx(d.el,e.clientX,e.clientY)}
+}
+document.addEventListener('pointerup',e=>endDrag(e,false));
+document.addEventListener('pointercancel',e=>endDrag(e,true));
+document.addEventListener('contextmenu',e=>{const el=e.target.closest('.ev');if(!el)return;e.preventDefault();if(e.pointerType&&e.pointerType!=='mouse'||drag?.pt&&drag.pt!=='mouse')return;openCtx(el,e.clientX,e.clientY)});
+async function moveAppts(ids,date,time){
+ const as=ids.map(id=>S.appts.find(a=>a.id===id)),old=as.map(a=>({a,date:a.date,time:a.time}));
+ for(const a of as){a.date=date;a.time=time;if(!await db.save('appts',a))return}
+ cal.d=date;render();
+ toast(`${as.length>1?'Часът на групата е':'Часът е'} преместен: ${fDL(date)}, ${time}.`,{undo:()=>run(async()=>{for(const o of old){o.a.date=o.date;o.a.time=o.time;await db.save('appts',o.a)}cal.d=old[0].date;render();toast('Върнато.')})});
+}
+function openCtx(el,x,y){
+ const as=evAppts(el),a=as[0],one=as.length===1,ids=as.map(a=>a.id).join(',');
+ const it=(act,label,o={})=>`<button role="menuitem" data-act="${act}" data-id="${o.id||a.id}"${o.x?` data-x="${o.x}"`:''}${o.cls?` class="${o.cls}"`:''}>${label}</button>`;
+ const items=[it('ev','Отвори',{id:ids})];
+ if(one&&a.status==='planned'){
+  items.push(a.kind==='Тренировка'?it('logAppt','Започни тренировка'):it('apDone','Отбележи проведен'));
+  items.push(it('apSet','Отмени часа',{x:'cancel'}));
+ }else if(one)items.push(it('apSet','Върни като планиран',{x:'planned'}));
+ items.push(it('dupAppt','Дублирай за следващата седмица',{id:ids}),it('delAppt',one?'Изтрий':`Изтрий всички (${as.length})`,{id:ids,cls:'danger'}));
+ const m=$('#ctx');m.innerHTML=items.join('');m.hidden=false;
+ const r=m.getBoundingClientRect(),W=innerWidth,H=innerHeight;
+ if(x==null){const er=el.getBoundingClientRect();x=er.left+8;y=er.top+8}
+ m.style.left=Math.max(8,Math.min(x,W-r.width-8))+'px';m.style.top=Math.max(8,Math.min(y,H-r.height-8))+'px';
+ m.querySelector('button').focus();
+}
+function closeCtx(e){const m=$('#ctx');if(!m||m.hidden||(e&&m.contains(e.target)))return;m.hidden=true}
+$('#ctx').addEventListener('click',()=>setTimeout(closeCtx));
+addEventListener('scroll',()=>closeCtx(),{passive:true});
+addEventListener('resize',()=>closeCtx());
+document.addEventListener('keydown',e=>{
+ const m=$('#ctx');
+ if(!m.hidden){const bs=[...m.querySelectorAll('button')],i=bs.indexOf(document.activeElement);
+  if(e.key==='Escape'){m.hidden=true;e.preventDefault()}
+  else if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();bs[(i+(e.key==='ArrowDown'?1:-1)+bs.length)%bs.length].focus()}
+  return}
+ const el=document.activeElement?.closest?.('.ev');if(el&&(e.key==='ContextMenu'||(e.shiftKey&&e.key==='F10'))){e.preventDefault();openCtx(el)}
+});
 
 /* ---------- boot ---------- */
 async function start(){

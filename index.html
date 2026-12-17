@@ -349,6 +349,14 @@ legend{font-family:var(--h);font-weight:400;font-size:22px;color:var(--ink);marg
 .cg-now{position:absolute;left:0;right:0;height:2px;background:var(--v2);z-index:3;pointer-events:none}
 .cg-now::before{content:'';position:absolute;left:-1px;top:-3px;width:8px;height:8px;border-radius:1px;background:var(--v2)}
 button.lr-m{text-align:left}
+.ev.lift{outline:2px solid var(--v2);outline-offset:1px}
+.ev.drag{z-index:5;box-shadow:0 8px 24px oklch(0 0 0 / .35);opacity:.92;cursor:grabbing;transition:none}
+.ev.drag::after{content:attr(data-t);position:absolute;right:4px;bottom:3px;font-family:var(--d);font-size:12px;background:var(--ink);color:var(--bg);padding:1px 5px;border-radius:3px}
+#ctx{position:fixed;z-index:60;min-width:230px;display:grid;padding:6px;background:var(--s1);border:1px solid var(--rule2);border-radius:8px;box-shadow:0 12px 32px oklch(0 0 0 / .35)}
+#ctx[hidden]{display:none}
+#ctx button{text-align:left;padding:0 12px;min-height:44px;border-radius:5px;font-size:15px;font-weight:500}
+#ctx button:hover,#ctx button:focus-visible{background:var(--s2);outline:none}
+#ctx button.danger{color:var(--bad)}
 
 /* finance */
 .bars{display:grid;gap:10px;margin-top:16px}
@@ -395,6 +403,7 @@ dialog::backdrop{background:oklch(.1 .01 55 / .72)}
 </nav>
 <main id="main"></main>
 <dialog id="dlg"></dialog>
+<div id="ctx" role="menu" aria-label="Действия с часа" hidden></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <script type="module" src="app.js"></script>
 </body>
