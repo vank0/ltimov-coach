@@ -1,7 +1,8 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { loginEmail, couponCheck, discountOf, saleUsage, saleState, pickSale, debtOf, toCSV } from './logic.js';
 
-const sb = createClient('https://hkdyuzxdugxogntnnkik.supabase.co', 'sb_publishable_Ig1zFuThi9Kv18Tm6vwaew_sWRzh0uS');
+const SB_URL='https://hkdyuzxdugxogntnnkik.supabase.co',SB_KEY='sb_publishable_Ig1zFuThi9Kv18Tm6vwaew_sWRzh0uS';
+const sb = createClient(SB_URL, SB_KEY);
 
 /* ---------- helpers ---------- */
 const $=s=>document.querySelector(s);
@@ -131,6 +132,7 @@ const tplProg=t=>({name:t.name,repeat:true,days:clone(t.days).map(d=>({...d,id:u
 // S.<key> holds the rows of table TB[key]; rows are snake_case as in the DB.
 const TB={clients:'clients',services:'services',coupons:'coupons',sales:'sales',payments:'payments',appts:'appointments',workouts:'workouts',measures:'measures',exercises:'exercises',templates:'templates',photos:'photos'};
 let S=null,me=null;
+const mfa={on:null,pending:null}; // on: id of the verified TOTP factor
 const snap=new Map(); // id → last saved JSON, for rollback when a write fails
 const keep=r=>{snap.set(r.id,JSON.stringify(r));return r};
 async function selectAll(t){
@@ -315,6 +317,12 @@ function vLogin(err=''){
  <label>Потребител<input name="u" autocomplete="username" autocapitalize="none" required autofocus></label>
  <label>Парола<input name="p" type="password" autocomplete="current-password" required></label>
  ${err?`<p class="err" role="alert">${esc(err)}</p>`:''}<button class="btn pri wide" data-act="login">Вход</button></form></div>`;
+}
+function vCode(err=''){
+ return `<div class="login"><form id="lf" class="login-f"><div class="brand big">${LOGO}<b>Тимов</b></div><h1>Код за вход</h1>
+ <p class="mute" style="margin:0">Отвори приложението за кодове на телефона и въведи 6-цифрения код за „Тимов“.</p>
+ <label>Код<input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required autofocus></label>
+ ${err?`<p class="err" role="alert">${esc(err)}</p>`:''}<button class="btn pri wide" data-act="mfaLogin">Потвърди</button><button class="btn ghost wide" type="button" data-act="mfaOut">Изход</button></form></div>`;
 }
 function vToday(){
  const ap=S.appts.filter(a=>a.date===TODAY).sort(byTime),act=ap.filter(a=>a.status!=='cancel');
@@ -533,7 +541,8 @@ function sExport(){
 function sGeneral(){
  const t=localStorage.getItem('theme')||'system';
  return `<section>${hd('Тема')}<div class="chips" style="margin:14px 0 0">${[['system','Като системата'],['light','Светла'],['dark','Тъмна']].map(([k,l])=>`<button class="chip ${t===k?'on':''}" data-act="theme" data-x="${k}">${l}</button>`).join('')}</div></section>
- <section class="sec">${hd('Профил')}<p class="mute" style="margin:14px 0 16px">Влязъл като ${esc(me?.email?.replace(/@ltimov\.eu$/,''))}.</p><div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn" data-act="dPass">Смени паролата</button><button class="btn" data-act="logout">${I('out',18)}Изход</button></div></section>`;
+ <section class="sec">${hd('Профил')}<p class="mute" style="margin:14px 0 16px">Влязъл като ${esc(me?.email?.replace(/@ltimov\.eu$/,''))}.</p><div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn" data-act="dPass">Смени паролата</button><button class="btn" data-act="logout">${I('out',18)}Изход</button></div></section>
+ <section class="sec">${hd('Двуфакторно влизане',mfa.on?stt('включено','ok'):stt('изключено','n'))}<p class="mute" style="margin:14px 0 16px">${mfa.on?'При вход освен паролата се иска и код от приложението на телефона.':'Освен паролата при вход се иска и код от приложение на телефона (Google Authenticator, Microsoft Authenticator, 1Password и др.).'}</p>${mfa.on?`<button class="btn" data-act="mfaOff">Изключи</button>`:`<button class="btn pri" data-act="mfaOn">Включи</button>`}</section>`;
 }
 function setTheme(t){
  if(t==='system')localStorage.removeItem('theme');else localStorage.setItem('theme',t);
@@ -550,7 +559,7 @@ function route(){
 }
 let lastKey='';
 function render(){
- if(!S){document.body.classList.add('out');$('#main').innerHTML=vLogin(render.err||'');return}
+ if(!S){document.body.classList.add('out');$('#main').innerHTML=render.mfa?vCode(render.err||''):vLogin(render.err||'');return}
  document.body.classList.remove('out');
  const r=route(),nav=r.v==='client'?'clients':r.v;
  document.querySelectorAll('#nav a').forEach(a=>{if(a.dataset.v===nav)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
@@ -795,14 +804,41 @@ const A={
   const f=$('#lf');if(!f.reportValidity())return;const u=f.u.value,p=f.p.value;
   const{data,error}=await sb.auth.signInWithPassword({email:loginEmail(u),password:p});
   if(error){render.err=/invalid/i.test(error.message)?'Грешно име или парола.':'Входът не успя — провери връзката.';render();return}
-  render.err='';me=data.user;await start();
+  render.err='';me=data.user;await enter();
  },
+ async mfaLogin(){
+  const f=$('#lf');if(!f.reportValidity())return;
+  const{data:l}=await sb.auth.mfa.listFactors();const fac=l?.totp?.[0];
+  const{error}=fac?await sb.auth.mfa.challengeAndVerify({factorId:fac.id,code:f.code.value.trim()}):{error:{message:'no factor'}};
+  if(error){render.err=/invalid|expired/i.test(error.message)?'Грешен или изтекъл код — опитай със следващия.':'Проверката не успя — провери връзката.';render();return}
+  render.err='';render.mfa=false;await enter();
+ },
+ mfaOut:async()=>{await sb.auth.signOut();render.mfa=false;render.err='';S=null;me=null;render()},
+ async mfaOn(){
+  const{data:l}=await sb.auth.mfa.listFactors();
+  for(const f of (l?.all||[]).filter(f=>f.status==='unverified'))await sb.auth.mfa.unenroll({factorId:f.id});
+  const{data,error}=await sb.auth.mfa.enroll({factorType:'totp',friendlyName:'Тимов',issuer:'Тимов'});
+  if(error){toast('Не успях да започна настройката — опитай пак.');return}
+  mfa.pending=data.id;
+  dlgSet(`${dh('Двуфакторно влизане')}<form id="df" class="db"><p>1. Сканирай кода с приложението за кодове на телефона.</p><img src="${esc(data.totp.qr_code)}" alt="QR код за приложението" width="200" height="200" style="display:block;margin:8px auto;background:#fff;padding:8px;border-radius:8px"><p class="hint">Не можеш да сканираш? Въведи ръчно ключа: <code style="word-break:break-all;user-select:all">${esc(data.totp.secret)}</code></p><p>2. Въведи 6-цифрения код, който показва приложението.</p><div class="fg"><label>Код<input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></label></div></form><div class="df"><button class="btn" data-act="close">Отказ</button><button class="btn pri" data-act="mfaConfirm" data-primary>Включи</button></div>`);
+ },
+ async mfaConfirm(){
+  const f=$('#df');if(!valid())return;
+  const{error}=await sb.auth.mfa.challengeAndVerify({factorId:mfa.pending,code:f.code.value.trim()});
+  if(error){f.code.setCustomValidity('Грешен или изтекъл код — въведи следващия.');f.reportValidity();return}
+  mfa.on=mfa.pending;mfa.pending=null;dlg.close();toast('Двуфакторното влизане е включено.');render();
+ },
+ mfaOff:()=>dConfirm('Да изключа ли двуфакторното влизане? След това за вход стига само паролата.','Изключи',async()=>{
+  const{error}=await sb.auth.mfa.unenroll({factorId:mfa.on});
+  if(error){toast('Не успях да го изключа — опитай пак.');return}
+  mfa.on=null;await sb.auth.refreshSession();toast('Двуфакторното влизане е изключено.');render()}),
  retry:()=>start(),
  // no email involved: the current password proves it's him, then auth.updateUser sets the new one
  dPass:()=>dlgSet(`${dh('Смени паролата')}<form id="df" class="db"><div class="fg"><label style="grid-column:1/-1">Сегашна парола<input name="old" type="password" required autocomplete="current-password"></label><label>Нова парола<input name="pw" type="password" required minlength="8" autocomplete="new-password"></label><label>Новата още веднъж<input name="pw2" type="password" required autocomplete="new-password"></label></div></form><div class="df"><button class="btn" data-act="close">Отказ</button><button class="btn pri" data-act="savePass" data-primary>Смени</button></div>`),
  async savePass(){const f=$('#df');if(!valid())return;if(f.pw2.value!==f.pw.value){f.pw2.setCustomValidity('Паролите не съвпадат.');f.reportValidity();return}
-  const{error:e1}=await sb.auth.signInWithPassword({email:me.email,password:f.old.value});
-  if(e1){f.old.setCustomValidity(/invalid/i.test(e1.message)?'Сегашната парола е грешна.':'Проверката не успя — провери връзката.');f.reportValidity();return}
+  // checked with a bare request: signing in again through the client would swap the 2FA session for a password-only one
+  let r;try{r=await fetch(SB_URL+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({email:me.email,password:f.old.value})})}catch{r=null}
+  if(!r?.ok){f.old.setCustomValidity(r&&r.status===400?'Сегашната парола е грешна.':'Проверката не успя — провери връзката.');f.reportValidity();return}
   const{error}=await sb.auth.updateUser({password:f.pw.value});
   if(error){toast(/same|different/i.test(error.message)?'Новата парола трябва да е различна от сегашната.':'Паролата не беше сменена — опитай пак.');return}
   dlg.close();toast('Паролата е сменена.')},
@@ -952,7 +988,7 @@ const A={
 /* ---------- events ---------- */
 const run=(f,...a)=>Promise.resolve().then(()=>f(...a)).catch(err=>{console.error(err);toast('Нещо се обърка: '+(err?.message||err))});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;if(Date.now()<noClickUntil&&b.closest('.cg')){e.preventDefault();return}e.preventDefault();const f=A[b.dataset.act];if(f)run(f,b.dataset.id,b.dataset.x,b,e)});
-document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='lf'){run(A.login);return}e.target.closest('dialog')?.querySelector('[data-primary]')?.click()});
+document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='lf'){run(render.mfa?A.mfaLogin:A.login);return}e.target.closest('dialog')?.querySelector('[data-primary]')?.click()});
 document.addEventListener('input',e=>{
  const t=e.target;
  if(t.id==='cq'){cq=t.value;const r=route();$('#clist').innerHTML=clientList(r.id);return}
@@ -1047,6 +1083,13 @@ document.addEventListener('keydown',e=>{
 });
 
 /* ---------- boot ---------- */
+// a password-only session of an account with 2FA stops at the code screen
+async function enter(){
+ const{data}=await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+ if(data?.nextLevel==='aal2'&&data.currentLevel!=='aal2'){S=null;render.mfa=true;render();return}
+ const{data:l}=await sb.auth.mfa.listFactors();mfa.on=l?.totp?.[0]?.id||null;
+ await start();
+}
 async function start(){
  $('#main').innerHTML='<p class="empty">Зареждане…</p>';
  try{await loadAll()}catch(e){console.error(e);S=null;document.body.classList.add('out');$('#main').innerHTML=`<div class="login"><div class="login-f"><div class="brand big">${LOGO}<b>Тимов</b></div><p class="err" role="alert">Данните не се заредиха — провери връзката.</p><button class="btn pri wide" data-act="retry">Опитай пак</button></div></div>`;return}
@@ -1054,6 +1097,6 @@ async function start(){
 }
 setTheme(localStorage.getItem('theme')||'system');
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>setTheme(localStorage.getItem('theme')||'system'));
-sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'&&S){S=null;me=null;render()}});
+sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'&&(S||render.mfa)){S=null;me=null;render.mfa=false;render()}});
 const{data:{session}}=await sb.auth.getSession();
-if(session){me=session.user;await start()}else render();
+if(session){me=session.user;await enter()}else render();
