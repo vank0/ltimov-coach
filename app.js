@@ -413,7 +413,7 @@ function progView(c,p){
 function tProgram(c){
  const p=c.program;
  if(!p)return `${hd('Няма програма')}<p class="mute" style="margin:14px 0 18px">Започни от готова програма или от нулата.</p><div class="row"><button class="btn pri" data-act="tplPick" data-id="${c.id}">Готова програма</button><button class="btn" data-act="newProg" data-id="${c.id}">От нулата</button></div>`;
- return `<header class="top" style="margin-bottom:26px"><div><h2 style="font-size:clamp(28px,3.4vw,36px)">${esc(p.name)}</h2><p class="mute" style="margin-top:8px">${pl(p.days.length,'ден','дни')} в седмицата${p.repeat?' · повтаря се всяка седмица':''}</p></div><div class="row"><button class="btn sm" data-act="editProg" data-id="${c.id}">${I('edit',17)}Редактирай</button><button class="btn sm" data-act="tplPick" data-id="${c.id}">Готова програма</button><button class="btn sm ghost" data-act="saveTpl" data-id="${c.id}">Запази като готова</button></div></header>
+ return `<header class="top" style="margin-bottom:26px"><div><h2 style="font-size:clamp(28px,3.4vw,36px)">${esc(p.name)}</h2><p class="mute" style="margin-top:8px">${pl(p.days.length,'ден','дни')} в седмицата${p.repeat?' · повтаря се всяка седмица':''}</p></div><div class="row"><button class="btn sm" data-act="editProg" data-id="${c.id}">${I('edit',17)}Редактирай</button><button class="btn sm" data-act="tplPick" data-id="${c.id}">Готова програма</button><button class="btn sm ghost" data-act="saveTpl" data-id="${c.id}">Запази като готова</button><button class="btn sm ghost danger" data-act="delProg" data-id="${c.id}">${I('trash',16)}Премахни</button></div></header>
  <div class="cols">${progView(c,p)}</div>`;
 }
 function tHistory(c){
@@ -595,7 +595,14 @@ dlg.addEventListener('cancel',e=>e.preventDefault());
 const form=()=>Object.fromEntries(new FormData($('#df')));
 // error bubble at the field, in Bulgarian whatever the browser language; blank-only text counts as empty
 function valid(){const f=$('#df');for(const el of f.querySelectorAll('[required]'))el.setCustomValidity(!el.value.trim()?'Попълни това поле.':el.inputMode==='decimal'&&!(pnum(el.value)>0)?'Въведи число над нула.':'');return f.reportValidity()}
-function toast(t,o={}){const el=$('#toast');el.innerHTML=`<span>${esc(t)}</span>${o.undo?'<button data-act="undo">Отмени</button>':''}`;toast.undo=o.undo||null;el.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>{el.classList.remove('on');toast.undo=null},o.undo?6000:3200)}
+const toastEl=$('#toast');
+function toast(t,o={}){const el=toastEl;
+ // inside an open modal it must live in the dialog's subtree, or the modal makes it inert (no "Отмени")
+ const host=dlg.open?dlg:document.body;if(el.parentNode!==host)host.appendChild(el);el.innerHTML=`<span>${esc(t)}</span>${o.undo?'<button data-act="undo">Отмени</button>':''}`;toast.undo=o.undo||null;
+ // re-entering the top layer puts it above whatever dialog opened since
+ if(el.showPopover){if(el.matches(':popover-open'))el.hidePopover();el.showPopover()}
+ requestAnimationFrame(()=>el.classList.add('on'));clearTimeout(toast.h);
+ toast.h=setTimeout(()=>{el.classList.remove('on');toast.undo=null;toast.h=setTimeout(()=>el.hidePopover?.(),250)},o.undo?6000:3200)}
 let confirmFn=null;
 function dConfirm(text,yes,fn){confirmFn=fn;dlgSet(`${dh('Потвърди')}<div class="db"><p>${text}</p></div><div class="df"><button class="btn" data-act="close">Отказ</button><button class="btn pri" data-act="confirmYes" data-primary>${yes}</button></div>`)}
 let pickCb=null;
@@ -769,7 +776,7 @@ function renderPE(){
   ${d.ex.map((e,j)=>`<div class="pe-r"><button class="pe-n" data-act="peSwap" data-x="${i}.${j}" aria-label="Смени ${esc(e.n)}"><b>${esc(e.n)}</b><small>${esc(e.g)}${e.note?' · '+esc(e.note):''}</small></button><label>Серии<input inputmode="numeric" data-pe="d.${i}.e.${j}.sets" value="${e.sets}"></label><label>Повторения<input data-pe="d.${i}.e.${j}.reps" value="${esc(e.reps)}"></label><label>кг<input inputmode="decimal" data-pe="d.${i}.e.${j}.kg" value="${e.kg||''}" placeholder="—"></label><button class="ib" data-act="peDelEx" data-x="${i}.${j}" aria-label="Премахни ${esc(e.n)}">${I('x',16)}</button></div>`).join('')}
   <button class="btn ghost sm" data-act="peAddEx" data-x="${i}" style="justify-self:start">${I('plus',16)}Упражнение</button></article>`).join('')}
  <button class="btn wide" data-act="peAddDay">${I('plus')}Добави ден</button></div>
- <div class="df"><button class="btn" data-act="close">Отказ</button><button class="btn pri" data-act="peSave" data-primary>${I('check',18)}Запази</button></div>`,'wide full','pe');
+ <div class="df">${pe.mode==='client'&&c?.program?`<button class="btn danger" data-act="delProg" data-id="${c.id}">${I('trash',16)}Премахни</button><span class="mute"></span>`:''}<button class="btn" data-act="close">Отказ</button><button class="btn pri" data-act="peSave" data-primary>${I('check',18)}Запази</button></div>`,'wide full','pe');
 }
 async function savePE(){
  const P=clone(pe.prog);P.days=P.days.filter(d=>d.ex.length);
@@ -812,7 +819,7 @@ async function delSaleRows(id){
 const A={
  close:()=>dlg.close(),
  quick:dQuick,
- undo:()=>{const f=toast.undo;toast.undo=null;$('#toast').classList.remove('on');f&&f()},
+ undo:()=>{const f=toast.undo;toast.undo=null;toastEl.classList.remove('on');f&&f()},
  confirmYes:()=>{const f=confirmFn;dlg.close();f&&f()},
  pickC:id=>{const f=pickCb;f&&f(id)},
  async login(){
@@ -953,6 +960,9 @@ const A={
  tplPick:id=>dTplPick(id),
  useTpl(id,x){const c=byId(id),r=applyClient(tplProg(allTpl().find(t=>t.id===x)),c);openPE({mode:'client',cid:id,prog:r.prog,swaps:r.swaps})},
  delTpl:id=>{const t=S.templates.find(t=>t.id===id);dConfirm(`Да изтрия ли готовата програма „${esc(t.name)}“?`,'Изтрий',async()=>{if(await db.del('templates',id))toast('Изтрита.')})},
+ delProg:id=>{const c=byId(id),old=c.program;dConfirm(`Да премахна ли програмата „${esc(old.name)}“ на ${esc(name(c))}? Записаните тренировки остават в историята.`,'Премахни',async()=>{
+  c.program=null;if(!await db.save('clients',c))return;render();
+  toast('Програмата е премахната.',{undo:async()=>{c.program=old;if(await db.save('clients',c))render()}})})},
  editProg:id=>openPE({mode:'client',cid:id,prog:clone(byId(id).program)}),
  newProg:id=>openPE({mode:'client',cid:id,prog:{name:'Нова програма',repeat:true,days:[{id:uid(),name:'Ден 1',wd:null,ex:[]}]}}),
  async saveTpl(id){if(await db.save('templates',progToTpl(byId(id).program)))toast('Добавена в готовите програми.')},

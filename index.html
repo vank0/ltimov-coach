@@ -389,7 +389,7 @@ dialog::backdrop{background:oklch(.1 .01 55 / .72)}
  dialog,dialog.wide{width:100%;max-width:100%;margin:auto 0 0;border-radius:12px 12px 0 0;border-width:1px 0 0;max-height:94dvh}
  dialog.full{height:100dvh;max-height:100dvh;border-radius:0}
 }
-#toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translate(-50%,16px);opacity:0;pointer-events:none;display:flex;align-items:center;gap:14px;background:var(--ink);color:var(--bg);font-weight:600;padding:12px 18px;border-radius:6px;max-width:calc(100% - 32px);z-index:50;transition:opacity .2s,transform .2s;font-size:15px}
+#toast{inset:auto;margin:0;border:0;overflow:visible;position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translate(-50%,16px);opacity:0;pointer-events:none;display:flex;align-items:center;gap:14px;background:var(--ink);color:var(--bg);font-weight:600;padding:12px 18px;border-radius:6px;max-width:calc(100% - 32px);z-index:50;transition:opacity .2s,transform .2s;font-size:15px}
 #toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
 #toast button{color:var(--bg);text-decoration:underline;text-underline-offset:3px;font-weight:700;min-height:32px}
 @media(min-width:900px){#toast{bottom:28px}}
@@ -455,7 +455,7 @@ dialog::backdrop{transition:background .25s,backdrop-filter .25s,overlay .28s al
 <main id="main"></main>
 <dialog id="dlg"></dialog>
 <div id="ctx" role="menu" aria-label="Действия с часа" hidden></div>
-<div id="toast" role="status" aria-live="polite"></div>
+<div id="toast" role="status" aria-live="polite" popover="manual"></div>
 <script type="module" src="app.js"></script>
 </body>
 </html>
