@@ -55,3 +55,31 @@ export function toCSV(rows, cols) {
   };
   return '﻿' + [cols.map(c => cell(c[1])).join(';'), ...rows.map(r => cols.map(c => cell(r[c[0]])).join(';'))].join('\r\n');
 }
+
+// Move one item of `arr` (in place) from index `from` to `to`.
+export function move(arr, from, to) {
+  const [x] = arr.splice(from, 1);
+  arr.splice(Math.max(0, Math.min(to, arr.length)), 0, x);
+  return arr;
+}
+
+const num = v => { const n = parseFloat(String(v ?? '').replace(',', '.')); return isFinite(n) ? n : 0; };
+
+// What a finished workout keeps: sets with reps/time > 0, exercises with at least one such set.
+export const finishEx = ex => ex
+  .map(e => ({ n: e.n, g: e.g, target: e.target, sets: e.sets.filter(s => num(s.r) > 0).map(s => ({ kg: num(s.kg), r: num(s.r) })) }))
+  .filter(e => e.sets.length);
+
+const fold = s => String(s ?? '').toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
+
+// Catalogue search: every word of `q` in the Bulgarian or English name; `g` exact group;
+// `f` = {key: [values]}: OR inside a key, AND across keys; an entry without the key fails it.
+export function exFilter(list, { q = '', g = '', f = {} } = {}) {
+  const words = fold(q).split(/\s+/).filter(Boolean);
+  const fs = Object.entries(f).filter(([, v]) => v?.length);
+  return list.filter(e => {
+    if (g && e.g !== g) return false;
+    if (words.length) { const t = fold(e.n + ' ' + (e.en || '')); if (!words.every(w => t.includes(w))) return false; }
+    return fs.every(([k, vs]) => { const v = e[k]; return v != null && (Array.isArray(v) ? v.some(x => vs.includes(x)) : vs.includes(v)); });
+  });
+}

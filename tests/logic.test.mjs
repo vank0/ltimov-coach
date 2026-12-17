@@ -89,3 +89,35 @@ test('pickSale ignores packs that start after the visit', () => {
   assert.deepEqual(pickSale([A, F], { A: 12, F: 0 }, { kind: 'training', date: '2026-12-17' }), { sale: A, over: true });
   assert.equal(pickSale([F], {}, { kind: 'training', date: '2026-12-17' }), null);
 });
+
+import { move, finishEx, exFilter } from '../logic.js';
+
+test('move reorders in place', () => {
+  assert.deepEqual(move(['a', 'b', 'c'], 0, 2), ['b', 'c', 'a']);
+  assert.deepEqual(move(['a', 'b', 'c'], 2, 0), ['c', 'a', 'b']);
+  assert.deepEqual(move(['a', 'b', 'c'], 1, 9), ['a', 'c', 'b']);
+});
+
+test('finishEx keeps only logged sets and exercises that have one', () => {
+  const ex = [
+    { n: 'Клек', g: 'Крака', target: '8-10', why: 'x', last: 'y', sets: [{ kg: '60,5', r: '8' }, { kg: 60, r: '' }] },
+    { n: 'Планк', g: 'Корем', target: '30 сек', sets: [{ kg: '', r: 0 }] },
+  ];
+  assert.deepEqual(finishEx(ex), [{ n: 'Клек', g: 'Крака', target: '8-10', sets: [{ kg: 60.5, r: 8 }] }]);
+});
+
+test('exFilter: text in either language, group, facets OR inside AND across', () => {
+  const L = [
+    { n: 'Лежанка с щанга', en: 'Barbell Bench Press', g: 'Гърди', eq: 'Barbell', m: ['chest', 'triceps'] },
+    { n: 'Лежанка с дъмбели', en: 'Dumbbell Bench Press', g: 'Гърди', eq: 'Dumbbell', m: ['chest'] },
+    { n: 'Клек с щанга', en: 'Barbell Squat', g: 'Крака', eq: 'Barbell', m: ['quads'] },
+    { n: 'Хип тръст', g: 'Седалище' },
+  ];
+  const names = r => r.map(e => e.n);
+  assert.deepEqual(names(exFilter(L, { q: 'BENCH' })), ['Лежанка с щанга', 'Лежанка с дъмбели']);
+  assert.deepEqual(names(exFilter(L, { q: 'лежанка щанга' })), ['Лежанка с щанга']);
+  assert.deepEqual(names(exFilter(L, { g: 'Крака' })), ['Клек с щанга']);
+  assert.deepEqual(names(exFilter(L, { f: { eq: ['Barbell', 'Dumbbell'], m: ['chest'] } })), ['Лежанка с щанга', 'Лежанка с дъмбели']);
+  assert.deepEqual(names(exFilter(L, { f: { m: ['triceps'] } })), ['Лежанка с щанга']);
+  assert.deepEqual(names(exFilter(L, { f: { eq: [] } })).length, 4);
+});
