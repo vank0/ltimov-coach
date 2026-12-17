@@ -566,7 +566,8 @@ $('#nav .fab').innerHTML=I('plus',24)+'<span>Бързо добавяне</span>'
 const dlg=$('#dlg');
 const scr={};
 function dlgSet(html,cls='',key=cls){const b=dlg.querySelector('.db');if(dlg.open&&b)scr[dlg.dataset.k]=b.scrollTop;else for(const k in scr)delete scr[k];dlg.className=cls;dlg.dataset.k=key;dlg.innerHTML=html;if(!dlg.open)dlg.showModal();const nb=dlg.querySelector('.db');if(nb&&scr[key])nb.scrollTop=scr[key]}
-dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
+// closes only through its own buttons: a stray tap on the backdrop or Esc must not lose what was typed
+dlg.addEventListener('cancel',e=>e.preventDefault());
 const form=()=>Object.fromEntries(new FormData($('#df')));
 // error bubble at the field, in Bulgarian whatever the browser language; blank-only text counts as empty
 function valid(){const f=$('#df');for(const el of f.querySelectorAll('[required]'))el.setCustomValidity(!el.value.trim()?'Попълни това поле.':el.inputMode==='decimal'&&!(pnum(el.value)>0)?'Въведи число над нула.':'');return f.reportValidity()}
