@@ -397,8 +397,8 @@ dialog::backdrop{background:oklch(.1 .01 55 / .72)}
 /* ---------- premium layer: depth, motion, feedback ---------- */
 :root{--ease:cubic-bezier(.2,.8,.2,1);--spring:cubic-bezier(.34,1.4,.64,1)}
 body{background:radial-gradient(120% 50% at 50% -12%,color-mix(in oklch,var(--v) 10%,transparent),transparent 62%) no-repeat,var(--bg);background-attachment:fixed}
-.btn.pri{box-shadow:inset 0 1px 0 oklch(1 0 0 / .16),0 8px 20px -12px var(--v)}
-.btn.pri:hover{box-shadow:inset 0 1px 0 oklch(1 0 0 / .18),0 10px 26px -10px var(--v)}
+.btn.pri{box-shadow:inset 0 1px 0 oklch(1 0 0 / .16),0 6px 14px -8px oklch(0 0 0 / .45)}
+.btn.pri:hover{box-shadow:inset 0 1px 0 oklch(1 0 0 / .18),0 8px 18px -8px oklch(0 0 0 / .5)}
 .btn,.ib,button.chip,.lr,.li,.tl-b,#nav a,#nav .fab,.tabs a{transition:background .18s,border-color .18s,color .18s,box-shadow .2s,transform .14s var(--ease)}
 .btn:active,.ib:active,button.chip:active,#nav .fab:active{transform:scale(.96)}
 .lr:active,.li:active,.tl-b:active{transform:scale(.99)}
