@@ -1,5 +1,6 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { loginEmail, couponCheck, discountOf, saleUsage, saleState, pickSale, debtOf, toCSV, move, finishEx, exFilter } from './logic.js';
+import { FX } from './exercises.js';
 
 const SB_URL='https://hkdyuzxdugxogntnnkik.supabase.co',SB_KEY='sb_publishable_Ig1zFuThi9Kv18Tm6vwaew_sWRzh0uS';
 const sb = createClient(SB_URL, SB_KEY);
@@ -41,7 +42,7 @@ gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 
 plus:'<path d="M12 5v14M5 12h14"/>',
 dumb:'<path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/>',
 phone:'<path d="M6.6 3.5h2.6l1.4 4.2-2 1.3a12 12 0 0 0 6.4 6.4l1.3-2 4.2 1.4v2.6a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 4.6 5.7a2 2 0 0 1 2-2.2z"/>',
-search:'<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.3-4.3"/>',
+search:'<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.3-4.3"/>',filter:'<path d="M4 6h16M7 12h10M10 18h4"/>',
 x:'<path d="M6 6l12 12M18 6 6 18"/>',
 check:'<path d="m5 12.5 4.5 4.5L19 7"/>',
 left:'<path d="m15 5-7 7 7 7"/>',
@@ -62,7 +63,7 @@ list:'<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>'
 const I=(n,s=20)=>`<svg class="i" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]}</svg>`;
 
 /* ---------- domain ---------- */
-const GROUPS=['Гърди','Гръб','Рамо','Бицепс','Трицепс','Крака','Седалище','Корем','Кардио','Друго'];
+const GROUPS=['Гърди','Гръб','Рамо','Бицепс','Трицепс','Крака','Седалище','Корем','Кардио','Мобилност','Друго'];
 // name, group, base kg (0 = собствено тегло), risk: k коляно, b кръст, s рамо, e лакът, safer alternative
 const BUILTIN=[
 ['Лежанка с щанга','Гърди',60,'',''],['Лежанка с дъмбели','Гърди',22,'',''],['Лежанка на наклон с дъмбели','Гърди',20,'',''],['Флайс с дъмбели','Гърди',12,'',''],['Кросоувър','Гърди',15,'',''],['Кофички','Гърди',0,'s','Лицеви опори'],['Лицеви опори','Гърди',0,'',''],
@@ -75,12 +76,21 @@ const BUILTIN=[
 ['Планк','Корем',0,'',''],['Повдигане на крака от вис','Корем',0,'',''],['Коремни преси','Корем',0,'',''],['Руско усукване','Корем',0,'',''],
 ['Гребен ергометър','Кардио',0,'',''],['Колело','Кардио',0,'',''],['Пътека — изкачване','Кардио',0,'',''],['Бърпита','Кардио',0,'k','Колело']
 ].map(([n,g,b,risk,alt])=>({n,g,b,risk,alt,builtin:true}));
+// The Fortivs catalogue (exercises.js). A built-in above that is the same exercise under another name keeps
+// its name (history and templates use it) and its risk flags, and takes the Fortivs facets; the Fortivs row goes.
+const SAME={'Лежанка на наклон с дъмбели':'Наклонена лежанка с дъмбели','Флайс с дъмбели':'Разтваряне с дъмбели','Кросоувър':'Кросоувър на скрипец','Кофички':'Кофички за гърди','Лицеви опори':'Лицева опора','Набирания':'Набиране','Скрипец към гърди':'Вертикален скрипец','Гребане с дъмбел с опора':'Гребане с дъмбел с една ръка','Долен скрипец':'Гребане на долен скрипец от седеж','Хиперекстензии':'Хиперекстензия','Военна преса':'Раменна преса с щанга','Раменна преса с дъмбели':'Раменна преса с дъмбели от седеж','Лендмайн преса':'Ландмайн преса','Странично разтваряне':'Странично повдигане с дъмбели','Предно повдигане':'Предно повдигане с дъмбели','Лицеви дърпания':'Придърпване към лицето','Чук':'Сгъване тип чук','Разгъване на скрипец':'Разгъване за трицепс на скрипец','Разгъване над глава':'Разгъване над главата с дъмбел','Преса за крака':'Лег преса','Напади':'Напади с дъмбели','Румънска тяга':'Румънска мъртва тяга','Сгъване за задно бедро':'Сгъване на краката от лег','Разгъване за квадрицепс':'Разгъване на краката на машина','Прасци прав':'Повдигане на прасците от стоеж','Хип тръст':'Хип тръст с щанга','Глутеус мост':'Седалищен мост','Абдукция на машина':'Абдуктори на машина','Повдигане на крака от вис':'Повдигане на краката от вис','Коремни преси':'Коремна преса','Руско усукване':'Руско завъртане','Колело':'Стационарен велосипед','Пътека — изкачване':'Ходене на наклонена пътека','Бърпита':'Бърпи'};
+const FXK=['n','en','g','eq','m1','m2','mech','lvl','mv','force','lat','disc','load','imp'];
+const FXA=FX.map(row=>{const e={b:0,risk:'',alt:'',builtin:true};FXK.forEach((k,i)=>{if(row[i])e[k]=row[i]});e.m=[...(e.m1||'').split(','),...(e.m2||'').split(',')].filter(Boolean);return e});
+const BASE=(()=>{const by=new Map(FXA.map(e=>[e.n,e])),used=new Set();
+ for(const b of BUILTIN){const f=by.get(SAME[b.n]||b.n);if(f){used.add(f);const{n,g,b:_,risk,alt,builtin,...facets}=f;Object.assign(b,facets)}}
+ return [...BUILTIN,...FXA.filter(f=>!used.has(f))];
+})();
 // built-ins minus the hidden ones, plus the coach's own (rows in `exercises`)
-let CAT=BUILTIN,EX={};
+let CAT=BASE,EX={};
 function rebuildCat(){
- const own=S.exercises,hid=new Set(own.filter(e=>e.hidden).map(e=>e.name)),bn=new Set(BUILTIN.map(e=>e.n));
- CAT=[...BUILTIN.filter(e=>!hid.has(e.n)),...own.filter(e=>!e.hidden&&!bn.has(e.name)).map(e=>({n:e.name,g:e.grp,b:0,risk:e.risk||'',alt:e.alt||'',id:e.id}))];
- EX=Object.fromEntries([...BUILTIN,...CAT].map(e=>[e.n,e]));
+ const own=S.exercises,hid=new Set(own.filter(e=>e.hidden).map(e=>e.name)),bn=new Set(BASE.map(e=>e.n));
+ CAT=[...BASE.filter(e=>!hid.has(e.n)),...own.filter(e=>!e.hidden&&!bn.has(e.name)).map(e=>({n:e.name,g:e.grp,b:0,risk:e.risk||'',alt:e.alt||'',id:e.id}))];
+ EX=Object.fromEntries([...BASE,...CAT].map(e=>[e.n,e]));
 }
 const RISK={k:/колян|мениск/i,b:/кръст(?!н)|гръбна|дисков|херни|лумб/i,s:/рамо|рамен|ротатор|ключиц/i,e:/лак[ъо]т|лакт/i};
 const RN={k:'коляно',b:'кръст',s:'рамо',e:'лакът'};
@@ -509,10 +519,10 @@ function sCoupons(){
  ${S.coupons.length?`<ul class="ledger">${S.coupons.slice().sort((a,b)=>a.code.localeCompare(b.code)).map(c=>{const ok=couponCheck(c,{serviceId:c.service_ids?.[0],date:TODAY,uses:cUses(c)});return `<li><button class="lr" data-act="editCpn" data-id="${c.id}"><span class="lr-m"><b>${esc(c.code)}</b><small>${c.type==='percent'?num(c.value)+'%':money(c.value)} отстъпка · ${c.service_ids?.length?c.service_ids.map(id=>esc(svcById(id)?.name||'?')).join(', '):'всички услуги'}${c.valid_to?' · до '+fD(c.valid_to):''}</small>${ok.ok?stt('валиден','ok'):stt(esc(ok.why.replace(/\.$/,'')),'n')}</span><span class="lr-n"><b style="font-size:26px">${cUses(c)}${c.max_uses?'/'+c.max_uses:''}</b><small>ползвания</small></span></button></li>`}).join('')}</ul>`:empty('Още няма купони.')}`;
 }
 function sExercises(){
- const own=S.exercises.filter(e=>!e.hidden&&!BUILTIN.some(b=>b.n===e.name)).sort((a,b)=>a.name.localeCompare(b.name,'bg')),hid=new Set(S.exercises.filter(e=>e.hidden).map(e=>e.name));
+ const own=S.exercises.filter(e=>!e.hidden&&!BASE.some(b=>b.n===e.name)).sort((a,b)=>a.name.localeCompare(b.name,'bg')),hid=new Set(S.exercises.filter(e=>e.hidden).map(e=>e.name));
  return `<header class="top" style="margin-bottom:24px"><p class="lead" style="margin:0">Собствените упражнения се появяват при избор на упражнение, в програмите и в историята.</p><button class="btn pri" data-act="newExe">${I('plus')}Ново упражнение</button></header>
  <section>${hd('Твоите',`<span class="dim">${own.length||''}</span>`)}${own.length?`<ul class="ledger">${own.map(e=>`<li><button class="lr" data-act="editExe" data-id="${e.id}"><span class="lr-m"><b>${esc(e.name)}</b><small>${esc(e.grp)}${e.risk?` · рисково за ${[...e.risk].map(r=>RN[r]).join(', ')}`:''}${e.alt?` · иначе ${esc(e.alt)}`:''}</small></span>${I('right')}</button></li>`).join('')}</ul>`:empty('Още няма. Добави от бутона или направо при избор на упражнение.')}</section>
- <section class="sec">${hd('Вградени',`<span class="dim">${hid.size?`${hid.size} скрити`:''}</span>`)}<p class="hint" style="margin:12px 0 4px">Скритите не се предлагат при избор, но остават в историята.</p>${GROUPS.filter(g=>BUILTIN.some(e=>e.g===g)).map(g=>`<details class="wk"><summary><span class="grow"><b>${g}</b><small>${pl(BUILTIN.filter(e=>e.g===g).length,'упражнение','упражнения')}</small></span>${I('right',18)}</summary><ul class="ledger" style="padding-bottom:12px">${BUILTIN.filter(e=>e.g===g).map(e=>`<li class="lr" style="min-height:48px;padding:8px 0"><span class="lr-m"><b style="font-size:16px;${hid.has(e.n)?'color:var(--dim);text-decoration:line-through':''}">${esc(e.n)}</b></span><button class="btn sm ghost" data-act="hideExe" data-x="${esc(e.n)}">${hid.has(e.n)?'Покажи':'Скрий'}</button></li>`).join('')}</ul></details>`).join('')}</section>`;
+ <section class="sec">${hd('Вградени',`<span class="dim">${hid.size?`${hid.size} скрити`:''}</span>`)}<p class="hint" style="margin:12px 0 4px">Скритите не се предлагат при избор, но остават в историята.</p>${GROUPS.filter(g=>BASE.some(e=>e.g===g)).map(g=>`<details class="wk"><summary><span class="grow"><b>${g}</b><small>${pl(BASE.filter(e=>e.g===g).length,'упражнение','упражнения')}</small></span>${I('right',18)}</summary><ul class="ledger" style="padding-bottom:12px">${BASE.filter(e=>e.g===g).sort((a,b)=>a.n.localeCompare(b.n,'bg')).map(e=>`<li class="lr" style="min-height:48px;padding:8px 0"><span class="lr-m"><b style="font-size:16px;${hid.has(e.n)?'color:var(--dim);text-decoration:line-through':''}">${esc(e.n)}</b></span><button class="btn sm ghost" data-act="hideExe" data-x="${esc(e.n)}">${hid.has(e.n)?'Покажи':'Скрий'}</button></li>`).join('')}</ul></details>`).join('')}</section>`;
 }
 function dExercise(e){
  const n=!e;e=e||{name:'',grp:'Друго',risk:'',alt:''};
@@ -827,14 +837,31 @@ document.addEventListener('keydown',e=>{
 });
 
 /* ---------- exercise picker ---------- */
-let pick=null;
-function openPicker(cb,back,c){pick={cb,back,c,q:'',g:''};delete scr.pk;renderPicker()}
+let pick=null,pkS={g:'',f:{},open:false}; // group and filters stay between openings
+const EQL={Barbell:'Щанга',Dumbbell:'Дъмбел',Machine:'Машина',Cable:'Скрипец',Bodyweight:'Собствено тегло',Kettlebell:'Пудовка','EZ Bar':'EZ лост',Band:'Ластик',Lever:'Лостова машина',Smith:'Смит машина',Sled:'Шейна','Medicine Ball':'Медицинска топка','Exercise Ball':'Гимнастическа топка','Foam Roller':'Ролка',Other:'Друго'};
+const FACETS=[
+ ['eq','Оборудване',EQL],
+ ['m','Мускул',{chest:'Гърди',lats:'Широк гръбен',traps:'Трапец',lower_back:'Долен гръб',front_delts:'Предни делтоиди',side_delts:'Странични делтоиди',rear_delts:'Задни делтоиди',biceps:'Бицепс',triceps:'Трицепс',forearms:'Предмишници',abs:'Коремни',obliques:'Коси коремни',quads:'Квадрицепс',hamstrings:'Задно бедро',glutes:'Седалищни',adductors:'Аддуктори',calves:'Прасци'}],
+ ['mech','Тип',{compound:'Комплексно',isolation:'Изолирано'}],
+ ['lvl','Ниво',{beginner:'Начинаещ',intermediate:'Напреднал',expert:'Експерт'}],
+ ['mv','Движение',{squat:'Клек',hinge:'Наклон от таза',lunge:'Напад','push-h':'Хоризонтално бутане','push-v':'Вертикално бутане','pull-h':'Хоризонтално дърпане','pull-v':'Вертикално дърпане','elbow-flexion':'Сгъване за бицепс','elbow-extension':'Разгъване за трицепс','shoulder-raise':'Повдигане за рамене','knee-flexion':'Сгъване на краката','knee-extension':'Разгъване на краката','hip-abduction':'Отвеждане на бедрото','hip-adduction':'Привеждане на бедрото',ankle:'Прасци / глезен',core:'Корем','isometric-hold':'Изометрично задържане',rotation:'Ротация',carry:'Носене',jump:'Скок','power-throw':'Хвърляне',locomotion:'Придвижване','grip-wrist':'Захват / китка',neck:'Врат',mobility:'Мобилност'}],
+ ['force','Сила',{push:'Бутане',pull:'Дърпане',static:'Статично'}],
+ ['lat','Страна',{bilateral:'Двустранно',unilateral:'Едностранно',alternating:'Редуващо се'}],
+ ['disc','Вид',{strength:'Силово',stretch:'Разтягане',cardio:'Кардио'}],
+ ['load','Натоварване',{external:'Външна тежест',bodyweight:'Собствено тегло',band:'Ластик',cardio:'Кардио',none:'Без тежест'}],
+ ['imp','Удар',{none:'Без удар',low:'Нисък',high:'Висок'}],
+];
+const fCount=()=>Object.values(pkS.f).reduce((t,v)=>t+v.length,0);
+function openPicker(cb,back,c){pick={cb,back,c,q:'',n:60};delete scr.pk;renderPicker()}
 function pickList(){
- const q=pick.q.trim().toLowerCase(),rs=pick.c?risks(pick.c.card.limits):[];
- const L=CAT.filter(e=>(!pick.g||e.g===pick.g)&&e.n.toLowerCase().includes(q));
- return `<ul class="list">${L.map(e=>{const r=rs.find(r=>e.risk.includes(r));return `<li><button class="li" data-act="pkSel" data-x="${esc(e.n)}"><span class="grow"><b>${esc(e.n)}</b><small>${esc(e.g)}${e.builtin?'':' · собствено'}${r?` · <span style="color:var(--warn)">рисково при ограничение „${RN[r]}“</span>`:''}</small></span>${I('plus')}</button></li>`}).join('')}${q&&!CAT.some(e=>e.n.toLowerCase()===q)?`<li><button class="li" data-act="pkNew" data-x="${esc(pick.q.trim())}"><span class="grow"><b>Добави „${esc(pick.q.trim())}“</b><small>Ново собствено упражнение — остава в каталога</small></span>${I('plus')}</button></li>`:''}</ul>`;
+ const q=pick.q.trim(),rs=pick.c?risks(pick.c.card.limits):[],L=exFilter(CAT,{q,g:pkS.g,f:pkS.f});
+ return `<p class="hint" aria-live="polite">${pl(L.length,'упражнение','упражнения')}</p><ul class="list">${L.slice(0,pick.n).map(e=>{const r=rs.find(r=>e.risk.includes(r));return `<li><button class="li" data-act="pkSel" data-x="${esc(e.n)}"><span class="grow"><b>${esc(e.n)}</b><small>${esc(e.g)}${e.eq?' · '+esc(EQL[e.eq]||e.eq):''}${e.id?' · собствено':''}${e.en?` · <span lang="en">${esc(e.en)}</span>`:''}${r?` · <span style="color:var(--warn)">рисково при ограничение „${RN[r]}“</span>`:''}</small></span>${I('plus')}</button></li>`}).join('')}${q&&!CAT.some(e=>e.n.toLowerCase()===q.toLowerCase())?`<li><button class="li" data-act="pkNew" data-x="${esc(q)}"><span class="grow"><b>Добави „${esc(q)}“</b><small>Ново собствено упражнение — остава в каталога</small></span>${I('plus')}</button></li>`:''}</ul>${L.length>pick.n?`<button class="btn wide" data-act="pkMore">Покажи още ${Math.min(60,L.length-pick.n)}</button>`:''}`;
 }
-function renderPicker(){dlgSet(`<div class="dh"><button class="ib" data-act="pkBack" aria-label="Назад">${I('left')}</button><div class="dt"><h2>Добави упражнение</h2></div></div><div class="db"><div class="search">${I('search',18)}<input id="pkq" type="search" placeholder="Търси упражнение" value="${esc(pick.q)}" aria-label="Търси упражнение"></div><div class="chips">${['',...GROUPS].map(g=>`<button class="chip ${pick.g===g?'on':''}" data-act="pkG" data-x="${g}">${g||'Всички'}</button>`).join('')}</div><div id="pkl">${pickList()}</div></div>`,'wide full','pk')}
+function renderPicker(){const fc=fCount();dlgSet(`<div class="dh"><button class="ib" data-act="pkBack" aria-label="Назад">${I('left')}</button><div class="dt"><h2>Добави упражнение</h2></div></div><div class="db"><div class="search">${I('search',18)}<input id="pkq" type="search" placeholder="Търси на български или английски" value="${esc(pick.q)}" aria-label="Търси упражнение"></div>
+ <div class="chips">${['',...GROUPS].map(g=>`<button class="chip ${pkS.g===g?'on':''}" data-act="pkG" data-x="${g}">${g||'Всички'}</button>`).join('')}</div>
+ <div class="row"><button class="btn sm ${fc?'':'ghost'}" data-act="pkOpen" aria-expanded="${pkS.open}">${I('filter',16)}Филтри${fc?` · ${fc}`:''}</button>${fc||pkS.g?`<button class="btn sm ghost" data-act="pkClr">Изчисти</button>`:''}</div>
+ ${pkS.open?`<div class="facets">${FACETS.map(([k,t,lab])=>`<fieldset><legend>${t}</legend><div class="chips">${Object.entries(lab).map(([v,l])=>`<button class="chip ${pkS.f[k]?.includes(v)?'on':''}" data-act="pkF" data-x="${k}|${esc(v)}" aria-pressed="${!!pkS.f[k]?.includes(v)}">${l}</button>`).join('')}</div></fieldset>`).join('')}</div>`:''}
+ <div id="pkl">${pickList()}</div></div>`,'wide full','pk')}
 
 /* ---------- program editor ---------- */
 let pe=null;
@@ -955,9 +982,13 @@ const A={
  lgDiscard:lgDiscardAsk,
  async lgDiscardYes(){const w=curLive();if(!w)return;clearTimeout(lsT[w.id]);delete lsT[w.id];if(!await db.del('live',w.id))return;cur=null;dlg.close();render();toast('Тренировката е отказана.')},
  pkBack:()=>pick.back(),
- pkG:(_,x)=>{pick.g=x;renderPicker()},
+ pkG:(_,x)=>{pkS.g=x;pick.n=60;renderPicker()},
+ pkOpen:()=>{pkS.open=!pkS.open;renderPicker()},
+ pkF:(_,x)=>{const[k,v]=x.split('|'),a=pkS.f[k]||(pkS.f[k]=[]),i=a.indexOf(v);i<0?a.push(v):a.splice(i,1);pick.n=60;renderPicker()},
+ pkClr:()=>{pkS.f={};pkS.g='';pick.n=60;renderPicker()},
+ pkMore:()=>{pick.n+=60;$('#pkl').innerHTML=pickList()},
  pkSel:(_,x)=>{pick.cb(x);pick.back()},
- async pkNew(_,x){const hidRow=S.exercises.find(e=>e.hidden&&e.name.toLowerCase()===x.toLowerCase());if(hidRow){if(!await db.del('exercises',hidRow.id))return;rebuildCat();pick.cb(hidRow.name);pick.back();return}const row={id:uid(),name:x,grp:pick.g||'Друго',risk:'',alt:'',hidden:false};if(!await db.save('exercises',row))return;rebuildCat();toast(`„${x}“ е добавено в упражненията.`);pick.cb(x);pick.back()},
+ async pkNew(_,x){const hidRow=S.exercises.find(e=>e.hidden&&e.name.toLowerCase()===x.toLowerCase());if(hidRow){if(!await db.del('exercises',hidRow.id))return;rebuildCat();pick.cb(hidRow.name);pick.back();return}const row={id:uid(),name:x,grp:pkS.g||'Друго',risk:'',alt:'',hidden:false};if(!await db.save('exercises',row))return;rebuildCat();toast(`„${x}“ е добавено в упражненията.`);pick.cb(x);pick.back()},
  cf:(_,x)=>{cf=x;render()},
  pm:(_,x)=>{pm=x;render()},
  newClient:()=>dClient(),
@@ -1064,12 +1095,12 @@ const A={
  newExe:()=>dExercise(),
  editExe:id=>dExercise(S.exercises.find(e=>e.id===id)),
  async saveExe(id){if(!valid())return;const fd=new FormData($('#df')),f=form(),nm=f.name.trim();
-  if(BUILTIN.some(b=>b.n.toLowerCase()===nm.toLowerCase())||S.exercises.some(e=>e.id!==id&&e.name.toLowerCase()===nm.toLowerCase())){toast('Вече има упражнение с това име.');return}
+  if(BASE.some(b=>b.n.toLowerCase()===nm.toLowerCase())||S.exercises.some(e=>e.id!==id&&e.name.toLowerCase()===nm.toLowerCase())){toast('Вече има упражнение с това име.');return}
   const e=id?S.exercises.find(e=>e.id===id):{id:uid(),hidden:false};Object.assign(e,{name:nm,grp:f.grp,risk:fd.getAll('risk').join(''),alt:f.alt.trim()});
   if(!await db.save('exercises',e))return;rebuildCat();dlg.close();toast('Упражнението е запазено.');render()},
  delExe:id=>dConfirm('Да изтрия ли упражнението? Минали тренировки и програми с него остават непроменени.','Изтрий',async()=>{if(await db.del('exercises',id)){rebuildCat();render()}}),
  async hideExe(_,x){const e=S.exercises.find(e=>e.name===x);
-  if(e){if(!await db.del('exercises',e.id))return}else if(!await db.save('exercises',{id:uid(),name:x,grp:BUILTIN.find(b=>b.n===x).g,risk:'',alt:'',hidden:true}))return;
+  if(e){if(!await db.del('exercises',e.id))return}else if(!await db.save('exercises',{id:uid(),name:x,grp:BASE.find(b=>b.n===x).g,risk:'',alt:'',hidden:true}))return;
   // re-render keeps the groups the coach had open, so hiding several in a row stays in place
   const open=[...document.querySelectorAll('details.wk[open] summary b')].map(b=>b.textContent);
   rebuildCat();render();document.querySelectorAll('details.wk').forEach(d=>{if(open.includes(d.querySelector('summary b').textContent))d.open=true})},
@@ -1095,7 +1126,7 @@ document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='lf')
 document.addEventListener('input',e=>{
  const t=e.target;
  if(t.id==='cq'){cq=t.value;const r=route();$('#clist').innerHTML=clientList(r.id);return}
- if(t.id==='pkq'){pick.q=t.value;$('#pkl').innerHTML=pickList();return}
+ if(t.id==='pkq'){pick.q=t.value;pick.n=60;$('#pkl').innerHTML=pickList();return}
  if(t.dataset.sd!=null){sdUpdate(t);return}
  if(t.dataset.lg){const w=curLive(),k=t.dataset.lg;if(!w)return;if(k==='date'){w.date=t.value||TODAY;renderLogger()}else if(k==='note')w.note=t.value;else{const[i,j,f]=k.split('.');w.ex[+i].sets[+j][f]=t.value}liveSave(w);return}
  if(t.dataset.pe){const k=t.dataset.pe.split('.'),P=pe.prog;
