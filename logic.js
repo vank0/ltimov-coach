@@ -72,14 +72,14 @@ export const finishEx = ex => ex
 
 const fold = s => String(s ?? '').toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
 
-// Catalogue search: every word of `q` in the Bulgarian or English name; `g` exact group;
+// Catalogue search: every word of `q` in the Bulgarian, English or other (`aka`) name; `g` exact group;
 // `f` = {key: [values]}: OR inside a key, AND across keys; an entry without the key fails it.
 export function exFilter(list, { q = '', g = '', f = {} } = {}) {
   const words = fold(q).split(/\s+/).filter(Boolean);
   const fs = Object.entries(f).filter(([, v]) => v?.length);
   return list.filter(e => {
     if (g && e.g !== g) return false;
-    if (words.length) { const t = fold(e.n + ' ' + (e.en || '')); if (!words.every(w => t.includes(w))) return false; }
+    if (words.length) { const t = fold(e.n + ' ' + (e.en || '') + ' ' + (e.aka || '')); if (!words.every(w => t.includes(w))) return false; }
     return fs.every(([k, vs]) => { const v = e[k]; return v != null && (Array.isArray(v) ? v.some(x => vs.includes(x)) : vs.includes(v)); });
   });
 }

@@ -112,12 +112,14 @@ test('exFilter: text in either language, group, facets OR inside AND across', ()
     { n: 'Лежанка с дъмбели', en: 'Dumbbell Bench Press', g: 'Гърди', eq: 'Dumbbell', m: ['chest'] },
     { n: 'Клек с щанга', en: 'Barbell Squat', g: 'Крака', eq: 'Barbell', m: ['quads'] },
     { n: 'Хип тръст', g: 'Седалище' },
+    { n: 'Преса за крака', aka: 'Лег преса', g: 'Крака' },
   ];
   const names = r => r.map(e => e.n);
   assert.deepEqual(names(exFilter(L, { q: 'BENCH' })), ['Лежанка с щанга', 'Лежанка с дъмбели']);
   assert.deepEqual(names(exFilter(L, { q: 'лежанка щанга' })), ['Лежанка с щанга']);
-  assert.deepEqual(names(exFilter(L, { g: 'Крака' })), ['Клек с щанга']);
+  assert.deepEqual(names(exFilter(L, { g: 'Крака' })), ['Клек с щанга', 'Преса за крака']);
   assert.deepEqual(names(exFilter(L, { f: { eq: ['Barbell', 'Dumbbell'], m: ['chest'] } })), ['Лежанка с щанга', 'Лежанка с дъмбели']);
   assert.deepEqual(names(exFilter(L, { f: { m: ['triceps'] } })), ['Лежанка с щанга']);
-  assert.deepEqual(names(exFilter(L, { f: { eq: [] } })).length, 4);
+  assert.deepEqual(names(exFilter(L, { f: { eq: [] } })).length, 5);
+  assert.deepEqual(names(exFilter(L, { q: 'лег' })), ['Преса за крака']);
 });
