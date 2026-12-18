@@ -474,7 +474,7 @@ function lay(list){
 }
 function grid(days,wk){
  const vis=S.appts.filter(a=>a.status!=='cancel'),all=vis.filter(a=>days.includes(a.date)); // cancelled hours drop out of the schedule
- const h0=Math.max(0,Math.min(7,...all.map(a=>Math.floor(toMin(a.time)/60)))),h1=Math.min(24,Math.max(21,...all.map(a=>Math.ceil((toMin(a.time)+a.dur)/60))));
+ const h0=Math.max(0,Math.min(7,...all.map(a=>Math.floor(toMin(a.time)/60)))),h1=24; // schedule always runs 07:00 through the 23:00 hour (earlier only if something is booked earlier)
  const now=new Date(),nowM=now.getHours()*60+now.getMinutes(),T=m=>`calc(var(--h)*${(m/60-h0).toFixed(3)})`;
  const nx=S.appts.filter(a=>a.date===TODAY&&a.status==='planned'&&toMin(a.time)+a.dur>nowM).sort(byTime)[0];
  const ev=x=>{const as=x.as,a0=as[0],end=fromMin(x.e),st=as.some(a=>a.status==='planned')?'planned':as.some(a=>a.status==='done')?'done':'cancel',svc=svcById(a0.service_id);
