@@ -1111,9 +1111,8 @@ const A={
    const m={id:uid(),client_id:c.id,date:TODAY};let any=false;METRICS.forEach(([k])=>{const v=k==='w'?card.weight:pnum(f['m_'+k]);m[k]=v||null;if(v)any=true});if(any&&!await db.save('measures',m))toast('Клиентът е добавен, но началните измервания не се записаха.');
    if(files?.length)await addPhotos(c,files);
   }
-  dlg.close();toast(id?'Промените са запазени.':'Клиентът е добавен. Следваща стъпка: продажба на карта.');
+  dlg.close();toast(id?'Промените са запазени.':'Клиентът е добавен. Карта можеш да продадеш по всяко време от „Картон“.');
   location.hash='#c-'+c.id+(id?'-card':'');render();
-  if(!id)dSale(c.id);
  },
  delClient:id=>dConfirm(`Да изтрия ли <b>${esc(name(byId(id)))}</b> заедно с всички тренировки, часове, продажби, плащания, измервания и снимки? Това не може да се върне.`,'Изтрий завинаги',async()=>{
   const paths=photosOf(id).map(p=>p.path);
