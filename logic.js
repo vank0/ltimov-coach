@@ -98,4 +98,33 @@ export function unlink(bl, i, k) {
 export const ssTags = bl => { let n = 0; return bl.map(b => b.ex.length > 1 ? String.fromCharCode(65 + n++) : ''); };
 // Rest starts when round j is complete: every exercise that has a set j has it done.
 export const restDue = (b, j) => b.ex.some(e => e.sets[j]) && b.ex.every(e => !e.sets[j] || e.sets[j].d);
-export const finishBl = bl => bl.map(b => ({ rest: b.rest, ex: finishEx(b.ex) })).filter(b => b.ex.length);
+export const finishBl = bl => bl.map(b => ({ rest: b.rest, ...(b.iv && { iv: b.iv }), ex: finishEx(b.ex) })).filter(b => b.ex.length);
+
+// Intervals: a block with iv = {work, rest, rounds, rr} (seconds; rr = rest between rounds) runs on a clock.
+// The phases: 10 s to get ready, then per round each station's work with `rest` between stations,
+// and rr (or rest when rr is 0) between rounds. r = round, s = station (for rests: the station just done).
+export function ivPlan(iv, n) {
+  const P = [{ k: 'prep', d: 10, r: 0, s: 0 }];
+  for (let r = 0; r < iv.rounds; r++) for (let s = 0; s < n; s++) {
+    P.push({ k: 'work', d: iv.work, r, s });
+    const gap = s < n - 1 ? iv.rest : r < iv.rounds - 1 ? (iv.rr || iv.rest) : 0;
+    if (gap > 0) P.push({ k: s < n - 1 ? 'rest' : 'rr', d: gap, r, s });
+  }
+  return P;
+}
+// The phase at `sec` seconds into the plan: its index, seconds left (rounded up) and the plan's total.
+export function ivAt(P, sec) {
+  const total = P.reduce((a, x) => a + x.d, 0);
+  let t = 0;
+  for (let i = 0; i < P.length; i++) { t += P[i].d; if (sec < t) return { ...P[i], i, left: Math.ceil(t - sec), total, done: false }; }
+  return { i: P.length, left: 0, total, done: true };
+}
+// One set per round in every exercise of an interval block.
+export function fitSets(b) {
+  for (const e of b.ex) {
+    const l = e.sets[e.sets.length - 1] || { kg: 0, r: 10 };
+    e.sets.length = Math.min(e.sets.length, b.iv.rounds);
+    while (e.sets.length < b.iv.rounds) e.sets.push({ kg: l.kg, r: l.r });
+  }
+  return b;
+}

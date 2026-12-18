@@ -90,7 +90,7 @@ test('pickSale ignores packs that start after the visit', () => {
   assert.equal(pickSale([F], {}, { kind: 'training', date: '2026-12-17' }), null);
 });
 
-import { move, finishEx, exFilter, flat, link, unlink, ssTags, restDue, finishBl } from '../logic.js';
+import { move, finishEx, exFilter, flat, link, unlink, ssTags, restDue, finishBl, ivPlan, ivAt, fitSets } from '../logic.js';
 
 test('move reorders in place', () => {
   assert.deepEqual(move(['a', 'b', 'c'], 0, 2), ['b', 'c', 'a']);
@@ -156,4 +156,33 @@ test('finishBl drops empty exercises and empty blocks, keeps rest', () => {
     { rest: 90, ex: [{ n: 'Планк', g: 'Корем', target: '30 сек', sets: [] }] },
   ];
   assert.deepEqual(finishBl(bl), [{ rest: 60, ex: [{ n: 'Клек', g: 'Крака', target: '8', sets: [{ kg: 50, r: 8 }] }] }]);
+});
+
+test('ivPlan: prep, stations with rest between, round rest between rounds, zero phases skipped', () => {
+  const ks = p => p.map(x => `${x.k}${x.d}`).join(' ');
+  assert.equal(ks(ivPlan({ work: 20, rest: 10, rounds: 2, rr: 0 }, 1)), 'prep10 work20 rr10 work20');
+  assert.equal(ks(ivPlan({ work: 40, rest: 20, rounds: 2, rr: 60 }, 2)), 'prep10 work40 rest20 work40 rr60 work40 rest20 work40');
+  assert.equal(ks(ivPlan({ work: 60, rest: 0, rounds: 3, rr: 0 }, 1)), 'prep10 work60 work60 work60');
+  const p = ivPlan({ work: 40, rest: 20, rounds: 2, rr: 60 }, 2);
+  assert.deepEqual([p[3].r, p[3].s, p[5].r, p[5].s], [0, 1, 1, 0]);
+});
+
+test('ivAt: phase at a second, seconds left, done at the end', () => {
+  const p = ivPlan({ work: 20, rest: 10, rounds: 2, rr: 0 }, 1); // 10 + 20 + 10 + 20 = 60
+  assert.deepEqual([ivAt(p, 0).k, ivAt(p, 0).left], ['prep', 10]);
+  assert.deepEqual([ivAt(p, 9.2).k, ivAt(p, 9.2).left], ['prep', 1]);
+  assert.deepEqual([ivAt(p, 10).k, ivAt(p, 10).i, ivAt(p, 10).left], ['work', 1, 20]);
+  assert.deepEqual([ivAt(p, 35).k, ivAt(p, 35).r], ['rr', 0]);
+  assert.equal(ivAt(p, 59.9).k, 'work');
+  assert.equal(ivAt(p, 59.9).total, 60);
+  assert.equal(ivAt(p, 60).done, true);
+});
+
+test('fitSets: one set per round; finishBl keeps iv, drops the run', () => {
+  const b = { iv: { work: 20, rest: 10, rounds: 3, rr: 0 }, ex: [{ sets: [{ kg: 10, r: 12, d: true }] }, { sets: [{ kg: 0, r: 8 }, { kg: 0, r: 8 }, { kg: 0, r: 8 }, { kg: 0, r: 8 }] }] };
+  fitSets(b);
+  assert.deepEqual(b.ex[0].sets, [{ kg: 10, r: 12, d: true }, { kg: 10, r: 12 }, { kg: 10, r: 12 }]);
+  assert.equal(b.ex[1].sets.length, 3);
+  const bl = [{ rest: 0, iv: { work: 20, rest: 10, rounds: 1, rr: 0 }, run: { t0: 1, p: null }, ex: [{ n: 'Бърпи', g: 'Кардио', target: '8', sets: [{ kg: 0, r: 9, d: true }] }] }];
+  assert.deepEqual(finishBl(bl), [{ rest: 0, iv: { work: 20, rest: 10, rounds: 1, rr: 0 }, ex: [{ n: 'Бърпи', g: 'Кардио', target: '8', sets: [{ kg: 0, r: 9 }] }] }]);
 });

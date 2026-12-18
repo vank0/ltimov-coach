@@ -1,5 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { loginEmail, couponCheck, discountOf, saleUsage, saleState, pickSale, debtOf, toCSV, move, exFilter, flat, link, unlink, ssTags, restDue, finishBl } from './logic.js';
+import { loginEmail, couponCheck, discountOf, saleUsage, saleState, pickSale, debtOf, toCSV, move, exFilter, flat, link, unlink, ssTags, restDue, finishBl, ivPlan, ivAt, fitSets } from './logic.js';
 import { FX } from './exercises.js';
 
 const SB_URL='https://hkdyuzxdugxogntnnkik.supabase.co',SB_KEY='sb_publishable_Ig1zFuThi9Kv18Tm6vwaew_sWRzh0uS';
@@ -51,7 +51,7 @@ edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>',
 trash:'<path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/>',
 camera:'<path d="M4 8h3.5L9 5.5h6L16.5 8H20v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
 alert:'<path d="M12 4 21 20H3z"/><path d="M12 10v4.5M12 17.5v.01"/>',
-play:'<path d="M7.5 5.5 18.5 12l-11 6.5z"/>',
+pause:'<path d="M9 5v14M15 5v14"/>',play:'<path d="M7.5 5.5 18.5 12l-11 6.5z"/>',
 spark:'<path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>',
 repeat:'<path d="M4 11V9a3 3 0 0 1 3-3h12l-3-3M20 13v2a3 3 0 0 1-3 3H5l3 3"/>',
 tag:'<path d="M3.5 12.5V4h8.5l8.5 8.5-8.5 8.5z"/><circle cx="8" cy="8.5" r="1.3"/>',
@@ -419,7 +419,10 @@ function tCard(c){
 }
 // One <tbody> per block; a superset's rows carry A1, A2… and a rest line closes the block.
 const restTxt=r=>r?(r>=60?`${Math.floor(r/60)}:${pad(r%60)} мин`:`${r} сек`):'без почивка';
-const blRows=(bl,row)=>{const tg=ssTags(bl);return bl.map((b,i)=>`<tbody class="${tg[i]?'ss':''}">${b.ex.map((e,k)=>row(e,tg[i]?`<i class="sst">${tg[i]}${k+1}</i>`:'')).join('')}${tg[i]?`<tr class="ssr"><td colspan="9">Суперсерия · почивка след кръга ${restTxt(b.rest)}</td></tr>`:''}</tbody>`).join('')};
+const blRows=(bl,row)=>{const tg=ssTags(bl);return bl.map((b,i)=>`<tbody class="${tg[i]||b.iv?'ss':''}">${b.ex.map((e,k)=>row(e,tg[i]?`<i class="sst">${tg[i]}${k+1}</i>`:'')).join('')}${b.iv?`<tr class="ssr"><td colspan="9">Интервали · ${ivTxt(b.iv)}</td></tr>`:tg[i]?`<tr class="ssr"><td colspan="9">Суперсерия · почивка след кръга ${restTxt(b.rest)}</td></tr>`:''}</tbody>`).join('')};
+// intervals: what the block runs, in words
+const ivShort=iv=>`${iv.work}/${iv.rest} с × ${iv.rounds}`;
+const ivTxt=iv=>`${restTxt(iv.work)} работа · ${iv.rest?restTxt(iv.rest)+' почивка':'без почивка'} · ${pl(iv.rounds,'кръг','кръга')}${iv.rr?` · ${restTxt(iv.rr)} между кръговете`:''}`;
 function progView(c,p){
  return p.days.map(d=>`<section>${hd(esc(d.name),d.wd!=null?`<span class="mute">${WDF[d.wd]}</span>`:'')}<table class="ex">${blRows(d.bl,(e,t)=>`<tr><td>${t}${esc(e.n)}<small>${esc(e.g)}${e.note?' · '+esc(e.note):''}</small></td><td>${e.sets}×${esc(e.reps)}</td><td class="m">${e.kg?num(e.kg)+' кг':'—'}</td></tr>`)}</table><button class="btn sm" style="margin-top:14px" data-act="logDay" data-id="${c.id}" data-x="${d.id}">${I('play',15)}Започни този ден</button></section>`).join('');
 }
@@ -434,7 +437,7 @@ function tHistory(c){
  return `<header class="top" style="margin-bottom:6px"><p class="lead" style="margin:0">${pl(ws.length,'тренировка','тренировки')} в историята</p><button class="btn pri sm" data-act="log" data-id="${c.id}">${I('plus',17)}Нова тренировка</button></header>
  ${ws.length?ws.map((w,i)=>{const d=pd(w.date),m=cap(MF[d.getMonth()])+' '+d.getFullYear(),head=m!==lastM?`<h3 class="month">${m}</h3>`:'';lastM=m;const sale=S.sales.find(s=>s.id===w.sale_id);
   return head+`<details class="wk" ${i===0?'open':''}><summary><span class="date"><b>${d.getDate()}</b><small>${WD[d.getDay()]}</small></span><span class="grow"><b>${esc(w.day_name)}</b><small>${[...new Set(flat(w.bl).map(e=>e.g))].map(esc).join(' · ')}</small></span>${I('right',18)}</summary>
-  <div class="body"><div class="lines">${(t=>w.bl.map((b,i)=>b.ex.map((e,k)=>`<div class="${t[i]?'ss':''}"><b>${t[i]?`<i class="sst">${t[i]}${k+1}</i>`:''}${esc(e.n)}</b><span>${e.sets.map(s=>fmtSet(s,parseReps(e.target).unit)).join('  ·  ')}</span></div>`).join('')).join(''))(ssTags(w.bl))}</div>
+  <div class="body"><div class="lines">${(t=>w.bl.map((b,i)=>b.ex.map((e,k)=>`<div class="${t[i]||b.iv?'ss':''}"><b>${t[i]?`<i class="sst">${t[i]}${k+1}</i>`:''}${esc(e.n)}</b><span>${e.sets.map(s=>fmtSet(s,parseReps(e.target).unit)).join('  ·  ')}</span></div>`).join('')+(b.iv?`<div class="ss ivl"><small>Интервали · ${ivTxt(b.iv)}</small></div>`:'')).join(''))(ssTags(w.bl))}</div>
   ${w.note?`<p class="quote"><span class="dim">Бележка: </span>${esc(w.note)}</p>`:''}
   <div class="row" style="justify-content:space-between"><small class="dim">${w.day_id?'По програмата':'Свободна тренировка'} · ${sale?esc(sale.name):'без карта'}</small><button class="btn sm ghost danger" data-act="delW" data-id="${w.id}">${I('trash',16)}Изтрий</button></div></div></details>`}).join(''):empty('Още няма тренировки.')}`;
 }
@@ -738,7 +741,7 @@ let cur=null; // id of the live workout shown in the logger
 const liveOf=cid=>S.live.find(w=>w.client_id===cid);
 const curLive=()=>S.live.find(w=>w.id===cur);
 function mkEx(c,e){const s=suggest(c,e);return{n:e.n,g:e.g||EX[e.n]?.g||'Друго',target:e.reps,note:e.note||'',why:s.why,last:s.last,sets:Array.from({length:+e.sets||3},()=>({kg:s.kg,r:s.r}))}}
-const mkBl=(c,b)=>({rest:b.rest??90,ex:b.ex.map(e=>mkEx(c,e))});
+const mkBl=(c,b)=>{const x={rest:b.rest??90,...(b.iv&&{iv:{...b.iv}}),ex:b.ex.map(e=>mkEx(c,e))};return x.iv?fitSets(x):x};
 function fillDay(w){const c=byId(w.client_id),d=c.program?.days.find(d=>d.id===w.day_id);w.day_name=d?d.name:'Свободна тренировка';w.bl=d?d.bl.map(b=>mkBl(c,b)):[]}
 async function startLive(cid,o={}){
  const old=liveOf(cid);if(old){cur=old.id;renderLogger();return}
@@ -769,28 +772,44 @@ setInterval(()=>{
  document.querySelectorAll('[data-until]').forEach(el=>{el.textContent=left(el.dataset.until)});
  for(const w of S?.live||[])if(w.rest_end&&!restOn(w))restDone(w);
 },1000);
+const dockIv=w=>{const R=ivRun(w);if(!R)return '';const st=ivAt(ivPlan(R.b.iv,R.b.ex.length),ivSec(R.b.run));return st.done?'':`<span class="rt ${st.k==='work'?'wk':''}">${R.b.run.p!=null?'Пауза':st.k==='work'?'Работа':st.k==='prep'?'Готов':'Почивка'} <em data-ivleft="${w.id}">${mmss(st.left)}</em></span>`};
 function renderDock(){
  const d=$('#dock'),L=S?.live||[];d.hidden=!L.length;
- d.innerHTML=L.map(w=>`<button class="dk" data-act="lgOpen" data-id="${w.id}" aria-label="Продължи тренировката на ${esc(name(byId(w.client_id)))}"><i></i><b>${esc(byId(w.client_id)?.first||'—')}</b>${restOn(w)?`<span class="rt">${I('timer',15)}<em data-until="${w.rest_end}">${left(w.rest_end)}</em></span>`:`<span data-since="${w.started_at}">${since(w.started_at)}</span>`}</button>`).join('');
+ d.innerHTML=L.map(w=>`<button class="dk" data-act="lgOpen" data-id="${w.id}" aria-label="Продължи тренировката на ${esc(name(byId(w.client_id)))}"><i></i><b>${esc(byId(w.client_id)?.first||'—')}</b>${dockIv(w)||(restOn(w)?`<span class="rt">${I('timer',15)}<em data-until="${w.rest_end}">${left(w.rest_end)}</em></span>`:`<span data-since="${w.started_at}">${since(w.started_at)}</span>`)}</button>`).join('');
 }
 const trainingPick=(cid,date)=>pickSale(salesOf(cid),useMap(),{kind:'training',date});
 // Logger blocks: a single exercise rests after each set, a superset (A1, A2…) after each round.
 const RESTS=[0,30,45,60,90,120,150,180,240,300];
-const restSel=(v,attr,lab)=>`<label class="rs">${lab}<select ${attr}>${(RESTS.includes(v)?RESTS:[...RESTS,v].sort((a,b)=>a-b)).map(r=>`<option value="${r}" ${r===v?'selected':''}>${restTxt(r)}</option>`).join('')}</select></label>`;
+const secSel=(v,attr,lab,L=RESTS,f=restTxt)=>`<label class="rs">${lab}<select ${attr}>${(L.includes(v)?L:[...L,v].sort((a,b)=>a-b)).map(r=>`<option value="${r}" ${r===v?'selected':''}>${f(r)}</option>`).join('')}</select></label>`;
+const IVW=[10,15,20,30,40,45,60,90,120],IVR=[0,5,10,15,20,30,45,60,90],IVRR=[0,30,45,60,90,120,180],ROUNDS=Array.from({length:20},(_,i)=>i+1);
+const IVP={tabata:{work:20,rest:10,rounds:8,rr:0},emom:{work:60,rest:0,rounds:10,rr:0},std:{work:40,rest:20,rounds:4,rr:60}};
+const mmss=t=>Math.floor(t/60)+':'+pad(t%60);
+// Footer of a block (editors and logger): its rest, or its interval settings; inp opens the data attribute, x prefixes the index.
+function blFoot(b,j,bl,inp,a,x,multi,lg){
+ const join=joinBtn(bl,j,a+'Link',x+j);
+ if(!b.iv)return `<div class="bf">${secSel(b.rest,`${inp}${j}.rest"`,multi?'Почивка след кръга':'Почивка между сериите')}<span class="bfa"><button class="btn ghost sm" data-act="${a}Iv" data-x="${x+j}">${I('timer',16)}Интервали</button>${join}</span></div>`;
+ if(b.run)return `<div class="bf"><p class="hint">Интервалите текат — пауза и спиране са в панела горе.</p></div>`;
+ const v=b.iv,f=(k,lab,L,fm)=>secSel(v[k],`${inp}${j}.iv.${k}"`,lab,L,fm);
+ return `<div class="bf ivb"><div class="ivf">${f('work','Работа',IVW)}${f('rest',multi?'Почивка между упражненията':'Почивка',IVR)}${f('rounds','Кръгове',ROUNDS,String)}${f('rr','Между кръговете',IVRR,r=>r?restTxt(r):'като почивката')}</div>
+ <span class="bfa"><button class="btn ghost sm" data-act="${a}IvPre" data-id="tabata" data-x="${x+j}">Табата</button><button class="btn ghost sm" data-act="${a}IvPre" data-id="emom" data-x="${x+j}">EMOM</button><button class="btn ghost sm" data-act="${a}IvOff" data-x="${x+j}">Без интервали</button>${join}</span>
+ ${lg?`<button class="btn pri wide" data-act="lgIvGo" data-x="${j}">${I('play',17)}Пусни интервалите · ${mmss(ivAt(ivPlan(v,b.ex.length),0).total)}</button>`:''}</div>`;
+}
+const blHead=(b,t,lg)=>b.iv?`<b>Интервали · ${ivShort(b.iv)}</b>${lg?`<small class="mute">${b.ex.length>1?'упражненията се сменят по часовник':'работа и почивка по часовник'}</small>`:''}`
+ :`<b>Суперсерия ${t}</b>${lg?'<small class="mute">редувай упражненията, почивка след всеки кръг</small>':''}`;
 const sst=t=>t?`<i class="sst">${t}</i>`:'';
 const joinBtn=(bl,j,act,x)=>j<bl.length-1?`<button class="btn ghost sm" data-act="${act}" data-x="${x}">${I('link',16)}Суперсерия със следващото</button>`:'';
-function lgEx(e,i,k,tag){
+function lgEx(e,i,k,tag,iv){
  const u=parseReps(e.target).unit,x=`${i}.${k}`;
  return `<article class="exc"><div class="ch">${grip(e.n)}<div><h3>${sst(tag&&tag+(k+1))}${esc(e.n)}</h3><small class="mute">${esc(e.g)}${e.target?' · цел '+esc(e.target):''}${e.note?' · '+esc(e.note):''}</small></div>${tag?`<button class="ib" data-act="lgUnl" data-x="${x}" aria-label="Извади ${esc(e.n)} от суперсерията" title="Извади от суперсерията">${I('unlink',18)}</button>`:''}<button class="ib" data-act="lgDel" data-x="${x}" aria-label="Премахни ${esc(e.n)}">${I('trash',18)}</button></div>
   ${e.last?`<p class="hint">Миналия път: ${esc(e.last)}</p>`:''}${e.why?`<p class="sug">${I('spark',16)}${esc(e.why)}</p>`:''}
-  <div class="sets"><div class="sh"><span>№</span><span>кг</span><span>${u}</span><span>Готова</span><span></span></div>${e.sets.map((s,j)=>`<div class="sr ${s.d?'dn':''}"><span>${j+1}</span><input inputmode="decimal" value="${s.kg||''}" placeholder="—" data-lg="${x}.${j}.kg" aria-label="Тежест, серия ${j+1}"><input inputmode="numeric" value="${s.r}" data-lg="${x}.${j}.r" aria-label="${u}, серия ${j+1}"><button class="ib ok" data-act="lgSet" data-x="${x}.${j}" aria-pressed="${!!s.d}" aria-label="Серия ${j+1} е готова">${I('check',18)}</button><button class="ib" data-act="lgDelSet" data-x="${x}.${j}" aria-label="Премахни серия ${j+1}">${I('x',16)}</button></div>`).join('')}</div>
-  <button class="btn ghost sm" data-act="lgAddSet" data-x="${x}" style="justify-self:start">${I('plus',16)}Серия</button></article>`;
+  <div class="sets"><div class="sh"><span>${iv?'Кръг':'№'}</span><span>кг</span><span>${u}</span><span>Готова</span><span></span></div>${e.sets.map((s,j)=>`<div class="sr ${s.d?'dn':''}"><span>${j+1}</span><input inputmode="decimal" value="${s.kg||''}" placeholder="—" data-lg="${x}.${j}.kg" aria-label="Тежест, серия ${j+1}"><input inputmode="numeric" value="${s.r}" data-lg="${x}.${j}.r" aria-label="${u}, серия ${j+1}"><button class="ib ok" data-act="lgSet" data-x="${x}.${j}" aria-pressed="${!!s.d}" aria-label="${iv?'Кръг':'Серия'} ${j+1} е готов${iv?'':'а'}">${I('check',18)}</button>${iv?'<span></span>':`<button class="ib" data-act="lgDelSet" data-x="${x}.${j}" aria-label="Премахни серия ${j+1}">${I('x',16)}</button>`}</div>`).join('')}</div>
+  ${iv?'':`<button class="btn ghost sm" data-act="lgAddSet" data-x="${x}" style="justify-self:start">${I('plus',16)}Серия</button>`}</article>`;
 }
 function lgBlocks(w){
  const tg=ssTags(w.bl);
  return `<div class="sortl" data-sort="lg">${w.bl.map((b,i)=>{
-  const bf=`<div class="bf">${restSel(b.rest,`data-lg="${i}.rest"`,tg[i]?'Почивка след кръга':'Почивка между сериите')}${joinBtn(w.bl,i,'lgLink',i)}</div>`;
-  return tg[i]?`<section class="ssb"><div class="ssh">${grip('суперсерия '+tg[i])}<b>Суперсерия ${tg[i]}</b><small class="mute">редувай упражненията, почивка след всеки кръг</small></div><div class="sortl" data-sort="lg.${i}">${b.ex.map((e,k)=>lgEx(e,i,k,tg[i])).join('')}</div>${bf}</section>`
+  const bf=blFoot(b,i,w.bl,'data-lg="','lg','',!!tg[i],true);
+  return tg[i]||b.iv?`<section class="ssb ${b.iv?'iv':''}"><div class="ssh">${grip(b.iv?'интервали':'суперсерия '+tg[i])}${blHead(b,tg[i],true)}</div><div class="sortl" data-sort="lg.${i}">${b.ex.map((e,k)=>lgEx(e,i,k,tg[i],!!b.iv)).join('')}</div>${bf}</section>`
    :`<section class="blk">${lgEx(b.ex[0],i,0,'')}${bf}</section>`}).join('')}</div>`;
 }
 const restOn=w=>w.rest_end&&Date.parse(w.rest_end)>Date.now();
@@ -798,7 +817,8 @@ const left=s=>{const t=Math.max(0,Math.ceil((Date.parse(s)-Date.now())/1000));re
 // The end of a rest beeps (audio unlocked by the tap that started it), vibrates where it can and says whose rest it was.
 let ac=null;
 const armAudio=()=>{try{ac=ac||new AudioContext();ac.resume()}catch{}};
-function beep(){if(!ac)return;[0,.22].forEach(t=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=880;g.gain.setValueAtTime(.25,ac.currentTime+t);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+t+.18);o.connect(g).connect(ac.destination);o.start(ac.currentTime+t);o.stop(ac.currentTime+t+.2)})}
+function tone(d,f=880,t=0){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain(),s=ac.currentTime+t;o.frequency.value=f;g.gain.setValueAtTime(.25,s);g.gain.exponentialRampToValueAtTime(.001,s+d);o.connect(g).connect(ac.destination);o.start(s);o.stop(s+d+.02)}
+function beep(n=2){for(let k=0;k<n;k++)tone(.18,880,k*.22)}
 function restDone(w){
  w.rest_end=null;liveSave(w,true);beep();navigator.vibrate?.([200,100,200]);
  toast(`Почивката на ${esc(byId(w.client_id)?.first||'клиента')} свърши.`);
@@ -809,7 +829,7 @@ function renderLogger(){
  const c=byId(w.client_id),p=c.program,i=nextIdx(c),sid=i>=0?p.days[i].id:null,pk=trainingPick(c.id,w.date),ci=pk&&info(pk.sale);
  const sub=!ci?'Без карта — тренировката се записва само в историята.':ci.left==null?`${esc(ci.s.name)} · посещение ${ci.used+1}`:`Това ще е тренировка ${ci.used+1} от ${ci.s.sessions}${pk.over?' — над пакета':''} · ${esc(ci.s.name)}`;
  dlgSet(`<div class="dh"><div class="dt"><h2>${esc(name(c))}</h2><small class="lv"><i></i>Тече · <span data-since="${w.started_at}">${since(w.started_at)}</span></small></div><button class="btn sm ghost" data-act="lgHide" title="Тренировката продължава — върни се от лентата долу">${I('chev',16)}Скрий</button></div><div class="db">
- ${restOn(w)?`<div class="rest" data-rw="${w.id}">${I('timer',20)}<span>Почивка<b data-until="${w.rest_end}">${left(w.rest_end)}</b></span><button class="btn sm" data-act="lgRest" data-x="30">+30 сек</button><button class="btn sm sk" data-act="lgRest" data-x="0">Пропусни</button></div>`:''}
+ ${ivPanel(w)||(restOn(w)?`<div class="rest" data-rw="${w.id}">${I('timer',20)}<span>Почивка<b data-until="${w.rest_end}">${left(w.rest_end)}</b></span><button class="btn sm" data-act="lgRest" data-x="30">+30 сек</button><button class="btn sm sk" data-act="lgRest" data-x="0">Пропусни</button></div>`:'')}
  ${S.live.length>1?`<div class="segs" aria-label="Тренировки, които текат">${S.live.map(x=>`<button class="seg ${x.id===w.id?'on':''}" data-act="lgOpen" data-id="${x.id}">${esc(byId(x.client_id)?.first||'—')}<small data-since="${x.started_at}">${since(x.started_at)}</small></button>`).join('')}</div>`:''}
  <div class="lg-sub">${ci?cardPunch(ci,false,{next:1}):''}<small class="mute">${sub} Отчита се след „Приключи“.</small></div>
  <label style="max-width:220px">Дата<input type="date" value="${w.date}" data-lg="date"></label>
@@ -929,14 +949,14 @@ function dRtPick(cb,back){
 /* ---------- program editor ---------- */
 let pe=null;
 // one exercise row of the program and routine editors; `inp` opens the data attribute of its inputs
-const exRow=(e,inp,x,a,tag)=>`<div class="pe-r"><div class="pe-h">${grip(e.n)}<button class="pe-n" data-act="${a}Swap" data-x="${x}" aria-label="Смени ${esc(e.n)}"><b>${sst(tag)}${esc(e.n)}</b><small>${esc(e.g)}${e.note?' · '+esc(e.note):''}</small></button>${tag?`<button class="ib" data-act="${a}Unl" data-x="${x}" aria-label="Извади ${esc(e.n)} от суперсерията" title="Извади от суперсерията">${I('unlink',16)}</button>`:''}</div><label>Серии<input inputmode="numeric" ${inp}sets" value="${e.sets}"></label><label>Повторения<input ${inp}reps" value="${esc(e.reps)}"></label><label>кг<input inputmode="decimal" ${inp}kg" value="${e.kg||''}" placeholder="—"></label><button class="ib" data-act="${a}DelEx" data-x="${x}" aria-label="Премахни ${esc(e.n)}">${I('x',16)}</button></div>`;
+const exRow=(e,inp,x,a,tag,iv)=>`<div class="pe-r"><div class="pe-h">${grip(e.n)}<button class="pe-n" data-act="${a}Swap" data-x="${x}" aria-label="Смени ${esc(e.n)}"><b>${sst(tag)}${esc(e.n)}</b><small>${esc(e.g)}${e.note?' · '+esc(e.note):''}</small></button>${tag?`<button class="ib" data-act="${a}Unl" data-x="${x}" aria-label="Извади ${esc(e.n)} от суперсерията" title="Извади от суперсерията">${I('unlink',16)}</button>`:''}</div><label>${iv?'Кръгове':'Серии'}<input inputmode="numeric" ${inp}sets" value="${e.sets}" ${iv?'readonly tabindex="-1" title="Идва от кръговете на интервалите"':''}></label><label>Повторения<input ${inp}reps" value="${esc(e.reps)}"></label><label>кг<input inputmode="decimal" ${inp}kg" value="${e.kg||''}" placeholder="—"></label><button class="ib" data-act="${a}DelEx" data-x="${x}" aria-label="Премахни ${esc(e.n)}">${I('x',16)}</button></div>`;
 // a block list in the program/routine editors: key = drag key, inp opens the input data attribute, x prefixes action indexes
 function blEd(bl,key,inp,x,a){
  const tg=ssTags(bl);
  return `<div class="sortl tight" data-sort="${key}">${bl.map((b,j)=>{
-  const row=(e,k)=>exRow(e,`${inp}${j}.${k}.`,`${x}${j}.${k}`,a,tg[j]&&tg[j]+(k+1));
-  const bf=`<div class="bf">${restSel(b.rest,`${inp}${j}.rest"`,tg[j]?'Почивка след кръга':'Почивка между сериите')}${joinBtn(bl,j,a+'Link',x+j)}</div>`;
-  return tg[j]?`<div class="ssb"><div class="ssh">${grip('суперсерия '+tg[j])}<b>Суперсерия ${tg[j]}</b></div><div class="sortl tight" data-sort="${key}.${j}">${b.ex.map(row).join('')}</div>${bf}</div>`
+  const row=(e,k)=>exRow(e,`${inp}${j}.${k}.`,`${x}${j}.${k}`,a,tg[j]&&tg[j]+(k+1),!!b.iv);
+  const bf=blFoot(b,j,bl,inp,a,x,!!tg[j],false);
+  return tg[j]||b.iv?`<div class="ssb ${b.iv?'iv':''}"><div class="ssh">${grip(b.iv?'интервали':'суперсерия '+tg[j])}${blHead(b,tg[j],false)}</div><div class="sortl tight" data-sort="${key}.${j}">${b.ex.map(row).join('')}</div>${bf}</div>`
    :`<div class="blk">${row(b.ex[0],0)}${bf}</div>`}).join('')}</div>`;
 }
 const delEx=(bl,j,k)=>{bl[j].ex.splice(k,1);if(!bl[j].ex.length)bl.splice(j,1)};
@@ -966,7 +986,7 @@ async function savePE(){
 }
 const progToTpl=p=>({id:uid(),name:p.name,repeat:p.repeat,days:clone(p.days).map(d=>({name:d.name,wd:d.wd,bl:tplBl(d.bl)}))});
 // a block list without client weights or notes: what templates and routines keep
-const tplBl=bl=>bl.map(b=>({rest:b.rest,ex:b.ex.map(e=>({n:e.n,g:e.g,sets:e.sets,reps:e.reps,kg:0}))}));
+const tplBl=bl=>bl.map(b=>({rest:b.rest,...(b.iv&&{iv:b.iv}),ex:b.ex.map(e=>({n:e.n,g:e.g,sets:e.sets,reps:e.reps,kg:0}))}));
 
 /* ---------- appointments: done / undo ---------- */
 async function markDone(a){
@@ -1058,10 +1078,10 @@ const A={
  lgAddSet:(_,x)=>{const w=curLive(),[i,k]=ix(x),e=w.bl[i].ex[k],l=e.sets[e.sets.length-1]||{kg:0,r:10};e.sets.push({kg:l.kg,r:l.r});liveSave(w);renderLogger()},
  lgDelSet:(_,x)=>{const w=curLive(),[i,k,j]=ix(x);w.bl[i].ex[k].sets.splice(j,1);liveSave(w);renderLogger()},
  lgSet:(_,x)=>{const w=curLive(),[i,k,j]=ix(x),b=w.bl[i],s=b.ex[k].sets[j];s.d=!s.d;
-  if(s.d&&b.rest>0&&restDue(b,j)){armAudio();w.rest_end=new Date(Date.now()+b.rest*1000).toISOString()}
+  if(s.d&&!b.iv&&b.rest>0&&restDue(b,j)){armAudio();w.rest_end=new Date(Date.now()+b.rest*1000).toISOString()}
   liveSave(w);renderLogger();renderDock()},
  lgRest:(_,x)=>{const w=curLive();w.rest_end=+x?new Date(Math.max(Date.now(),Date.parse(w.rest_end)||0)+x*1000).toISOString():null;liveSave(w);renderLogger();renderDock()},
- lgLink:(_,x)=>{const w=curLive();link(w.bl,+x);liveSave(w);renderLogger()},
+ lgLink:(_,x)=>{const w=curLive(),b=link(w.bl,+x)[+x];if(b.iv)fitSets(b);liveSave(w);renderLogger()},
  lgUnl:(_,x)=>{const w=curLive(),[i,k]=ix(x);unlink(w.bl,i,k);liveSave(w);renderLogger()},
  lgFinish:finishLive,
  lgDiscard:lgDiscardAsk,
@@ -1165,17 +1185,17 @@ const A={
  peAddEx:(_,x)=>openPicker(n=>{const c=pe.cid&&byId(pe.cid);pe.prog.days[+x].bl.push({rest:90,ex:[{n,g:EX[n]?.g||'Друго',sets:3,reps:'8-12',kg:c?lastTop(c,n)||0:0}]})},renderPE,pe.cid&&byId(pe.cid)),
  peDelEx:(_,x)=>{const[i,j,k]=ix(x);delEx(pe.prog.days[i].bl,j,k);renderPE()},
  peSwap:(_,x)=>{const[i,j,k]=ix(x);openPicker(n=>{const e=pe.prog.days[i].bl[j].ex[k];Object.assign(e,{n,g:EX[n]?.g||e.g,note:''})},renderPE,pe.cid&&byId(pe.cid))},
- peLink:(_,x)=>{const[i,j]=ix(x);link(pe.prog.days[i].bl,j);renderPE()},
+ peLink:(_,x)=>{const[i,j]=ix(x),b=link(pe.prog.days[i].bl,j)[j];if(b.iv)tplRounds(b);renderPE()},
  peUnl:(_,x)=>{const[i,j,k]=ix(x);unlink(pe.prog.days[i].bl,j,k);renderPE()},
  peSave:savePE,
  peFromRt:(_,x)=>dRtPick(r=>{const d=pe.prog.days[+x],c=pe.cid&&byId(pe.cid);if(!d.bl.length&&/^Ден \d+$/.test(d.name))d.name=r.name;d.bl.push(...clone(r.bl).map(b=>({...b,ex:b.ex.map(e=>({...e,kg:c&&lastTop(c,e.n)||e.kg||0}))})))},renderPE),
- async peToRt(_,x){const d=pe.prog.days[+x];if(await db.save('routines',{id:uid(),name:d.name,bl:d.bl.map(b=>({rest:b.rest,ex:b.ex.map(e=>({n:e.n,g:e.g,sets:e.sets,reps:e.reps,kg:0,note:e.note||''}))})),note:''}))toast(`„${d.name}“ е добавена в рутините.`)},
+ async peToRt(_,x){const d=pe.prog.days[+x];if(await db.save('routines',{id:uid(),name:d.name,bl:d.bl.map(b=>({rest:b.rest,...(b.iv&&{iv:b.iv}),ex:b.ex.map(e=>({n:e.n,g:e.g,sets:e.sets,reps:e.reps,kg:0,note:e.note||''}))})),note:''}))toast(`„${d.name}“ е добавена в рутините.`)},
  newRt:()=>openRT(),
  editRt:id=>openRT(S.routines.find(r=>r.id===id)),
  rtAdd:()=>openPicker(n=>{rt.bl.push({rest:90,ex:[{n,g:EX[n]?.g||'Друго',sets:3,reps:'8-12',kg:0}]})},renderRT),
  rtSwap:(_,x)=>{const[j,k]=ix(x);openPicker(n=>{Object.assign(rt.bl[j].ex[k],{n,g:EX[n]?.g||'Друго'})},renderRT)},
  rtDelEx:(_,x)=>{const[j,k]=ix(x);delEx(rt.bl,j,k);renderRT()},
- rtLink:(_,x)=>{link(rt.bl,+x);renderRT()},
+ rtLink:(_,x)=>{const b=link(rt.bl,+x)[+x];if(b.iv)tplRounds(b);renderRT()},
  rtUnl:(_,x)=>{const[j,k]=ix(x);unlink(rt.bl,j,k);renderRT()},
  async rtSave(){
   const{isNew,...row}=rt;row.name=row.name.trim();
@@ -1226,6 +1246,78 @@ const A={
  delCpn:id=>dConfirm('Да изтрия ли купона? Продажбите с него запазват отстъпката си.','Изтрий',async()=>{if(await db.del('coupons',id)){S.sales.forEach(s=>{if(s.coupon_id===id){s.coupon_id=null;keep(s)}});render()}})
 };
 
+/* ---------- intervals ---------- */
+// The block an editor/logger action points at; after a change the sets follow the rounds and the view redraws.
+const blAt=(a,x)=>{const n=ix(x);return a==='lg'?curLive().bl[n[0]]:a==='pe'?pe.prog.days[n[0]].bl[n[1]]:rt.bl[n[0]]};
+const tplRounds=b=>b.ex.forEach(e=>{e.sets=b.iv.rounds});
+function blDone(a,b){
+ if(b.iv)a==='lg'?fitSets(b):tplRounds(b);
+ if(a==='lg'){liveSave(curLive());renderLogger();renderDock()}else if(a==='pe')renderPE();else renderRT();
+}
+for(const a of ['lg','pe','rt'])Object.assign(A,{
+ [a+'Iv']:(_,x)=>{const b=blAt(a,x);b.iv={...IVP.std};blDone(a,b)},
+ [a+'IvPre']:(p,x)=>{const b=blAt(a,x);b.iv={...IVP[p]};blDone(a,b)},
+ [a+'IvOff']:(_,x)=>{const b=blAt(a,x);delete b.iv;delete b.run;blDone(a,b)},
+});
+// The clock is the block's run = {t0, p}: started at t0, or paused p ms in. The phase is computed from it,
+// so it survives a reload and runs for several clients at once. One interval per workout at a time.
+const ivRun=w=>{const i=w.bl.findIndex(b=>b.run);return i<0?null:{i,b:w.bl[i]}};
+const ivSec=r=>(r.p??(Date.now()-r.t0))/1000;
+const IVK={prep:'Подготовка',work:'Работа',rest:'Почивка',rr:'Почивка между кръговете'};
+function ivPanel(w){
+ const R=ivRun(w);if(!R)return '';
+ const{i,b}=R,P=ivPlan(b.iv,b.ex.length),sec=ivSec(b.run),st=ivAt(P,sec);if(st.done)return '';
+ const nx=P.slice(st.i+(st.k==='work'?1:0)).find(x=>x.k==='work'),paused=b.run.p!=null;
+ const what=st.k==='work'?esc(b.ex[st.s].n):nx?`Следва: ${esc(b.ex[nx.s].n)}`:'Последна почивка';
+ return `<div class="ivp ${st.k}${paused?' paused':''}" data-ivp="${w.id}">
+  <div class="ivt"><span>${paused?'Пауза · ':''}${IVK[st.k]}</span><span>Кръг ${st.r+1} от ${b.iv.rounds}</span></div>
+  <b data-ivleft="${w.id}">${mmss(st.left)}</b>
+  <p>${what}</p>
+  <div class="ivbar" aria-hidden="true"><i data-ivbar="${w.id}" style="transform:scaleX(${sec/st.total})"></i></div>
+  <div class="ivc"><button class="btn sm" data-act="lgIvP" data-x="${i}">${I(paused?'play':'pause',16)}${paused?'Продължи':'Пауза'}</button><button class="btn sm" data-act="lgIvStop" data-x="${i}">Спри</button></div></div>`;
+}
+function ivRefresh(w,ended){
+ const el=document.querySelector(`[data-ivp="${w.id}"]`);
+ if(ended&&dlg.open&&cur===w.id)renderLogger();else if(el)el.outerHTML=ivPanel(w);
+ renderDock();
+}
+// 4× a second: seconds left, the bar, 3-2-1 beeps, a tone and a buzz on each new phase; a finished work
+// phase marks its round's set done. Phases passed while the page was closed are marked without sound.
+const ivSeen={};
+function ivTick(){
+ for(const w of S?.live||[]){
+  const R=ivRun(w);if(!R){delete ivSeen[w.id];continue}
+  const{i,b}=R,P=ivPlan(b.iv,b.ex.length),sec=ivSec(b.run),st=ivAt(P,sec),seen=ivSeen[w.id];
+  ivSeen[w.id]={i:st.i,left:st.left};
+  let marked=false;
+  for(const x of P.slice(0,st.i))if(x.k==='work'){const s=b.ex[x.s]?.sets[x.r];if(s&&!s.d){s.d=true;marked=true;document.querySelector(`[data-act=lgSet][data-x="${i}.${x.s}.${x.r}"]`)?.setAttribute('aria-pressed','true')}}
+  if(st.done){
+   delete b.run;delete ivSeen[w.id];liveSave(w,true);
+   if(seen){beep(3);navigator.vibrate?.([300,100,300,100,300])}
+   toast(`Интервалите на ${esc(byId(w.client_id)?.first||'клиента')} приключиха.`);ivRefresh(w,true);continue;
+  }
+  if(marked)liveSave(w,true);
+  if(seen&&seen.i!==st.i){if(st.k==='work'){tone(.45,990);navigator.vibrate?.(400)}else{beep(2);navigator.vibrate?.([150,80,150])}ivRefresh(w)}
+  else if(seen&&b.run.p==null&&st.left<=3&&st.left!==seen.left&&P[st.i].d>3)tone(.08,660);
+  const t=mmss(st.left);document.querySelectorAll(`[data-ivleft="${w.id}"]`).forEach(el=>{if(el.textContent!==t)el.textContent=t});
+  document.querySelector(`[data-ivbar="${w.id}"]`)?.style.setProperty('transform',`scaleX(${sec/st.total})`);
+ }
+ wake();
+}
+setInterval(ivTick,250);document.addEventListener('visibilitychange',wake);
+// The screen stays on while an interval runs (where the browser lets it).
+let wl=null,wlp=false;
+async function wake(){
+ const on=(S?.live||[]).some(w=>w.bl.some(b=>b.run&&b.run.p==null));
+ if(on&&!wl&&!wlp&&document.visibilityState==='visible'&&navigator.wakeLock){wlp=true;try{wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}catch{}wlp=false}
+ else if(!on&&wl){const l=wl;wl=null;l.release()}
+}
+Object.assign(A,{
+ lgIvGo:(_,x)=>{const w=curLive();if(ivRun(w))return;armAudio();w.bl[+x].run={t0:Date.now(),p:null};w.rest_end=null;delete ivSeen[w.id];liveSave(w,true);renderLogger();renderDock()},
+ lgIvP:(_,x)=>{const w=curLive(),r=w.bl[+x].run;if(!r)return;armAudio();if(r.p==null)r.p=Date.now()-r.t0;else{r.t0=Date.now()-r.p;r.p=null}liveSave(w,true);ivRefresh(w)},
+ lgIvStop:(_,x)=>{const w=curLive();delete w.bl[+x].run;delete ivSeen[w.id];liveSave(w,true);renderLogger();renderDock()},
+});
+
 /* ---------- events ---------- */
 const run=(f,...a)=>Promise.resolve().then(()=>f(...a)).catch(err=>{console.error(err);toast('Нещо се обърка: '+(err?.message||err))});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;if(Date.now()<noClickUntil&&b.closest('.cg')){e.preventDefault();return}e.preventDefault();const f=A[b.dataset.act];if(f)run(f,b.dataset.id,b.dataset.x,b,e)});
@@ -1235,13 +1327,14 @@ document.addEventListener('input',e=>{
  if(t.id==='cq'){cq=t.value;const r=route();$('#clist').innerHTML=clientList(r.id);return}
  if(t.id==='pkq'){pick.q=t.value;pick.n=60;$('#pkl').innerHTML=pickList();return}
  if(t.dataset.sd!=null){sdUpdate(t);return}
- if(t.dataset.lg){const w=curLive(),k=t.dataset.lg;if(!w)return;if(k==='date'){w.date=t.value||TODAY;renderLogger()}else if(k==='note')w.note=t.value;else{const[i,a,j,f]=k.split('.');if(a==='rest')w.bl[+i].rest=+t.value;else w.bl[+i].ex[+a].sets[+j][f]=t.value}liveSave(w);return}
+ if(t.dataset.lg){const w=curLive(),k=t.dataset.lg;if(!w)return;if(k==='date'){w.date=t.value||TODAY;renderLogger()}else if(k==='note')w.note=t.value;else{const[i,a,j,f]=k.split('.');if(a==='rest')w.bl[+i].rest=+t.value;else if(a==='iv'){const b=w.bl[+i];b.iv[j]=+t.value;fitSets(b);liveSave(w);renderLogger();return}else w.bl[+i].ex[+a].sets[+j][f]=t.value}liveSave(w);return}
  if(t.dataset.pe){const k=t.dataset.pe.split('.'),P=pe.prog;
   if(k[0]==='name')P.name=t.value;else if(k[0]==='repeat')P.repeat=t.checked;else if(k[0]==='tpl'){}
   else if(k.length===3){const d=P.days[+k[1]];if(k[2]==='wd')d.wd=t.value===''?null:+t.value;else d.name=t.value}
   else if(k[3]==='rest')P.days[+k[1]].bl[+k[2]].rest=+t.value;
+  else if(k[3]==='iv'){const b=P.days[+k[1]].bl[+k[2]];b.iv[k[4]]=+t.value;tplRounds(b);renderPE()}
   else setExField(P.days[+k[1]].bl[+k[2]].ex[+k[3]],k[4],t.value)}
- if(t.dataset.rt){const k=t.dataset.rt.split('.');if(k[0]==='name'||k[0]==='note')rt[k[0]]=t.value;else if(k[1]==='rest')rt.bl[+k[0]].rest=+t.value;else setExField(rt.bl[+k[0]].ex[+k[1]],k[2],t.value)}
+ if(t.dataset.rt){const k=t.dataset.rt.split('.');if(k[0]==='name'||k[0]==='note')rt[k[0]]=t.value;else if(k[1]==='rest')rt.bl[+k[0]].rest=+t.value;else if(k[1]==='iv'){const b=rt.bl[+k[0]];b.iv[k[2]]=+t.value;tplRounds(b);renderRT()}else setExField(rt.bl[+k[0]].ex[+k[1]],k[2],t.value)}
 });
 document.addEventListener('change',e=>run(async()=>{
  const t=e.target;
