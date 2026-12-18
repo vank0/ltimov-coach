@@ -83,3 +83,19 @@ export function exFilter(list, { q = '', g = '', f = {} } = {}) {
     return fs.every(([k, vs]) => { const v = e[k]; return v != null && (Array.isArray(v) ? v.some(x => vs.includes(x)) : vs.includes(v)); });
   });
 }
+
+// Workout/program/routine lists are blocks {rest, ex:[...]}; 2+ exercises in a block make a superset.
+export const flat = bl => bl.flatMap(b => b.ex);
+// Join block i+1 into block i (keeps block i's rest).
+export function link(bl, i) { bl[i].ex.push(...bl[i + 1].ex); bl.splice(i + 1, 1); return bl; }
+// Take exercise k out of block i into its own block: the first goes before the block, any other after it.
+export function unlink(bl, i, k) {
+  const [e] = bl[i].ex.splice(k, 1);
+  bl.splice(k ? i + 1 : i, 0, { rest: bl[i].rest, ex: [e] });
+  return bl;
+}
+// Superset letters per block ('' for a single exercise).
+export const ssTags = bl => { let n = 0; return bl.map(b => b.ex.length > 1 ? String.fromCharCode(65 + n++) : ''); };
+// Rest starts when round j is complete: every exercise that has a set j has it done.
+export const restDue = (b, j) => b.ex.some(e => e.sets[j]) && b.ex.every(e => !e.sets[j] || e.sets[j].d);
+export const finishBl = bl => bl.map(b => ({ rest: b.rest, ex: finishEx(b.ex) })).filter(b => b.ex.length);

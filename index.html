@@ -312,12 +312,36 @@ legend{font-family:var(--h);font-weight:400;font-size:22px;color:var(--ink);marg
 .sug{display:flex;gap:8px;align-items:flex-start;font-size:14px;color:var(--v2)}
 .sug .i{margin-top:2px}
 .sets{display:grid;gap:6px}
-.sr,.sh{display:grid;grid-template-columns:30px minmax(0,1fr) minmax(0,1fr) 44px;gap:8px;align-items:center}
+.sr,.sh{display:grid;grid-template-columns:30px minmax(0,1fr) minmax(0,1fr) 44px 44px;gap:8px;align-items:center}
+.ib.ok{border:1px solid var(--rule2)}
+.ib.ok[aria-pressed=true]{background:var(--ok);border-color:var(--ok);color:var(--bg)}
+.sr.dn input{color:var(--mute)}
 .sh{font-size:13px;color:var(--dim);text-align:center}
 .sr>span{color:var(--dim);font-family:var(--d);font-size:15px;font-weight:500;text-align:center}
 .sr input{text-align:center;font-family:var(--d);font-size:20px;font-weight:500;padding:4px;border:0;border-bottom:2px solid var(--rule2);border-radius:4px 4px 0 0}
 .sr input:focus{border-bottom-color:var(--v)}
 .lg-sub{display:grid;gap:4px}
+/* supersets: one rail down the left binds the exercises; the block footer holds its rest */
+.blk,.ssb{display:grid;gap:10px}
+.ssb{border-left:3px solid var(--v);padding-left:12px}
+.ssb .exc{border-top-style:dashed}
+.ssh{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;border-top:1px solid var(--rule2);padding-top:10px}
+.ssh b{font-size:15px;font-weight:700;color:var(--v2);text-transform:uppercase;letter-spacing:.04em}
+.ssh small{flex-basis:100%;padding-left:54px;font-size:13px}
+.sst{font-style:normal;font-family:var(--d);font-weight:600;font-size:.72em;color:var(--v2);background:var(--vbg);border-radius:4px;padding:1px 6px;margin-right:8px;vertical-align:.12em}
+.bf{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:8px 12px;padding-bottom:4px}
+.rs{font-size:13px;gap:3px;color:var(--dim)}
+.rs select{width:auto;min-height:40px;padding:6px 10px}
+.rest{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:10px;padding:8px 10px 8px 14px;border-radius:8px;background:var(--ink);color:var(--bg);box-shadow:0 8px 24px rgb(0 0 0/.25)}
+.rest>span{flex:1;display:grid;font-size:13px;line-height:1.2}
+.rest b{font-family:var(--d);font-size:26px;font-weight:500;font-variant-numeric:tabular-nums}
+.rest .btn{flex:none;background:transparent;color:var(--bg);border:1px solid color-mix(in oklch,var(--bg) 40%,transparent);box-shadow:none}
+.rest .btn.sk{background:var(--bg);color:var(--ink);border-color:var(--bg)}
+.dk .rt{display:flex;align-items:center;gap:5px;opacity:1;color:var(--v2)}
+.dk .rt em{font-style:normal}
+table.ex tbody.ss td:first-child{border-left:3px solid var(--v);padding-left:10px}
+table.ex .ssr td{font-size:13px;color:var(--dim);padding-top:2px}
+.lines .ss{border-left:3px solid var(--v);padding-left:10px}
 .lg-sub .pmini{max-width:none;margin:0}
 .pe-r{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) 44px;gap:8px;align-items:end;padding:10px 0;border-bottom:1px solid var(--rule)}
 .pe-n{grid-column:1/-1;display:grid;text-align:left;gap:1px;min-height:40px}

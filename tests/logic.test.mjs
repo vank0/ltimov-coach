@@ -90,7 +90,7 @@ test('pickSale ignores packs that start after the visit', () => {
   assert.equal(pickSale([F], {}, { kind: 'training', date: '2026-12-17' }), null);
 });
 
-import { move, finishEx, exFilter } from '../logic.js';
+import { move, finishEx, exFilter, flat, link, unlink, ssTags, restDue, finishBl } from '../logic.js';
 
 test('move reorders in place', () => {
   assert.deepEqual(move(['a', 'b', 'c'], 0, 2), ['b', 'c', 'a']);
@@ -122,4 +122,38 @@ test('exFilter: text in either language, group, facets OR inside AND across', ()
   assert.deepEqual(names(exFilter(L, { f: { m: ['triceps'] } })), ['Лежанка с щанга']);
   assert.deepEqual(names(exFilter(L, { f: { eq: [] } })).length, 5);
   assert.deepEqual(names(exFilter(L, { q: 'лег' })), ['Преса за крака']);
+});
+
+test('blocks: flat, link, unlink keep exercise order and rest', () => {
+  const bl = () => [{ rest: 90, ex: [{ n: 'a' }] }, { rest: 60, ex: [{ n: 'b' }] }, { rest: 45, ex: [{ n: 'c' }] }];
+  const names = b => b.map(x => x.ex.map(e => e.n).join('+'));
+  assert.deepEqual(flat(bl()).map(e => e.n), ['a', 'b', 'c']);
+  const l = link(bl(), 0);
+  assert.deepEqual(names(l), ['a+b', 'c']);
+  assert.equal(l[0].rest, 90);
+  assert.deepEqual(names(link(link(bl(), 0), 0)), ['a+b+c']);
+  assert.deepEqual(names(unlink(link(bl(), 0), 0, 0)), ['a', 'b', 'c']);
+  assert.deepEqual(names(unlink(link(bl(), 0), 0, 1)), ['a', 'b', 'c']);
+  assert.deepEqual(names(unlink(link(link(bl(), 0), 0), 0, 1)), ['a+c', 'b']);
+  assert.equal(unlink(link(bl(), 0), 0, 1)[1].rest, 90);
+  assert.deepEqual(ssTags([{ ex: [1] }, { ex: [1, 2] }, { ex: [1] }, { ex: [1, 2, 3] }]), ['', 'A', '', 'B']);
+});
+
+test('restDue: after each set alone, after the whole round in a superset', () => {
+  const s = (...d) => d.map(x => ({ kg: 0, r: 8, d: x }));
+  assert.equal(restDue({ ex: [{ sets: s(true, false) }] }, 0), true);
+  assert.equal(restDue({ ex: [{ sets: s(true, false) }] }, 1), false);
+  const ss = { ex: [{ sets: s(true, true, true) }, { sets: s(false, true) }] };
+  assert.equal(restDue(ss, 0), false);
+  assert.equal(restDue(ss, 1), true);
+  assert.equal(restDue(ss, 2), true); // second exercise has no third set
+  assert.equal(restDue(ss, 3), false);
+});
+
+test('finishBl drops empty exercises and empty blocks, keeps rest', () => {
+  const bl = [
+    { rest: 60, ex: [{ n: 'Клек', g: 'Крака', target: '8', sets: [{ kg: '50', r: '8', d: true }] }, { n: 'Скок', g: 'Крака', target: '5', sets: [{ kg: 0, r: '' }] }] },
+    { rest: 90, ex: [{ n: 'Планк', g: 'Корем', target: '30 сек', sets: [] }] },
+  ];
+  assert.deepEqual(finishBl(bl), [{ rest: 60, ex: [{ n: 'Клек', g: 'Крака', target: '8', sets: [{ kg: 50, r: 8 }] }] }]);
 });

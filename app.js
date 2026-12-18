@@ -1,5 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { loginEmail, couponCheck, discountOf, saleUsage, saleState, pickSale, debtOf, toCSV, move, finishEx, exFilter } from './logic.js';
+import { loginEmail, couponCheck, discountOf, saleUsage, saleState, pickSale, debtOf, toCSV, move, exFilter, flat, link, unlink, ssTags, restDue, finishBl } from './logic.js';
 import { FX } from './exercises.js';
 
 const SB_URL='https://hkdyuzxdugxogntnnkik.supabase.co',SB_KEY='sb_publishable_Ig1zFuThi9Kv18Tm6vwaew_sWRzh0uS';
@@ -56,7 +56,7 @@ spark:'<path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>',
 repeat:'<path d="M4 11V9a3 3 0 0 1 3-3h12l-3-3M20 13v2a3 3 0 0 1-3 3H5l3 3"/>',
 tag:'<path d="M3.5 12.5V4h8.5l8.5 8.5-8.5 8.5z"/><circle cx="8" cy="8.5" r="1.3"/>',
 copy:'<rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5V6a1.5 1.5 0 0 0-1.5-1.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5"/>',
-down:'<path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/>',chev:'<path d="M6 9l6 6 6-6"/>',grip:'<path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01" stroke-width="3.2"/>',
+down:'<path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/>',chev:'<path d="M6 9l6 6 6-6"/>',grip:'<path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01" stroke-width="3.2"/>',link:'<path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/>',unlink:'<path d="M15.5 12.5l2-2a4 4 0 0 0-5.7-5.7l-2 2M8.5 11.5l-2 2a4 4 0 0 0 5.7 5.7l2-2M4 4l16 16"/>',timer:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M10 2h4"/>',
 out:'<path d="M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10"/>',
 list:'<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>'
 };
@@ -134,7 +134,7 @@ const TPL=[
   ['Клек и лежанка',[['Клек с щанга',5,'5'],['Лежанка с щанга',5,'5'],['Гребане с щанга',3,'8'],['Планк',3,'45 сек']]],
   ['Тяга и преса',[['Мъртва тяга',3,'5'],['Военна преса',5,'5'],['Набирания',3,'6-8'],['Повдигане на крака от вис',3,'10-12']]],
   ['Обемен ден',[['Клек с щанга',3,'8'],['Лежанка с тесен хват',3,'8'],['Долен скрипец',3,'10'],['Хип тръст',3,'10']]]]}
-].map(t=>({id:t.id,name:t.name,repeat:true,builtin:true,days:t.days.map(([name,ex])=>({name,wd:null,ex:ex.map(([n,sets,reps])=>({n,g:BUILTIN.find(e=>e.n===n).g,sets,reps,kg:0}))}))}));
+].map(t=>({id:t.id,name:t.name,repeat:true,builtin:true,days:t.days.map(([name,ex])=>({name,wd:null,bl:ex.map(([n,sets,reps])=>({rest:90,ex:[{n,g:BUILTIN.find(e=>e.n===n).g,sets,reps,kg:0}]}))}))}));
 const allTpl=()=>[...TPL,...S.templates];
 const tplProg=t=>({name:t.name,repeat:true,days:clone(t.days).map(d=>({...d,id:uid()}))});
 
@@ -177,7 +177,7 @@ const wOf=cid=>S.workouts.filter(w=>w.client_id===cid).sort((a,b)=>b.date.locale
 const msOf=cid=>S.measures.filter(m=>m.client_id===cid).sort((a,b)=>a.date.localeCompare(b.date));
 const byTime=(a,b)=>a.time.localeCompare(b.time);
 const byDT=(a,b)=>(a.date+a.time).localeCompare(b.date+b.time);
-const lastTop=(c,n)=>{for(const w of wOf(c.id)){const x=w.ex.find(x=>x.n===n);if(x)return Math.max(...x.sets.map(s=>s.kg))}return null};
+const lastTop=(c,n)=>{for(const w of wOf(c.id)){const x=flat(w.bl).find(x=>x.n===n);if(x)return Math.max(...x.sets.map(s=>s.kg))}return null};
 
 /* ---------- sales: what a client bought, what's used, what's owed ---------- */
 const salesOf=cid=>S.sales.filter(s=>s.client_id===cid).sort((a,b)=>a.start.localeCompare(b.start)||a.created_at?.localeCompare(b.created_at||'')||0);
@@ -212,14 +212,14 @@ function newSale(c,svc,o={}){
 /* ---------- training logic (plain rules) ---------- */
 function applyClient(prog,c){
  const rs=risks(c.card.limits),swaps=[];
- prog.days.forEach(d=>{d.id=uid();d.ex=d.ex.map(e=>{
+ prog.days.forEach(d=>{d.id=uid();d.bl.forEach(b=>b.ex=b.ex.map(e=>{
   const s=safeEx(e.n,rs);
   if(s.n!==e.n){swaps.push(`${e.n} → ${s.n} (${s.r})`);e={...e,n:s.n,g:EX[s.n]?.g||e.g,note:`вместо ${e.n} — ${s.r}`}}
   const lt=lastTop(c,e.n);return{...e,kg:lt!=null?lt:(e.kg||0)};
- })});
+ }))});
  return{prog,swaps};
 }
-function riskyIn(prog,c){const rs=risks(c.card.limits),out=[];prog.days.forEach(d=>d.ex.forEach(e=>{const r=rs.find(r=>EX[e.n]?.risk.includes(r));if(r)out.push(`${e.n} е рисково при ограничение „${RN[r]}“`)}));return out}
+function riskyIn(prog,c){const rs=risks(c.card.limits),out=[];prog.days.forEach(d=>flat(d.bl).forEach(e=>{const r=rs.find(r=>EX[e.n]?.risk.includes(r));if(r)out.push(`${e.n} е рисково при ограничение „${RN[r]}“`)}));return out}
 function nextIdx(c){
  const p=c.program;if(!p?.days?.length)return -1;
  const ws=wOf(c.id),last=ws.find(w=>p.days.some(d=>d.id===w.day_id)),wd=pd(TODAY).getDay();
@@ -228,7 +228,7 @@ function nextIdx(c){
 }
 function suggest(c,e){
  const t=parseReps(e.reps),past=[];
- for(const w of wOf(c.id)){const x=w.ex.find(x=>x.n===e.n);if(x)past.push(x);if(past.length===2)break}
+ for(const w of wOf(c.id)){const x=flat(w.bl).find(x=>x.n===e.n);if(x)past.push(x);if(past.length===2)break}
  const step=['Крака','Седалище'].includes(EX[e.n]?.g||e.g)?5:2.5;
  if(!past.length)return{kg:e.kg||0,r:t.hi,why:e.kg?'Първи път — тежестта от програмата':'Първи път — определи тежестта',last:''};
  const L=past[0],top=Math.max(...L.sets.map(s=>s.kg)),best=Math.max(...L.sets.map(s=>s.r)),last=L.sets.map(s=>fmtSet(s,t.unit)).join(', ');
@@ -241,8 +241,8 @@ function suggest(c,e){
  return{kg:top,r:t.lo,why:'Под долната граница — повтори същата тежест',last};
 }
 const e1rm=s=>s.kg*(1+s.r/30);
-function liftSeries(c,n){return wOf(c.id).slice().reverse().map(w=>{const x=w.ex.find(x=>x.n===n);return x&&{d:w.date,v:+Math.max(...x.sets.map(e1rm)).toFixed(1)}}).filter(p=>p&&p.v>0)}
-function topLifts(c,k){const cnt={};wOf(c.id).forEach(w=>w.ex.forEach(x=>{if(x.sets.some(s=>s.kg>0))cnt[x.n]=(cnt[x.n]||0)+1}));return Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]).slice(0,k)}
+function liftSeries(c,n){return wOf(c.id).slice().reverse().map(w=>{const x=flat(w.bl).find(x=>x.n===n);return x&&{d:w.date,v:+Math.max(...x.sets.map(e1rm)).toFixed(1)}}).filter(p=>p&&p.v>0)}
+function topLifts(c,k){const cnt={};wOf(c.id).forEach(w=>flat(w.bl).forEach(x=>{if(x.sets.some(s=>s.kg>0))cnt[x.n]=(cnt[x.n]||0)+1}));return Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]).slice(0,k)}
 function analysis(c){
  const out=[],ms=msOf(c.id),gk=GK(c.card.goal);
  if(ms.length>1){const a=ms[0],b=ms[ms.length-1],wk=Math.max(1,diffD(a.date,b.date)/7);
@@ -399,7 +399,7 @@ function tOverview(c){
  return `${salesBlock(c)}
  ${c.card.limits?`<div class="note sec" style="margin-top:34px">${I('alert',18)}<span><b>Ограничения.</b> ${esc(c.card.limits)}</span></div>`:''}
  <div class="cols sec">
- <section>${day?`${hd('Следваща тренировка',`<span class="mute">${esc(day.name)}</span>`)}<ul class="nx">${day.ex.map(e=>{const s=suggest(c,e),u=parseReps(e.reps).unit;return `<li><span>${esc(e.n)}<small>${esc(s.why)}</small></span><b>${u==='повт.'?(s.kg?`${num(s.kg)} кг × ${s.r}`:`${s.r} повт.`):`${s.r} ${u}`}</b></li>`}).join('')}</ul><button class="btn pri wide" style="margin-top:18px" data-act="logDay" data-id="${c.id}" data-x="${day.id}">${I('play',17)}Започни по предложението</button>`
+ <section>${day?`${hd('Следваща тренировка',`<span class="mute">${esc(day.name)}</span>`)}<ul class="nx">${flat(day.bl).map(e=>{const s=suggest(c,e),u=parseReps(e.reps).unit;return `<li><span>${esc(e.n)}<small>${esc(s.why)}</small></span><b>${u==='повт.'?(s.kg?`${num(s.kg)} кг × ${s.r}`:`${s.r} повт.`):`${s.r} ${u}`}</b></li>`}).join('')}</ul><button class="btn pri wide" style="margin-top:18px" data-act="logDay" data-id="${c.id}" data-x="${day.id}">${I('play',17)}Започни по предложението</button>`
   :`${hd('Няма програма')}<p class="mute" style="margin:14px 0 16px">Без програма предложенията за следваща тренировка не работят.</p><a class="btn" href="#c-${c.id}-program">Създай програма</a>`}</section>
  <section>${hd('Прогрес',`<a class="btn ghost sm" href="#c-${c.id}-progress">Подробно</a>`)}
  ${score([[w1?num(w1.w):'—',w1?`кг · ${sign(w1.w-w0.w)} от началото`:'тегло'],[f1?num(f1.fat)+'%':'—',f1?`мазнини · ${sign(f1.fat-f0.fat)}`:'мазнини'],[w4,'тренировки за 4 седмици']],'s3 sm flat')}
@@ -417,8 +417,11 @@ function tCard(c){
  <section>${hd('Снимки',`<label class="btn ghost sm">${I('camera',17)}Добави<input type="file" accept="image/*" multiple hidden data-photo="${c.id}"></label>`)}${ph.length?`<div class="photos" style="margin-top:16px">${ph.map(p=>photo(p)).join('')}</div>`:empty('Добави начални снимки отпред, отстрани и отзад.')}</section>
  </div>`;
 }
+// One <tbody> per block; a superset's rows carry A1, A2… and a rest line closes the block.
+const restTxt=r=>r?(r>=60?`${Math.floor(r/60)}:${pad(r%60)} мин`:`${r} сек`):'без почивка';
+const blRows=(bl,row)=>{const tg=ssTags(bl);return bl.map((b,i)=>`<tbody class="${tg[i]?'ss':''}">${b.ex.map((e,k)=>row(e,tg[i]?`<i class="sst">${tg[i]}${k+1}</i>`:'')).join('')}${tg[i]?`<tr class="ssr"><td colspan="9">Суперсерия · почивка след кръга ${restTxt(b.rest)}</td></tr>`:''}</tbody>`).join('')};
 function progView(c,p){
- return p.days.map(d=>`<section>${hd(esc(d.name),d.wd!=null?`<span class="mute">${WDF[d.wd]}</span>`:'')}<table class="ex"><tbody>${d.ex.map(e=>`<tr><td>${esc(e.n)}<small>${esc(e.g)}${e.note?' · '+esc(e.note):''}</small></td><td>${e.sets}×${esc(e.reps)}</td><td class="m">${e.kg?num(e.kg)+' кг':'—'}</td></tr>`).join('')}</tbody></table><button class="btn sm" style="margin-top:14px" data-act="logDay" data-id="${c.id}" data-x="${d.id}">${I('play',15)}Започни този ден</button></section>`).join('');
+ return p.days.map(d=>`<section>${hd(esc(d.name),d.wd!=null?`<span class="mute">${WDF[d.wd]}</span>`:'')}<table class="ex">${blRows(d.bl,(e,t)=>`<tr><td>${t}${esc(e.n)}<small>${esc(e.g)}${e.note?' · '+esc(e.note):''}</small></td><td>${e.sets}×${esc(e.reps)}</td><td class="m">${e.kg?num(e.kg)+' кг':'—'}</td></tr>`)}</table><button class="btn sm" style="margin-top:14px" data-act="logDay" data-id="${c.id}" data-x="${d.id}">${I('play',15)}Започни този ден</button></section>`).join('');
 }
 function tProgram(c){
  const p=c.program;
@@ -430,8 +433,8 @@ function tHistory(c){
  const ws=wOf(c.id);let lastM='';
  return `<header class="top" style="margin-bottom:6px"><p class="lead" style="margin:0">${pl(ws.length,'тренировка','тренировки')} в историята</p><button class="btn pri sm" data-act="log" data-id="${c.id}">${I('plus',17)}Нова тренировка</button></header>
  ${ws.length?ws.map((w,i)=>{const d=pd(w.date),m=cap(MF[d.getMonth()])+' '+d.getFullYear(),head=m!==lastM?`<h3 class="month">${m}</h3>`:'';lastM=m;const sale=S.sales.find(s=>s.id===w.sale_id);
-  return head+`<details class="wk" ${i===0?'open':''}><summary><span class="date"><b>${d.getDate()}</b><small>${WD[d.getDay()]}</small></span><span class="grow"><b>${esc(w.day_name)}</b><small>${[...new Set(w.ex.map(e=>e.g))].map(esc).join(' · ')}</small></span>${I('right',18)}</summary>
-  <div class="body"><div class="lines">${w.ex.map(e=>`<div><b>${esc(e.n)}</b><span>${e.sets.map(s=>fmtSet(s,parseReps(e.target).unit)).join('  ·  ')}</span></div>`).join('')}</div>
+  return head+`<details class="wk" ${i===0?'open':''}><summary><span class="date"><b>${d.getDate()}</b><small>${WD[d.getDay()]}</small></span><span class="grow"><b>${esc(w.day_name)}</b><small>${[...new Set(flat(w.bl).map(e=>e.g))].map(esc).join(' · ')}</small></span>${I('right',18)}</summary>
+  <div class="body"><div class="lines">${(t=>w.bl.map((b,i)=>b.ex.map((e,k)=>`<div class="${t[i]?'ss':''}"><b>${t[i]?`<i class="sst">${t[i]}${k+1}</i>`:''}${esc(e.n)}</b><span>${e.sets.map(s=>fmtSet(s,parseReps(e.target).unit)).join('  ·  ')}</span></div>`).join('')).join(''))(ssTags(w.bl))}</div>
   ${w.note?`<p class="quote"><span class="dim">Бележка: </span>${esc(w.note)}</p>`:''}
   <div class="row" style="justify-content:space-between"><small class="dim">${w.day_id?'По програмата':'Свободна тренировка'} · ${sale?esc(sale.name):'без карта'}</small><button class="btn sm ghost danger" data-act="delW" data-id="${w.id}">${I('trash',16)}Изтрий</button></div></div></details>`}).join(''):empty('Още няма тренировки.')}`;
 }
@@ -518,7 +521,7 @@ function sCoupons(){
  return `<header class="top" style="margin-bottom:8px"><p class="lead" style="margin:0">Кодовете се въвеждат при продажба.</p><button class="btn pri" data-act="newCpn">${I('plus')}Нов купон</button></header>
  ${S.coupons.length?`<ul class="ledger">${S.coupons.slice().sort((a,b)=>a.code.localeCompare(b.code)).map(c=>{const ok=couponCheck(c,{serviceId:c.service_ids?.[0],date:TODAY,uses:cUses(c)});return `<li><button class="lr" data-act="editCpn" data-id="${c.id}"><span class="lr-m"><b>${esc(c.code)}</b><small>${c.type==='percent'?num(c.value)+'%':money(c.value)} отстъпка · ${c.service_ids?.length?c.service_ids.map(id=>esc(svcById(id)?.name||'?')).join(', '):'всички услуги'}${c.valid_to?' · до '+fD(c.valid_to):''}</small>${ok.ok?stt('валиден','ok'):stt(esc(ok.why.replace(/\.$/,'')),'n')}</span><span class="lr-n"><b style="font-size:26px">${cUses(c)}${c.max_uses?'/'+c.max_uses:''}</b><small>ползвания</small></span></button></li>`}).join('')}</ul>`:empty('Още няма купони.')}`;
 }
-const rtSub=r=>`${pl(r.ex.length,'упражнение','упражнения')} · ${esc(r.ex.slice(0,3).map(e=>e.n).join(', '))}${r.ex.length>3?'…':''}`;
+const rtSub=r=>{const x=flat(r.bl);return `${pl(x.length,'упражнение','упражнения')} · ${esc(x.slice(0,3).map(e=>e.n).join(', '))}${x.length>3?'…':''}`};
 function sRoutines(){
  const L=S.routines.slice().sort((a,b)=>a.name.localeCompare(b.name,'bg'));
  return `<header class="top" style="margin-bottom:24px"><p class="lead" style="margin:0">Рутината е една тренировка. Започни я направо от тренировката или я сложи като ден в програма.</p><button class="btn pri" data-act="newRt">${I('plus')}Нова рутина</button></header>
@@ -546,7 +549,7 @@ const EXPORTS={
  sales:['Продажби',()=>S.sales.map(s=>{const i=info(s);return{...s,client:cname(s.client_id),kindl:SK[s.kind]||s.kind,used:i.used,paid:i.paid,debt:i.debt,coupon:S.coupons.find(c=>c.id===s.coupon_id)?.code||''}}),[['start','Начало'],['end','Край'],['client','Клиент'],['name','Услуга'],['kindl','Вид'],['sessions','Посещения'],['used','Използвани'],['list_price','Каталожна цена'],['coupon','Купон'],['discount','Отстъпка'],['price','Цена'],['paid','Платено'],['debt','Дължи'],['note','Бележка']]],
  payments:['Плащания',()=>S.payments.map(p=>({...p,client:cname(p.client_id)})),[['date','Дата'],['client','Клиент'],['amount','Сума'],['method','Начин'],['note','За']]],
  appts:['Часове',()=>S.appts.slice().sort(byDT).map(a=>({...a,client:cname(a.client_id),svc:svcById(a.service_id)?.name||'',st:ST[a.status]})),[['date','Дата'],['time','Час'],['dur','Минути'],['client','Клиент'],['kind','Вид'],['svc','Услуга'],['st','Статус'],['note','Бележка']]],
- workouts:['Тренировки',()=>S.workouts.slice().sort((a,b)=>a.date.localeCompare(b.date)).flatMap(w=>w.ex.flatMap(e=>e.sets.map((s,i)=>({date:w.date,client:cname(w.client_id),day:w.day_name,n:e.n,g:e.g,set:i+1,kg:s.kg,r:s.r,note:i===0?w.note:''})))),[['date','Дата'],['client','Клиент'],['day','Ден'],['n','Упражнение'],['g','Група'],['set','Серия'],['kg','кг'],['r','Повторения'],['note','Бележка']]],
+ workouts:['Тренировки',()=>S.workouts.slice().sort((a,b)=>a.date.localeCompare(b.date)).flatMap(w=>flat(w.bl).flatMap(e=>e.sets.map((s,i)=>({date:w.date,client:cname(w.client_id),day:w.day_name,n:e.n,g:e.g,set:i+1,kg:s.kg,r:s.r,note:i===0?w.note:''})))),[['date','Дата'],['client','Клиент'],['day','Ден'],['n','Упражнение'],['g','Група'],['set','Серия'],['kg','кг'],['r','Повторения'],['note','Бележка']]],
  measures:['Измервания',()=>S.measures.slice().sort((a,b)=>a.date.localeCompare(b.date)).map(m=>({...m,client:cname(m.client_id)})),[['date','Дата'],['client','Клиент'],...METRICS.map(([k,t,u])=>[k,`${t} (${u})`])]]
 };
 function sExport(){
@@ -735,11 +738,12 @@ let cur=null; // id of the live workout shown in the logger
 const liveOf=cid=>S.live.find(w=>w.client_id===cid);
 const curLive=()=>S.live.find(w=>w.id===cur);
 function mkEx(c,e){const s=suggest(c,e);return{n:e.n,g:e.g||EX[e.n]?.g||'Друго',target:e.reps,note:e.note||'',why:s.why,last:s.last,sets:Array.from({length:+e.sets||3},()=>({kg:s.kg,r:s.r}))}}
-function fillDay(w){const c=byId(w.client_id),d=c.program?.days.find(d=>d.id===w.day_id);w.day_name=d?d.name:'Свободна тренировка';w.ex=d?d.ex.map(e=>mkEx(c,e)):[]}
+const mkBl=(c,b)=>({rest:b.rest??90,ex:b.ex.map(e=>mkEx(c,e))});
+function fillDay(w){const c=byId(w.client_id),d=c.program?.days.find(d=>d.id===w.day_id);w.day_name=d?d.name:'Свободна тренировка';w.bl=d?d.bl.map(b=>mkBl(c,b)):[]}
 async function startLive(cid,o={}){
  const old=liveOf(cid);if(old){cur=old.id;renderLogger();return}
  const c=byId(cid),p=c.program,i=nextIdx(c);
- const w={id:uid(),client_id:cid,sale_id:null,appointment_id:o.apptId||null,date:o.date||TODAY,t:0,day_name:'',day_id:o.free?null:(o.dayId||(i>=0?p.days[i].id:null)),ex:[],note:'',status:'live',started_at:new Date().toISOString(),ended_at:null};
+ const w={id:uid(),client_id:cid,sale_id:null,appointment_id:o.apptId||null,date:o.date||TODAY,t:0,day_name:'',day_id:o.free?null:(o.dayId||(i>=0?p.days[i].id:null)),bl:[],note:'',status:'live',started_at:new Date().toISOString(),ended_at:null,rest_end:null};
  fillDay(w);
  const saved=db.save('live',w); // in S.live at once; the logger opens without waiting for the network
  cur=w.id;renderLogger();renderDock();
@@ -760,38 +764,70 @@ async function liveSave(w,now){
  keep(w);return true;
 }
 const since=s=>{const t=Math.max(0,Math.floor((Date.now()-Date.parse(s))/1000)),h=Math.floor(t/3600);return (h?h+':':'')+pad(Math.floor(t/60)%60)+':'+pad(t%60)};
-setInterval(()=>document.querySelectorAll('[data-since]').forEach(el=>{el.textContent=since(el.dataset.since)}),1000);
+setInterval(()=>{
+ document.querySelectorAll('[data-since]').forEach(el=>{el.textContent=since(el.dataset.since)});
+ document.querySelectorAll('[data-until]').forEach(el=>{el.textContent=left(el.dataset.until)});
+ for(const w of S?.live||[])if(w.rest_end&&!restOn(w))restDone(w);
+},1000);
 function renderDock(){
  const d=$('#dock'),L=S?.live||[];d.hidden=!L.length;
- d.innerHTML=L.map(w=>`<button class="dk" data-act="lgOpen" data-id="${w.id}" aria-label="Продължи тренировката на ${esc(name(byId(w.client_id)))}"><i></i><b>${esc(byId(w.client_id)?.first||'—')}</b><span data-since="${w.started_at}">${since(w.started_at)}</span></button>`).join('');
+ d.innerHTML=L.map(w=>`<button class="dk" data-act="lgOpen" data-id="${w.id}" aria-label="Продължи тренировката на ${esc(name(byId(w.client_id)))}"><i></i><b>${esc(byId(w.client_id)?.first||'—')}</b>${restOn(w)?`<span class="rt">${I('timer',15)}<em data-until="${w.rest_end}">${left(w.rest_end)}</em></span>`:`<span data-since="${w.started_at}">${since(w.started_at)}</span>`}</button>`).join('');
 }
 const trainingPick=(cid,date)=>pickSale(salesOf(cid),useMap(),{kind:'training',date});
+// Logger blocks: a single exercise rests after each set, a superset (A1, A2…) after each round.
+const RESTS=[0,30,45,60,90,120,150,180,240,300];
+const restSel=(v,attr,lab)=>`<label class="rs">${lab}<select ${attr}>${(RESTS.includes(v)?RESTS:[...RESTS,v].sort((a,b)=>a-b)).map(r=>`<option value="${r}" ${r===v?'selected':''}>${restTxt(r)}</option>`).join('')}</select></label>`;
+const sst=t=>t?`<i class="sst">${t}</i>`:'';
+const joinBtn=(bl,j,act,x)=>j<bl.length-1?`<button class="btn ghost sm" data-act="${act}" data-x="${x}">${I('link',16)}Суперсерия със следващото</button>`:'';
+function lgEx(e,i,k,tag){
+ const u=parseReps(e.target).unit,x=`${i}.${k}`;
+ return `<article class="exc"><div class="ch">${grip(e.n)}<div><h3>${sst(tag&&tag+(k+1))}${esc(e.n)}</h3><small class="mute">${esc(e.g)}${e.target?' · цел '+esc(e.target):''}${e.note?' · '+esc(e.note):''}</small></div>${tag?`<button class="ib" data-act="lgUnl" data-x="${x}" aria-label="Извади ${esc(e.n)} от суперсерията" title="Извади от суперсерията">${I('unlink',18)}</button>`:''}<button class="ib" data-act="lgDel" data-x="${x}" aria-label="Премахни ${esc(e.n)}">${I('trash',18)}</button></div>
+  ${e.last?`<p class="hint">Миналия път: ${esc(e.last)}</p>`:''}${e.why?`<p class="sug">${I('spark',16)}${esc(e.why)}</p>`:''}
+  <div class="sets"><div class="sh"><span>№</span><span>кг</span><span>${u}</span><span>Готова</span><span></span></div>${e.sets.map((s,j)=>`<div class="sr ${s.d?'dn':''}"><span>${j+1}</span><input inputmode="decimal" value="${s.kg||''}" placeholder="—" data-lg="${x}.${j}.kg" aria-label="Тежест, серия ${j+1}"><input inputmode="numeric" value="${s.r}" data-lg="${x}.${j}.r" aria-label="${u}, серия ${j+1}"><button class="ib ok" data-act="lgSet" data-x="${x}.${j}" aria-pressed="${!!s.d}" aria-label="Серия ${j+1} е готова">${I('check',18)}</button><button class="ib" data-act="lgDelSet" data-x="${x}.${j}" aria-label="Премахни серия ${j+1}">${I('x',16)}</button></div>`).join('')}</div>
+  <button class="btn ghost sm" data-act="lgAddSet" data-x="${x}" style="justify-self:start">${I('plus',16)}Серия</button></article>`;
+}
+function lgBlocks(w){
+ const tg=ssTags(w.bl);
+ return `<div class="sortl" data-sort="lg">${w.bl.map((b,i)=>{
+  const bf=`<div class="bf">${restSel(b.rest,`data-lg="${i}.rest"`,tg[i]?'Почивка след кръга':'Почивка между сериите')}${joinBtn(w.bl,i,'lgLink',i)}</div>`;
+  return tg[i]?`<section class="ssb"><div class="ssh">${grip('суперсерия '+tg[i])}<b>Суперсерия ${tg[i]}</b><small class="mute">редувай упражненията, почивка след всеки кръг</small></div><div class="sortl" data-sort="lg.${i}">${b.ex.map((e,k)=>lgEx(e,i,k,tg[i])).join('')}</div>${bf}</section>`
+   :`<section class="blk">${lgEx(b.ex[0],i,0,'')}${bf}</section>`}).join('')}</div>`;
+}
+const restOn=w=>w.rest_end&&Date.parse(w.rest_end)>Date.now();
+const left=s=>{const t=Math.max(0,Math.ceil((Date.parse(s)-Date.now())/1000));return Math.floor(t/60)+':'+pad(t%60)};
+// The end of a rest beeps (audio unlocked by the tap that started it), vibrates where it can and says whose rest it was.
+let ac=null;
+const armAudio=()=>{try{ac=ac||new AudioContext();ac.resume()}catch{}};
+function beep(){if(!ac)return;[0,.22].forEach(t=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=880;g.gain.setValueAtTime(.25,ac.currentTime+t);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+t+.18);o.connect(g).connect(ac.destination);o.start(ac.currentTime+t);o.stop(ac.currentTime+t+.2)})}
+function restDone(w){
+ w.rest_end=null;liveSave(w,true);beep();navigator.vibrate?.([200,100,200]);
+ toast(`Почивката на ${esc(byId(w.client_id)?.first||'клиента')} свърши.`);
+ document.querySelector(`[data-rw="${w.id}"]`)?.remove();renderDock();
+}
 function renderLogger(){
  const w=curLive();if(!w){if(dlg.open)dlg.close();return}
  const c=byId(w.client_id),p=c.program,i=nextIdx(c),sid=i>=0?p.days[i].id:null,pk=trainingPick(c.id,w.date),ci=pk&&info(pk.sale);
  const sub=!ci?'Без карта — тренировката се записва само в историята.':ci.left==null?`${esc(ci.s.name)} · посещение ${ci.used+1}`:`Това ще е тренировка ${ci.used+1} от ${ci.s.sessions}${pk.over?' — над пакета':''} · ${esc(ci.s.name)}`;
  dlgSet(`<div class="dh"><div class="dt"><h2>${esc(name(c))}</h2><small class="lv"><i></i>Тече · <span data-since="${w.started_at}">${since(w.started_at)}</span></small></div><button class="btn sm ghost" data-act="lgHide" title="Тренировката продължава — върни се от лентата долу">${I('chev',16)}Скрий</button></div><div class="db">
+ ${restOn(w)?`<div class="rest" data-rw="${w.id}">${I('timer',20)}<span>Почивка<b data-until="${w.rest_end}">${left(w.rest_end)}</b></span><button class="btn sm" data-act="lgRest" data-x="30">+30 сек</button><button class="btn sm sk" data-act="lgRest" data-x="0">Пропусни</button></div>`:''}
  ${S.live.length>1?`<div class="segs" aria-label="Тренировки, които текат">${S.live.map(x=>`<button class="seg ${x.id===w.id?'on':''}" data-act="lgOpen" data-id="${x.id}">${esc(byId(x.client_id)?.first||'—')}<small data-since="${x.started_at}">${since(x.started_at)}</small></button>`).join('')}</div>`:''}
  <div class="lg-sub">${ci?cardPunch(ci,false,{next:1}):''}<small class="mute">${sub} Отчита се след „Приключи“.</small></div>
  <label style="max-width:220px">Дата<input type="date" value="${w.date}" data-lg="date"></label>
  <div><p class="hint" style="margin-bottom:8px">Ден от програмата или нова тренировка</p><div class="segs">${p?p.days.map(d=>`<button class="seg ${w.day_id===d.id?'on':''}" data-act="lgDay" data-x="${d.id}">${esc(d.name)}${d.id===sid?'<small>предложен</small>':''}</button>`).join(''):''}<button class="seg" data-act="lgRt">От рутина<small style="color:var(--mute)">${S.routines.length?pl(S.routines.length,'рутина','рутини'):'няма още'}</small></button><button class="seg ${!w.day_id?'on':''}" data-act="lgDay" data-x="">Нова тренировка<small style="color:var(--mute)">${!w.day_id&&w.day_name!=='Свободна тренировка'?esc(w.day_name):'празна'}</small></button></div></div>
  ${c.card.limits?`<div class="warnbox">${I('alert',18)}<span>${esc(c.card.limits)}</span></div>`:''}
- ${w.ex.length?`<div class="sortl" data-sort="lg">${w.ex.map((e,i)=>{const u=parseReps(e.target).unit;return `<article class="exc"><div class="ch">${grip(e.n)}<div><h3>${esc(e.n)}</h3><small class="mute">${esc(e.g)}${e.target?' · цел '+esc(e.target):''}${e.note?' · '+esc(e.note):''}</small></div><button class="ib" data-act="lgDel" data-x="${i}" aria-label="Премахни ${esc(e.n)}">${I('trash',18)}</button></div>
-  ${e.last?`<p class="hint">Миналия път: ${esc(e.last)}</p>`:''}${e.why?`<p class="sug">${I('spark',16)}${esc(e.why)}</p>`:''}
-  <div class="sets"><div class="sh"><span>№</span><span>кг</span><span>${u}</span><span></span></div>${e.sets.map((s,j)=>`<div class="sr"><span>${j+1}</span><input inputmode="decimal" value="${s.kg||''}" placeholder="—" data-lg="${i}.${j}.kg" aria-label="Тежест, серия ${j+1}"><input inputmode="numeric" value="${s.r}" data-lg="${i}.${j}.r" aria-label="${u}, серия ${j+1}"><button class="ib" data-act="lgDelSet" data-x="${i}.${j}" aria-label="Премахни серия ${j+1}">${I('x',16)}</button></div>`).join('')}</div>
-  <button class="btn ghost sm" data-act="lgAddSet" data-x="${i}" style="justify-self:start">${I('plus',16)}Серия</button></article>`}).join('')}</div>`:empty('Добави упражненията за днешната тренировка.')}
+ ${w.bl.length?lgBlocks(w):empty('Добави упражненията за днешната тренировка.')}
  <button class="btn wide" data-act="lgAdd">${I('plus')}Добави упражнение</button>
  <label>Бележки от треньора<textarea rows="3" data-lg="note" placeholder="Как мина, какво да следим следващия път">${esc(w.note)}</textarea></label></div>
  <div class="df"><button class="btn ghost danger" data-act="lgDiscard">Откажи</button><span class="mute"></span><button class="btn pri" data-act="lgFinish" data-primary>${I('check',18)}Приключи тренировката</button></div>`,'wide full','lg'+w.id);
 }
 async function finishLive(){
  const w=curLive();if(!w)return;
- const c=byId(w.client_id),ex=finishEx(w.ex);
- if(!ex.length){toast('Добави поне едно упражнение със серия.');return}
+ const c=byId(w.client_id),bl=finishBl(w.bl);
+ if(!bl.length){toast('Добави поне едно упражнение със серия.');return}
  clearTimeout(lsT[w.id]);delete lsT[w.id];await lsP[w.id];
  const pk=trainingPick(c.id,w.date);
  const ap=w.appointment_id?S.appts.find(a=>a.id===w.appointment_id):S.appts.find(a=>a.client_id===c.id&&a.date===w.date&&a.kind==='Тренировка'&&a.status==='planned');
- const done={...w,ex,note:w.note.trim(),status:'done',ended_at:new Date().toISOString(),t:Date.now(),sale_id:pk?.sale.id||null,appointment_id:ap?.id||null};
+ const done={...w,bl,note:w.note.trim(),status:'done',ended_at:new Date().toISOString(),rest_end:null,t:Date.now(),sale_id:pk?.sale.id||null,appointment_id:ap?.id||null};
  const{error}=await sb.from('workouts').upsert(done);
  if(error){console.error(error);toast('Тренировката не е приключена — провери връзката. Продължава да тече.');return}
  S.live.splice(S.live.indexOf(w),1);S.workouts.push(keep(done));cur=null;
@@ -810,9 +846,10 @@ function lgDiscardAsk(){
 const grip=n=>`<button class="ib grip" data-grip aria-label="Премести ${esc(n)}: плъзни или със стрелките">${I('grip',18)}</button>`;
 function reorder(key,from,to){
  if(from===to)return;
- if(key==='lg'){const w=curLive();move(w.ex,from,to);liveSave(w);renderLogger()}
- else if(key.startsWith('pe.')){move(pe.prog.days[+key.slice(3)].ex,from,to);renderPE()}
- else if(key==='rt'){move(rt.ex,from,to);renderRT()}
+ const[k,a,b]=key.split('.'); // lg | lg.<block> | pe.<day> | pe.<day>.<block> | rt | rt.<block>
+ if(k==='lg'){const w=curLive();move(a==null?w.bl:w.bl[+a].ex,from,to);liveSave(w);renderLogger()}
+ else if(k==='pe'){const d=pe.prog.days[+a];move(b==null?d.bl:d.bl[+b].ex,from,to);renderPE()}
+ else if(k==='rt'){move(a==null?rt.bl:rt.bl[+a].ex,from,to);renderRT()}
 }
 // The item follows the pointer and the DOM reorders as it passes a neighbour's middle (neighbours slide,
 // FLIP); near the scroller's edge it scrolls. On drop the model moves and the list re-renders from it.
@@ -875,11 +912,11 @@ function renderPicker(){const fc=fCount();dlgSet(`<div class="dh"><button class=
 
 /* ---------- routines ---------- */
 let rt=null,rtPick=null;
-function openRT(r){rt=r?{...clone(r),isNew:false}:{id:uid(),name:'',ex:[],note:'',isNew:true};renderRT()}
+function openRT(r){rt=r?{...clone(r),isNew:false}:{id:uid(),name:'',bl:[],note:'',isNew:true};renderRT()}
 function renderRT(){
  dlgSet(`${dh(rt.isNew?'Нова рутина':'Рутина')}<div class="db">
  <label>Име<input data-rt="name" value="${esc(rt.name)}" placeholder="Например: Горна част А"></label>
- <div class="sortl tight" data-sort="rt">${rt.ex.map((e,j)=>exRow(e,`data-rt="e.${j}.`,j,'rt')).join('')}</div>
+ ${blEd(rt.bl,'rt','data-rt="','','rt')}
  <button class="btn wide" data-act="rtAdd">${I('plus')}Добави упражнение</button>
  <label>Бележка<textarea rows="2" data-rt="note" placeholder="По желание">${esc(rt.note)}</textarea></label></div>
  <div class="df">${rt.isNew?'':`<button class="btn danger" data-act="rtDel">${I('trash',16)}Изтрий</button><span class="mute"></span>`}<button class="btn" data-act="close">Отказ</button><button class="btn pri" data-act="rtSave" data-primary>${I('check',18)}Запази</button></div>`,'wide full','rt');
@@ -892,7 +929,18 @@ function dRtPick(cb,back){
 /* ---------- program editor ---------- */
 let pe=null;
 // one exercise row of the program and routine editors; `inp` opens the data attribute of its inputs
-const exRow=(e,inp,x,a)=>`<div class="pe-r"><div class="pe-h">${grip(e.n)}<button class="pe-n" data-act="${a}Swap" data-x="${x}" aria-label="Смени ${esc(e.n)}"><b>${esc(e.n)}</b><small>${esc(e.g)}${e.note?' · '+esc(e.note):''}</small></button></div><label>Серии<input inputmode="numeric" ${inp}sets" value="${e.sets}"></label><label>Повторения<input ${inp}reps" value="${esc(e.reps)}"></label><label>кг<input inputmode="decimal" ${inp}kg" value="${e.kg||''}" placeholder="—"></label><button class="ib" data-act="${a}DelEx" data-x="${x}" aria-label="Премахни ${esc(e.n)}">${I('x',16)}</button></div>`;
+const exRow=(e,inp,x,a,tag)=>`<div class="pe-r"><div class="pe-h">${grip(e.n)}<button class="pe-n" data-act="${a}Swap" data-x="${x}" aria-label="Смени ${esc(e.n)}"><b>${sst(tag)}${esc(e.n)}</b><small>${esc(e.g)}${e.note?' · '+esc(e.note):''}</small></button>${tag?`<button class="ib" data-act="${a}Unl" data-x="${x}" aria-label="Извади ${esc(e.n)} от суперсерията" title="Извади от суперсерията">${I('unlink',16)}</button>`:''}</div><label>Серии<input inputmode="numeric" ${inp}sets" value="${e.sets}"></label><label>Повторения<input ${inp}reps" value="${esc(e.reps)}"></label><label>кг<input inputmode="decimal" ${inp}kg" value="${e.kg||''}" placeholder="—"></label><button class="ib" data-act="${a}DelEx" data-x="${x}" aria-label="Премахни ${esc(e.n)}">${I('x',16)}</button></div>`;
+// a block list in the program/routine editors: key = drag key, inp opens the input data attribute, x prefixes action indexes
+function blEd(bl,key,inp,x,a){
+ const tg=ssTags(bl);
+ return `<div class="sortl tight" data-sort="${key}">${bl.map((b,j)=>{
+  const row=(e,k)=>exRow(e,`${inp}${j}.${k}.`,`${x}${j}.${k}`,a,tg[j]&&tg[j]+(k+1));
+  const bf=`<div class="bf">${restSel(b.rest,`${inp}${j}.rest"`,tg[j]?'Почивка след кръга':'Почивка между сериите')}${joinBtn(bl,j,a+'Link',x+j)}</div>`;
+  return tg[j]?`<div class="ssb"><div class="ssh">${grip('суперсерия '+tg[j])}<b>Суперсерия ${tg[j]}</b></div><div class="sortl tight" data-sort="${key}.${j}">${b.ex.map(row).join('')}</div>${bf}</div>`
+   :`<div class="blk">${row(b.ex[0],0)}${bf}</div>`}).join('')}</div>`;
+}
+const delEx=(bl,j,k)=>{bl[j].ex.splice(k,1);if(!bl[j].ex.length)bl.splice(j,1)};
+const ix=x=>x.split('.').map(Number);
 const setExField=(e,f,v)=>{e[f]=f==='reps'?v:f==='sets'?Math.max(1,Math.round(pnum(v))):pnum(v)};
 function openPE(o){pe=o;renderPE()}
 function renderPE(){
@@ -903,20 +951,22 @@ function renderPE(){
  <div class="fg"><label style="grid-column:1/-1">Име на програмата<input data-pe="name" value="${esc(P.name)}"></label><label class="tog" style="align-self:end"><input type="checkbox" data-pe="repeat" ${P.repeat?'checked':''}> Повтаря се всяка седмица</label></div>
  ${pe.mode==='client'?`<label>Зареди готова програма<select data-pe="tpl"><option value="">— избери —</option>${allTpl().map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join('')}</select></label>`:''}
  ${P.days.map((d,i)=>`<article class="exc"><div class="ch"><input class="dn" data-pe="d.${i}.name" value="${esc(d.name)}" aria-label="Име на деня"><select data-pe="d.${i}.wd" aria-label="Ден от седмицата" style="width:auto;min-width:150px"><option value="">Без ден</option>${[1,2,3,4,5,6,0].map(w=>`<option value="${w}" ${d.wd===w?'selected':''}>${WDF[w]}</option>`).join('')}</select><button class="ib" data-act="peDelDay" data-x="${i}" aria-label="Изтрий деня">${I('trash',18)}</button></div>
-  <div class="sortl tight" data-sort="pe.${i}">${d.ex.map((e,j)=>exRow(e,`data-pe="d.${i}.e.${j}.`,`${i}.${j}`,'pe')).join('')}</div>
-  <div class="row"><button class="btn ghost sm" data-act="peAddEx" data-x="${i}">${I('plus',16)}Упражнение</button><button class="btn ghost sm" data-act="peFromRt" data-x="${i}">От рутина</button>${d.ex.length?`<button class="btn ghost sm" data-act="peToRt" data-x="${i}">Запази като рутина</button>`:''}</div></article>`).join('')}
+  ${blEd(d.bl,'pe.'+i,`data-pe="d.${i}.`,i+'.','pe')}
+  <div class="row"><button class="btn ghost sm" data-act="peAddEx" data-x="${i}">${I('plus',16)}Упражнение</button><button class="btn ghost sm" data-act="peFromRt" data-x="${i}">От рутина</button>${d.bl.length?`<button class="btn ghost sm" data-act="peToRt" data-x="${i}">Запази като рутина</button>`:''}</div></article>`).join('')}
  <button class="btn wide" data-act="peAddDay">${I('plus')}Добави ден</button></div>
  <div class="df">${pe.mode==='client'&&c?.program?`<button class="btn danger" data-act="delProg" data-id="${c.id}">${I('trash',16)}Премахни</button><span class="mute"></span>`:''}<button class="btn" data-act="close">Отказ</button><button class="btn pri" data-act="peSave" data-primary>${I('check',18)}Запази</button></div>`,'wide full','pe');
 }
 async function savePE(){
- const P=clone(pe.prog);P.days=P.days.filter(d=>d.ex.length);
+ const P=clone(pe.prog);P.days=P.days.filter(d=>d.bl.length);
  if(!P.days.length){toast('Програмата няма упражнения.');return}
  const c=byId(pe.cid);c.program=P;
  if(!await db.save('clients',c))return;
  dlg.close();toast('Програмата е запазена.');
  location.hash='#c-'+c.id+'-program';render();
 }
-const progToTpl=p=>({id:uid(),name:p.name,repeat:p.repeat,days:clone(p.days).map(d=>({name:d.name,wd:d.wd,ex:d.ex.map(e=>({n:e.n,g:e.g,sets:e.sets,reps:e.reps,kg:0}))}))});
+const progToTpl=p=>({id:uid(),name:p.name,repeat:p.repeat,days:clone(p.days).map(d=>({name:d.name,wd:d.wd,bl:tplBl(d.bl)}))});
+// a block list without client weights or notes: what templates and routines keep
+const tplBl=bl=>bl.map(b=>({rest:b.rest,ex:b.ex.map(e=>({n:e.n,g:e.g,sets:e.sets,reps:e.reps,kg:0}))}));
 
 /* ---------- appointments: done / undo ---------- */
 async function markDone(a){
@@ -1003,10 +1053,16 @@ const A={
  lgOpen:id=>{cur=id;renderLogger()},
  lgHide:()=>{cur=null;dlg.close();render()},
  lgDay:(_,x)=>{const w=curLive();w.day_id=x||null;fillDay(w);liveSave(w);renderLogger()},
- lgAdd:()=>{const w=curLive(),c=byId(w.client_id);openPicker(n=>{w.ex.push(mkEx(c,{n,g:EX[n]?.g,sets:3,reps:'8-12',kg:lastTop(c,n)||0}));liveSave(w)},renderLogger,c)},
- lgDel:(_,x)=>{const w=curLive();w.ex.splice(+x,1);liveSave(w);renderLogger()},
- lgAddSet:(_,x)=>{const w=curLive(),e=w.ex[+x],l=e.sets[e.sets.length-1]||{kg:0,r:10};e.sets.push({...l});liveSave(w);renderLogger()},
- lgDelSet:(_,x)=>{const w=curLive(),[i,j]=x.split('.').map(Number);w.ex[i].sets.splice(j,1);liveSave(w);renderLogger()},
+ lgAdd:()=>{const w=curLive(),c=byId(w.client_id);openPicker(n=>{w.bl.push({rest:90,ex:[mkEx(c,{n,g:EX[n]?.g,sets:3,reps:'8-12',kg:lastTop(c,n)||0})]});liveSave(w)},renderLogger,c)},
+ lgDel:(_,x)=>{const w=curLive(),[i,k]=ix(x);delEx(w.bl,i,k);liveSave(w);renderLogger()},
+ lgAddSet:(_,x)=>{const w=curLive(),[i,k]=ix(x),e=w.bl[i].ex[k],l=e.sets[e.sets.length-1]||{kg:0,r:10};e.sets.push({kg:l.kg,r:l.r});liveSave(w);renderLogger()},
+ lgDelSet:(_,x)=>{const w=curLive(),[i,k,j]=ix(x);w.bl[i].ex[k].sets.splice(j,1);liveSave(w);renderLogger()},
+ lgSet:(_,x)=>{const w=curLive(),[i,k,j]=ix(x),b=w.bl[i],s=b.ex[k].sets[j];s.d=!s.d;
+  if(s.d&&b.rest>0&&restDue(b,j)){armAudio();w.rest_end=new Date(Date.now()+b.rest*1000).toISOString()}
+  liveSave(w);renderLogger();renderDock()},
+ lgRest:(_,x)=>{const w=curLive();w.rest_end=+x?new Date(Math.max(Date.now(),Date.parse(w.rest_end)||0)+x*1000).toISOString():null;liveSave(w);renderLogger();renderDock()},
+ lgLink:(_,x)=>{const w=curLive();link(w.bl,+x);liveSave(w);renderLogger()},
+ lgUnl:(_,x)=>{const w=curLive(),[i,k]=ix(x);unlink(w.bl,i,k);liveSave(w);renderLogger()},
  lgFinish:finishLive,
  lgDiscard:lgDiscardAsk,
  async lgDiscardYes(){const w=curLive();if(!w)return;clearTimeout(lsT[w.id]);delete lsT[w.id];await lsP[w.id];if(!await db.del('live',w.id))return;cur=null;dlg.close();render();toast('Тренировката е отказана.')},
@@ -1102,32 +1158,36 @@ const A={
   c.program=null;if(!await db.save('clients',c))return;render();
   toast('Програмата е премахната.',{undo:async()=>{c.program=old;if(await db.save('clients',c))render()}})})},
  editProg:id=>openPE({mode:'client',cid:id,prog:clone(byId(id).program)}),
- newProg:id=>openPE({mode:'client',cid:id,prog:{name:'Нова програма',repeat:true,days:[{id:uid(),name:'Ден 1',wd:null,ex:[]}]}}),
+ newProg:id=>openPE({mode:'client',cid:id,prog:{name:'Нова програма',repeat:true,days:[{id:uid(),name:'Ден 1',wd:null,bl:[]}]}}),
  async saveTpl(id){if(await db.save('templates',progToTpl(byId(id).program)))toast('Добавена в готовите програми.')},
- peAddDay:()=>{pe.prog.days.push({id:uid(),name:'Ден '+(pe.prog.days.length+1),wd:null,ex:[]});renderPE()},
+ peAddDay:()=>{pe.prog.days.push({id:uid(),name:'Ден '+(pe.prog.days.length+1),wd:null,bl:[]});renderPE()},
  peDelDay:(_,x)=>{pe.prog.days.splice(+x,1);renderPE()},
- peAddEx:(_,x)=>openPicker(n=>{const c=pe.cid&&byId(pe.cid);pe.prog.days[+x].ex.push({n,g:EX[n]?.g||'Друго',sets:3,reps:'8-12',kg:c?lastTop(c,n)||0:0})},renderPE,pe.cid&&byId(pe.cid)),
- peDelEx:(_,x)=>{const[i,j]=x.split('.').map(Number);pe.prog.days[i].ex.splice(j,1);renderPE()},
- peSwap:(_,x)=>{const[i,j]=x.split('.').map(Number);openPicker(n=>{const e=pe.prog.days[i].ex[j];Object.assign(e,{n,g:EX[n]?.g||e.g,note:''})},renderPE,pe.cid&&byId(pe.cid))},
+ peAddEx:(_,x)=>openPicker(n=>{const c=pe.cid&&byId(pe.cid);pe.prog.days[+x].bl.push({rest:90,ex:[{n,g:EX[n]?.g||'Друго',sets:3,reps:'8-12',kg:c?lastTop(c,n)||0:0}]})},renderPE,pe.cid&&byId(pe.cid)),
+ peDelEx:(_,x)=>{const[i,j,k]=ix(x);delEx(pe.prog.days[i].bl,j,k);renderPE()},
+ peSwap:(_,x)=>{const[i,j,k]=ix(x);openPicker(n=>{const e=pe.prog.days[i].bl[j].ex[k];Object.assign(e,{n,g:EX[n]?.g||e.g,note:''})},renderPE,pe.cid&&byId(pe.cid))},
+ peLink:(_,x)=>{const[i,j]=ix(x);link(pe.prog.days[i].bl,j);renderPE()},
+ peUnl:(_,x)=>{const[i,j,k]=ix(x);unlink(pe.prog.days[i].bl,j,k);renderPE()},
  peSave:savePE,
- peFromRt:(_,x)=>dRtPick(r=>{const d=pe.prog.days[+x],c=pe.cid&&byId(pe.cid);if(!d.ex.length&&/^Ден \d+$/.test(d.name))d.name=r.name;d.ex.push(...clone(r.ex).map(e=>({...e,kg:c&&lastTop(c,e.n)||e.kg||0})))},renderPE),
- async peToRt(_,x){const d=pe.prog.days[+x];if(await db.save('routines',{id:uid(),name:d.name,ex:d.ex.map(e=>({n:e.n,g:e.g,sets:e.sets,reps:e.reps,kg:0,note:e.note||''})),note:''}))toast(`„${d.name}“ е добавена в рутините.`)},
+ peFromRt:(_,x)=>dRtPick(r=>{const d=pe.prog.days[+x],c=pe.cid&&byId(pe.cid);if(!d.bl.length&&/^Ден \d+$/.test(d.name))d.name=r.name;d.bl.push(...clone(r.bl).map(b=>({...b,ex:b.ex.map(e=>({...e,kg:c&&lastTop(c,e.n)||e.kg||0}))})))},renderPE),
+ async peToRt(_,x){const d=pe.prog.days[+x];if(await db.save('routines',{id:uid(),name:d.name,bl:d.bl.map(b=>({rest:b.rest,ex:b.ex.map(e=>({n:e.n,g:e.g,sets:e.sets,reps:e.reps,kg:0,note:e.note||''}))})),note:''}))toast(`„${d.name}“ е добавена в рутините.`)},
  newRt:()=>openRT(),
  editRt:id=>openRT(S.routines.find(r=>r.id===id)),
- rtAdd:()=>openPicker(n=>{rt.ex.push({n,g:EX[n]?.g||'Друго',sets:3,reps:'8-12',kg:0})},renderRT),
- rtSwap:(_,x)=>openPicker(n=>{Object.assign(rt.ex[+x],{n,g:EX[n]?.g||'Друго'})},renderRT),
- rtDelEx:(_,x)=>{rt.ex.splice(+x,1);renderRT()},
+ rtAdd:()=>openPicker(n=>{rt.bl.push({rest:90,ex:[{n,g:EX[n]?.g||'Друго',sets:3,reps:'8-12',kg:0}]})},renderRT),
+ rtSwap:(_,x)=>{const[j,k]=ix(x);openPicker(n=>{Object.assign(rt.bl[j].ex[k],{n,g:EX[n]?.g||'Друго'})},renderRT)},
+ rtDelEx:(_,x)=>{const[j,k]=ix(x);delEx(rt.bl,j,k);renderRT()},
+ rtLink:(_,x)=>{link(rt.bl,+x);renderRT()},
+ rtUnl:(_,x)=>{const[j,k]=ix(x);unlink(rt.bl,j,k);renderRT()},
  async rtSave(){
   const{isNew,...row}=rt;row.name=row.name.trim();
   if(!row.name){toast('Дай име на рутината.');return}
-  if(!row.ex.length){toast('Рутината няма упражнения.');return}
+  if(!row.bl.length){toast('Рутината няма упражнения.');return}
   const old=S.routines.find(r=>r.id===row.id);
   if(!await db.save('routines',old?Object.assign(old,row):row))return;
   dlg.close();toast('Рутината е запазена.');render()},
  rtDel:()=>{const{id,name:n}=rt;dConfirm(`Да изтрия ли рутината „${esc(n)}“? Програмите и историята не се променят.`,'Изтрий',async()=>{if(await db.del('routines',id)){toast('Рутината е изтрита.');render()}})},
  rpBack:()=>rtPick.back(),
  rpSel:id=>{rtPick.cb(S.routines.find(r=>r.id===id));rtPick.back()},
- lgRt:()=>{const w=curLive(),c=byId(w.client_id);dRtPick(r=>{const ex=r.ex.map(e=>mkEx(c,{...e,kg:lastTop(c,e.n)||e.kg||0}));if(w.ex.length)w.ex.push(...ex);else{w.day_id=null;w.day_name=r.name;w.ex=ex}liveSave(w)},renderLogger)},
+ lgRt:()=>{const w=curLive(),c=byId(w.client_id);dRtPick(r=>{const bl=r.bl.map(b=>mkBl(c,{...b,ex:b.ex.map(e=>({...e,kg:lastTop(c,e.n)||e.kg||0}))}));if(w.bl.length)w.bl.push(...bl);else{w.day_id=null;w.day_name=r.name;w.bl=bl}liveSave(w)},renderLogger)},
  delW:id=>dConfirm('Да изтрия ли тренировката? Посещението се връща в картата.','Изтрий',async()=>{if(await db.del('workouts',id))render()}),
  delPhoto:id=>dConfirm('Да изтрия ли снимката?','Изтрий',async()=>{const p=S.photos.find(p=>p.id===id);if(!await db.del('photos',id))return;await sb.storage.from('photos').remove([p.path]);render()}),
  newSvc:()=>dService(),
@@ -1175,12 +1235,13 @@ document.addEventListener('input',e=>{
  if(t.id==='cq'){cq=t.value;const r=route();$('#clist').innerHTML=clientList(r.id);return}
  if(t.id==='pkq'){pick.q=t.value;pick.n=60;$('#pkl').innerHTML=pickList();return}
  if(t.dataset.sd!=null){sdUpdate(t);return}
- if(t.dataset.lg){const w=curLive(),k=t.dataset.lg;if(!w)return;if(k==='date'){w.date=t.value||TODAY;renderLogger()}else if(k==='note')w.note=t.value;else{const[i,j,f]=k.split('.');w.ex[+i].sets[+j][f]=t.value}liveSave(w);return}
+ if(t.dataset.lg){const w=curLive(),k=t.dataset.lg;if(!w)return;if(k==='date'){w.date=t.value||TODAY;renderLogger()}else if(k==='note')w.note=t.value;else{const[i,a,j,f]=k.split('.');if(a==='rest')w.bl[+i].rest=+t.value;else w.bl[+i].ex[+a].sets[+j][f]=t.value}liveSave(w);return}
  if(t.dataset.pe){const k=t.dataset.pe.split('.'),P=pe.prog;
   if(k[0]==='name')P.name=t.value;else if(k[0]==='repeat')P.repeat=t.checked;else if(k[0]==='tpl'){}
   else if(k.length===3){const d=P.days[+k[1]];if(k[2]==='wd')d.wd=t.value===''?null:+t.value;else d.name=t.value}
-  else setExField(P.days[+k[1]].ex[+k[3]],k[4],t.value)}
- if(t.dataset.rt){const k=t.dataset.rt.split('.');if(k[0]==='name'||k[0]==='note')rt[k[0]]=t.value;else setExField(rt.ex[+k[1]],k[2],t.value)}
+  else if(k[3]==='rest')P.days[+k[1]].bl[+k[2]].rest=+t.value;
+  else setExField(P.days[+k[1]].bl[+k[2]].ex[+k[3]],k[4],t.value)}
+ if(t.dataset.rt){const k=t.dataset.rt.split('.');if(k[0]==='name'||k[0]==='note')rt[k[0]]=t.value;else if(k[1]==='rest')rt.bl[+k[0]].rest=+t.value;else setExField(rt.bl[+k[0]].ex[+k[1]],k[2],t.value)}
 });
 document.addEventListener('change',e=>run(async()=>{
  const t=e.target;
