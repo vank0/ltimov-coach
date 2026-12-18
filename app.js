@@ -346,7 +346,7 @@ function vToday(){
  ${score([[act.length,act.length===1?'час днес':'часа днес'],[money(psum(p=>p.date===TODAY)),'приход днес'],[money(psum(p=>p.date.slice(0,7)===m)),'приход за '+MF[d.getMonth()]],[money(debt),`неплатени · ${pl(debtN,'клиент','клиента')}`,debt?'bad':'']])}
  <div class="grid2">
   ${al.length?`<section class="sec">${hd('Внимание',`<span class="cnt bad">${al.length}</span>`)}<ul class="ledger">${al.map(([lv,c,t,a,b])=>`<li class="lr"><a class="lr-m" href="#c-${c.id}"><b>${esc(name(c))}</b><span class="st ${lv}">${t}</span></a><button class="btn sm" data-act="${a}" data-id="${c.id}">${b}</button></li>`).join('')}</ul></section>`:''}
-  <section class="sec">${hd('График днес','<a class="btn ghost sm" href="#calendar">Седмицата</a>')}${ap.length?ap.map(a=>tlRow(a,a===nx)).join(''):empty('Няма часове днес.',`<button class="btn sm" data-act="newAppt">${I('plus',16)}Нов час</button>`)}</section>
+  <section class="sec">${hd('График днес','<a class="btn ghost sm" href="#calendar">Седмицата</a>')}${act.length?act.map(a=>tlRow(a,a===nx)).join(''):empty('Няма часове днес.',`<button class="btn sm" data-act="newAppt">${I('plus',16)}Нов час</button>`)}</section>
   ${al.length?'':`<section class="sec">${hd('Внимание')}${S.clients.length?`<p class="okline">${I('check',18)}Няма дългове и изтичащи карти.</p>`:empty('Още няма клиенти.',`<button class="btn sm pri" data-act="newClient">${I('plus',16)}Нов клиент</button>`)}</section>`}
  </div>`;
 }
@@ -473,7 +473,7 @@ function lay(list){
  close();return ev;
 }
 function grid(days,wk){
- const all=S.appts.filter(a=>days.includes(a.date));
+ const vis=S.appts.filter(a=>a.status!=='cancel'),all=vis.filter(a=>days.includes(a.date)); // cancelled hours drop out of the schedule
  const h0=Math.max(0,Math.min(7,...all.map(a=>Math.floor(toMin(a.time)/60)))),h1=Math.min(24,Math.max(21,...all.map(a=>Math.ceil((toMin(a.time)+a.dur)/60))));
  const now=new Date(),nowM=now.getHours()*60+now.getMinutes(),T=m=>`calc(var(--h)*${(m/60-h0).toFixed(3)})`;
  const nx=S.appts.filter(a=>a.date===TODAY&&a.status==='planned'&&toMin(a.time)+a.dur>nowM).sort(byTime)[0];
@@ -483,7 +483,7 @@ function grid(days,wk){
   return `<button class="ev ${st}${a0.kind==='Масаж'?' m':a0.kind==='Консултация'?' c':''}${as.includes(nx)?' next':''}" style="top:${T(x.s)};height:calc(var(--h)*${(x.e-x.s)/60} - 2px);left:calc(${x.c/x.n*100}% + 2px);width:calc(${100/x.n}% - 4px)" data-act="ev" data-id="${as.map(a=>a.id).join(',')}" aria-label="${esc(lbl)}" aria-haspopup="menu">${wk?nm+`<small>${a0.time}</small>`:`<b>${a0.time} – ${end}</b>${nm}${a0.kind!=='Тренировка'?`<small>${esc(svc?svc.name:a0.kind)}</small>`:''}`}</button>`};
  return `<div class="cg ${wk?'wk':'dy'}" style="--n:${days.length};--rows:${h1-h0}">
  ${wk?`<div class="cg-head"><span></span>${days.map(d=>`<button class="cg-d${d===TODAY?' td':''}" data-act="calDay" data-x="${d}" aria-label="${fDL(d)}"><small>${WD[pd(d).getDay()]}</small><b>${pd(d).getDate()}</b></button>`).join('')}</div>`:''}
- <div class="cg-body"><div class="cg-hrs">${[...Array(h1-h0)].map((_,i)=>`<span style="top:calc(var(--h)*${i})">${pad(h0+i)}:00</span>`).join('')}</div>${days.map(d=>`<div class="cg-col${d===TODAY?' td':''}" data-act="slot" data-x="${d}" data-h="${h0},${h1}">${lay(S.appts.filter(a=>a.date===d)).map(ev).join('')}${d===TODAY&&nowM>=h0*60&&nowM<=h1*60?`<i class="cg-now" style="top:${T(nowM)}"></i>`:''}</div>`).join('')}</div></div>`;
+ <div class="cg-body"><div class="cg-hrs">${[...Array(h1-h0)].map((_,i)=>`<span style="top:calc(var(--h)*${i})">${pad(h0+i)}:00</span>`).join('')}</div>${days.map(d=>`<div class="cg-col${d===TODAY?' td':''}" data-act="slot" data-x="${d}" data-h="${h0},${h1}">${lay(all.filter(a=>a.date===d)).map(ev).join('')}${d===TODAY&&nowM>=h0*60&&nowM<=h1*60?`<i class="cg-now" style="top:${T(nowM)}"></i>`:''}</div>`).join('')}</div></div>`;
 }
 function vCal(){
  const ws=addD(cal.d,-((pd(cal.d).getDay()+6)%7)),days=[...Array(7)].map((_,i)=>addD(ws,i));
@@ -1157,7 +1157,7 @@ const A={
  ev:id=>{const ids=id.split(',');ids.length>1?dSlot(ids):dAppt(S.appts.find(a=>a.id===ids[0]))},
  slot(_,x,b,e){const[h0,h1]=b.dataset.h.split(',').map(Number),r=b.getBoundingClientRect(),m=h0*60+Math.floor((e.clientY-r.top)/r.height*(h1-h0)*2)*30;dAppt(null,{date:x,time:fromMin(Math.min(m,23*60))})},
  slotAdd:id=>{const a=S.appts.find(a=>a.id===id);dAppt(null,{date:a.date,time:a.time,dur:a.dur,kind:a.kind,service_id:a.service_id})},
- async apSet(id,x){const a=S.appts.find(a=>a.id===id);const ok=a.status==='done'?await unmarkDone(a,x):(a.status=x,await db.save('appts',a));if(!ok)return;dlg.close();toast(x==='cancel'?'Часът е отменен — посещението не се отчита.':'Часът е планиран отново.');render()},
+ async apSet(id,x){const a=S.appts.find(a=>a.id===id);const ok=a.status==='done'?await unmarkDone(a,x):(a.status=x,await db.save('appts',a));if(!ok)return;dlg.close();toast(x==='cancel'?'Часът е отменен и махнат от графика.':'Часът е планиран отново.',x==='cancel'?{undo:()=>A.apSet(id,'planned')}:{});render()},
  async apDone(id){const a=S.appts.find(a=>a.id===id);if(a.kind==='Тренировка'){startLive(a.client_id,{apptId:id,date:a.date});return}
   if(!await markDone(a))return;dlg.close();const s=S.sales.find(x=>x.id===a.sale_id);toast(s?`Отбелязан като проведен · ${s.name}${s.note==='авт.'?` — продажба ${money(s.price)}`:''}.`:'Отбелязан като проведен.');render()},
  async dupAppt(id){const as=id.split(',').map(i=>S.appts.find(a=>a.id===i)),to=addD(as[0].date,7);
